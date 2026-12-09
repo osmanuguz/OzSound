@@ -25,6 +25,7 @@ import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob } from './lib/audioDb';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
+import { NowPlayingModal } from './components/NowPlayingModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import type { Track, TrackGenre } from './types/music';
 
@@ -73,6 +74,7 @@ export default function App() {
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [commentAuthor, setCommentAuthor] = useState('');
@@ -920,6 +922,28 @@ export default function App() {
         }}
       />
 
+      <NowPlayingModal
+        isOpen={nowPlayingOpen}
+        darkMode={darkMode}
+        track={activeTrack}
+        isPlaying={isPlaying}
+        currentTime={currentTime}
+        spatialMode={spatialMode}
+        onClose={() => setNowPlayingOpen(false)}
+        onTogglePlay={togglePlayPause}
+        onPrev={() => {
+          setCurrentTime(0);
+          playPrev();
+        }}
+        onNext={() => {
+          setCurrentTime(0);
+          playNext();
+        }}
+        onSeek={handleSeek}
+        onToggleLike={toggleLike}
+        onSpatialModeChange={setSpatialMode}
+      />
+
       <PlayerBar
         track={activeTrack}
         isPlaying={isPlaying}
@@ -949,6 +973,7 @@ export default function App() {
         onPlaybackRateChange={setPlaybackRate}
         onSleepTimerChange={setSleepMinutesLeft}
         onToggleLike={toggleLike}
+        onOpenNowPlaying={() => setNowPlayingOpen(true)}
       />
     </div>
   );

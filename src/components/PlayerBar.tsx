@@ -40,6 +40,7 @@ interface PlayerBarProps {
   onPlaybackRateChange: (r: number) => void;
   onSleepTimerChange: (mins: number | null) => void;
   onToggleLike: (id: string) => void;
+  onOpenNowPlaying: () => void;
 }
 
 export function PlayerBar({
@@ -65,6 +66,7 @@ export function PlayerBar({
   onPlaybackRateChange,
   onSleepTimerChange,
   onToggleLike,
+  onOpenNowPlaying,
 }: PlayerBarProps) {
   if (!track) return null;
 
@@ -77,27 +79,34 @@ export function PlayerBar({
       }`}
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        {/* Parça */}
+        {/* Parça (Tıklayınca Tam Ekran Şu An Çalıyor açılır) */}
         <div className="flex min-w-0 items-center gap-3 sm:w-64">
-          {track.coverImageUrl ? (
-            <img
-              src={track.coverImageUrl}
-              alt={track.title}
-              className="h-10 w-10 shrink-0 rounded object-cover"
-            />
-          ) : (
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded text-xs font-semibold ${
-                darkMode ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-200 text-neutral-700'
-              }`}
-            >
-              {track.title.slice(0, 2).toUpperCase()}
+          <button
+            type="button"
+            onClick={onOpenNowPlaying}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left hover:opacity-85"
+            title="Tam ekran görünümü aç"
+          >
+            {track.coverImageUrl ? (
+              <img
+                src={track.coverImageUrl}
+                alt={track.title}
+                className="h-10 w-10 shrink-0 rounded object-cover"
+              />
+            ) : (
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded text-xs font-semibold ${
+                  darkMode ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-200 text-neutral-700'
+                }`}
+              >
+                {track.title.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{track.title}</div>
+              <div className="truncate text-xs text-neutral-500">{track.artist}</div>
             </div>
-          )}
-          <div className="min-w-0">
-            <div className="truncate text-sm font-medium">{track.title}</div>
-            <div className="truncate text-xs text-neutral-500">{track.artist}</div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={() => onToggleLike(track.id)}
