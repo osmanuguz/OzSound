@@ -4,12 +4,12 @@ import type { Playlist, Track, TrackGenre } from '../types/music';
 import { generateWaveform } from '../lib/audioEngine';
 
 export const COVER_GRADIENTS = [
-  'from-rose-600 via-orange-500 to-amber-400',
-  'from-indigo-600 via-violet-600 to-fuchsia-500',
-  'from-emerald-600 via-teal-500 to-cyan-400',
-  'from-sky-600 via-blue-600 to-indigo-500',
-  'from-amber-600 via-red-600 to-rose-500',
-  'from-fuchsia-600 via-purple-600 to-indigo-500',
+  'bg-neutral-800',
+  'bg-stone-800',
+  'bg-zinc-800',
+  'bg-slate-800',
+  'bg-neutral-700',
+  'bg-stone-700',
 ];
 
 const INITIAL_TRACKS: Track[] = [
@@ -132,17 +132,23 @@ const INITIAL_PLAYLISTS: Playlist[] = [
 interface MusicState {
   tracks: Track[];
   playlists: Playlist[];
+  followedArtists: string[];
   activeTrackId: string | null;
   isPlaying: boolean;
+  shuffle: boolean;
+  repeatOne: boolean;
   selectedGenre: TrackGenre;
   searchQuery: string;
   setSelectedGenre: (g: TrackGenre) => void;
   setSearchQuery: (q: string) => void;
   playTrack: (id: string) => void;
   togglePlayPause: () => void;
+  toggleShuffle: () => void;
+  toggleRepeatOne: () => void;
   playNext: () => void;
   playPrev: () => void;
   toggleLike: (id: string) => void;
+  toggleFollowArtist: (artist: string) => void;
   addComment: (trackId: string, author: string, text: string, timestampSec?: number) => void;
   publishTrack: (track: Track) => void;
   deleteTrack: (id: string) => void;
@@ -155,8 +161,11 @@ export const useMusicStore = create<MusicState>()(
     (set, get) => ({
       tracks: INITIAL_TRACKS,
       playlists: INITIAL_PLAYLISTS,
+      followedArtists: ['Kuzey & Vera'],
       activeTrackId: INITIAL_TRACKS[0].id,
       isPlaying: false,
+      shuffle: false,
+      repeatOne: false,
       selectedGenre: 'Tümü',
       searchQuery: '',
 
@@ -173,10 +182,22 @@ export const useMusicStore = create<MusicState>()(
         })),
 
       togglePlayPause: () => set((state) => ({ isPlaying: !state.isPlaying })),
+      toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
+      toggleRepeatOne: () => set((state) => ({ repeatOne: !state.repeatOne })),
 
       playNext: () => {
-        const { tracks, activeTrackId } = get();
+        const { tracks, activeTrackId, shuffle, repeatOne } = get();
         if (tracks.length === 0) return;
+        if (repeatOne && activeTrackId) {
+          get().playTrack(activeTrackId);
+          return;
+        }
+        if (shuffle && tracks.length > 1) {
+          const others = tracks.filter((t) => t.id !== activeTrackId);
+          const pick = others[Math.floor(Math.random() * others.length)];
+          get().playTrack(pick.id);
+          return;
+        }
         const idx = tracks.findIndex((t) => t.id === activeTrackId);
         const next = tracks[(idx + 1) % tracks.length];
         get().playTrack(next.id);
@@ -201,6 +222,13 @@ export const useMusicStore = create<MusicState>()(
                 }
               : t
           ),
+        })),
+
+      toggleFollowArtist: (artist) =>
+        set((state) => ({
+          followedArtists: state.followedArtists.includes(artist)
+            ? state.followedArtists.filter((a) => a !== artist)
+            : [...state.followedArtists, artist],
         })),
 
       addComment: (trackId, author, text, timestampSec = 0) =>
@@ -269,10 +297,11 @@ export const useMusicStore = create<MusicState>()(
         })),
     }),
     {
-      name: 'ozsound-store-v1',
+      name: 'ozsound-store-v2',
       partialize: (state) => ({
         tracks: state.tracks,
         playlists: state.playlists,
+        followedArtists: state.followedArtists,
       }),
     }
   )

@@ -2,8 +2,9 @@ import React from 'react';
 
 interface WaveformBarsProps {
   bars: number[];
-  progressRatio: number; // 0..1
+  progressRatio: number;
   isActive: boolean;
+  darkMode?: boolean;
   onSeek?: (ratio: number) => void;
   height?: number;
 }
@@ -12,8 +13,9 @@ export function WaveformBars({
   bars,
   progressRatio,
   isActive,
+  darkMode = true,
   onSeek,
-  height = 48,
+  height = 36,
 }: WaveformBarsProps) {
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onSeek) return;
@@ -40,11 +42,13 @@ export function WaveformBars({
         return (
           <div
             key={idx}
-            style={{ height: `${Math.max(18, Math.round(val * 100))}%` }}
-            className={`flex-1 rounded-full transition-all duration-150 ${
+            style={{ height: `${Math.max(16, Math.round(val * 100))}%` }}
+            className={`flex-1 rounded-[1px] transition-colors ${
               played
-                ? 'bg-gradient-to-t from-orange-500 to-amber-300'
-                : 'bg-zinc-700/80 group-hover:bg-zinc-500'
+                ? 'bg-[#ff5500]'
+                : darkMode
+                ? 'bg-neutral-700 group-hover:bg-neutral-500'
+                : 'bg-neutral-300 group-hover:bg-neutral-400'
             }`}
           />
         );

@@ -1,18 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  Check,
   Compass,
-  Headphones,
   Heart,
   ListMusic,
-  MessageCircle,
+  ListOrdered,
+  MessageSquare,
+  Moon,
   Pause,
   Play,
   Plus,
   Search,
-  Sparkles,
+  Share2,
+  Sun,
   Trash2,
   Upload,
+  UserCheck,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { formatTime, useMusicStore } from './store/useMusicStore';
 import { SynthTrackPlayer } from './lib/audioEngine';
@@ -32,23 +38,29 @@ const GENRES: TrackGenre[] = [
   'Akustik',
 ];
 
-type NavTab = 'kesfet' | 'listeler' | 'studyo';
+type NavTab = 'kesfet' | 'kuyruk' | 'listeler' | 'studyo';
 
 export default function App() {
   const {
     tracks,
     playlists,
+    followedArtists,
     activeTrackId,
     isPlaying,
+    shuffle,
+    repeatOne,
     selectedGenre,
     searchQuery,
     setSelectedGenre,
     setSearchQuery,
     playTrack,
     togglePlayPause,
+    toggleShuffle,
+    toggleRepeatOne,
     playNext,
     playPrev,
     toggleLike,
+    toggleFollowArtist,
     addComment,
     publishTrack,
     deleteTrack,
@@ -56,16 +68,19 @@ export default function App() {
     toggleTrackInPlaylist,
   } = useMusicStore();
 
+  const [darkMode, setDarkMode] = useState(true);
   const [tab, setTab] = useState<NavTab>('kesfet');
+  const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentText, setCommentText] = useState('');
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(0.75);
-  const [spatialMode, setSpatialMode] = useState<SpatialMode>('atmos_hrtf');
+  const [spatialMode, setSpatialMode] = useState<SpatialMode>('standard');
 
   const synthRef = useRef<SynthTrackPlayer | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -90,6 +105,7 @@ export default function App() {
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tracks.filter((t) => {
+      if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (
         q &&
@@ -101,15 +117,36 @@ export default function App() {
       }
       return true;
     });
-  }, [tracks, selectedGenre, searchQuery]);
+  }, [tracks, selectedGenre, searchQuery, selectedArtist]);
 
-  // Web Audio 3D Spatial (HRTF) + EQ effect node updates
+  // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.code === 'ArrowRight') {
+        handleSeek(Math.min((activeTrack?.durationSec || 180) - 1, currentTime + 5));
+      } else if (e.code === 'ArrowLeft') {
+        handleSeek(Math.max(0, currentTime - 5));
+      } else if (e.key.toLowerCase() === 'm') {
+        setVolume((v) => (v > 0 ? 0 : 0.75));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [togglePlayPause, currentTime, activeTrack]);
+
+  // Ses seviyesi
   useEffect(() => {
     if (!synthRef.current) synthRef.current = new SynthTrackPlayer();
     synthRef.current.setVolume(volume);
     if (htmlAudioRef.current) htmlAudioRef.current.volume = volume;
   }, [volume]);
 
+  // Web Audio 3D Uzamsal Ses (HRTF) + EQ
   useEffect(() => {
     const nodes = spatialNodesRef.current;
     if (!nodes || !audioCtxRef.current) return;
@@ -137,15 +174,11 @@ export default function App() {
     }
   }, [spatialMode]);
 
-  // Playback engine (uploaded MP3/WAV via HTML5 Audio + HRTF Spatial Node, or Synth loop)
+  // Oynatma motoru
   useEffect(() => {
     let cancelled = false;
     synthRef.current?.stop();
-
-    if (htmlAudioRef.current) {
-      htmlAudioRef.current.pause();
-    }
-
+    if (htmlAudioRef.current) htmlAudioRef.current.pause();
     if (!activeTrack || !isPlaying) return;
 
     if (activeTrack.audioType === 'uploaded') {
@@ -164,10 +197,10 @@ export default function App() {
           const audio = new Audio();
           audio.crossOrigin = 'anonymous';
           htmlAudioRef.current = audio;
-
-          // Wire real Web Audio HRTF 3D Spatial Panner + EQ to uploaded audio
           try {
-            const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            const Ctx =
+              window.AudioContext ||
+              (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
             const ctx = new Ctx();
             audioCtxRef.current = ctx;
             const src = ctx.createMediaElementSource(audio);
@@ -207,7 +240,7 @@ export default function App() {
     };
   }, [activeTrack?.id, isPlaying]);
 
-  // Progress timer
+  // Zamanlayıcı
   useEffect(() => {
     if (!isPlaying || !activeTrack) return;
     const id = window.setInterval(() => {
@@ -243,6 +276,13 @@ export default function App() {
     }
   };
 
+  const handleShare = (trackId: string) => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?track=${trackId}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopiedId(trackId);
+    setTimeout(() => setCopiedId(null), 1800);
+  };
+
   const studioStats = useMemo(() => {
     const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
     const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
@@ -250,153 +290,202 @@ export default function App() {
     return { totalPlays, totalLikes, myTracks };
   }, [tracks]);
 
+  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const surfaceCls = darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-[#fafafa] text-neutral-900';
+  const cardCls = darkMode ? 'border-neutral-800 bg-neutral-900/50' : 'border-neutral-200 bg-white';
+
   return (
-    <div className="min-h-screen bg-zinc-950 pb-32 text-zinc-100">
-      {/* Üst Bar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-rose-600 text-lg font-black text-white shadow-lg shadow-orange-500/20">
-              ♫
-            </div>
-            <div>
-              <div className="text-base font-extrabold tracking-tight text-white">OzSound</div>
-              <div className="text-[11px] text-zinc-400">Ücretsiz Bağımsız Müzik Platformu</div>
-            </div>
+    <div className={`min-h-screen pb-28 transition-colors ${surfaceCls}`}>
+      {/* Minimal Üst Bar */}
+      <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-neutral-950/95' : 'bg-white/95'} backdrop-blur`}>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('kesfet');
+                setSelectedArtist(null);
+              }}
+              className="flex cursor-pointer items-center gap-2 text-base font-bold tracking-tight"
+            >
+              <span className="h-2.5 w-2.5 rounded-full bg-[#ff5500]" />
+              <span>OzSound</span>
+            </button>
+
+            <nav className="hidden items-center gap-5 text-sm md:flex">
+              {(
+                [
+                  ['kesfet', 'Keşfet'],
+                  ['kuyruk', 'Kuyruk'],
+                  ['listeler', 'Listeler'],
+                  ['studyo', 'Stüdyo'],
+                ] as [NavTab, string][]
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={`cursor-pointer transition ${
+                    tab === key
+                      ? 'font-semibold text-[#ff5500]'
+                      : 'text-neutral-500 hover:text-current'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <nav className="hidden items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1 sm:flex">
-            <button
-              type="button"
-              onClick={() => setTab('kesfet')}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tab === 'kesfet' ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <Compass className="h-3.5 w-3.5" /> Keşfet
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('listeler')}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tab === 'listeler' ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <ListMusic className="h-3.5 w-3.5" /> Çalma Listeleri
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('studyo')}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                tab === 'studyo' ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <BarChart3 className="h-3.5 w-3.5" /> Sanatçı Stüdyosu
-            </button>
-          </nav>
-
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-orange-500/20 transition hover:opacity-95"
-          >
-            <Upload className="h-3.5 w-3.5" /> Şarkı Yayınla
-          </button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        {/* Hero Banner */}
-        <section className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-r from-zinc-900 via-zinc-900 to-orange-950/40 p-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-semibold text-sky-300">
-                <Headphones className="h-3.5 w-3.5" /> 3D Uzamsal Ses (Atmos HRTF) Destekli • %100 Ücretsiz
-              </div>
-              <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
-                Şarkını Sınırsız &amp; Ücretsiz Yayınla
-              </h1>
-              <p className="max-w-xl text-sm text-zinc-400">
-                Bağımsız şarkıcılar ve beatmaker&apos;lar için sıfır komisyonlu Türkçe müzik sahnesi.
-                MP3/WAV dosyanı yükle, dalga formlu oynatıcıyla paylaş, 3D Uzamsal Ses ile dinlet.
-              </p>
+          <div className="flex flex-1 items-center justify-end gap-2.5">
+            <div className="relative hidden w-full max-w-xs sm:block">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (tab !== 'kesfet') setTab('kesfet');
+                }}
+                placeholder="Şarkı veya sanatçı ara..."
+                className={`w-full rounded border py-1.5 pl-8 pr-3 text-xs focus:outline-none ${
+                  darkMode
+                    ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-600'
+                    : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500'
+                }`}
+              />
             </div>
+
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-zinc-950 transition hover:bg-zinc-200"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
             >
-              <Sparkles className="h-4 w-4 text-orange-600" /> Hemen İlk Şarkını Yükle
+              <Upload className="h-3.5 w-3.5" /> Yükle
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              aria-label="Tema değiştir"
+              className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
+            >
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
-        </section>
+        </div>
+      </header>
 
-        {/* Mobil Sekme Çubuğu */}
-        <div className="flex gap-1.5 sm:hidden">
-          {(['kesfet', 'listeler', 'studyo'] as NavTab[]).map((t) => (
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        {/* Mobil Navigasyon */}
+        <div className="mb-5 flex gap-2 border-b pb-3 md:hidden border-neutral-800/50">
+          {(
+            [
+              ['kesfet', 'Keşfet', Compass],
+              ['kuyruk', 'Kuyruk', ListOrdered],
+              ['listeler', 'Listeler', ListMusic],
+              ['studyo', 'Stüdyo', BarChart3],
+            ] as const
+          ).map(([key, label, Icon]) => (
             <button
-              key={t}
+              key={key}
               type="button"
-              onClick={() => setTab(t)}
-              className={`flex-1 cursor-pointer rounded-lg py-2 text-xs font-semibold ${
-                tab === t ? 'bg-orange-500 text-white' : 'bg-zinc-900 text-zinc-400'
+              onClick={() => setTab(key)}
+              className={`flex flex-1 cursor-pointer items-center justify-center gap-1 rounded py-1.5 text-xs font-medium ${
+                tab === key
+                  ? 'bg-[#ff5500] text-white'
+                  : 'text-neutral-500'
               }`}
             >
-              {t === 'kesfet' ? 'Keşfet' : t === 'listeler' ? 'Listeler' : 'Stüdyo'}
+              <Icon className="h-3.5 w-3.5" /> {label}
             </button>
           ))}
         </div>
 
-        {/* 1. KEŞFET SEKMESİ */}
+        {/* 1. KEŞFET */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="relative flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Şarkı, sanatçı veya tür ara..."
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 py-2 pl-9 pr-3 text-sm text-white placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
+            {/* Tür Sekmeleri + Aktif Sanatçı Filtresi */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {GENRES.map((g) => (
                   <button
                     key={g}
                     type="button"
                     onClick={() => setSelectedGenre(g)}
-                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition ${
                       selectedGenre === g
-                        ? 'bg-orange-500 text-white'
-                        : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-white'
+                        ? darkMode
+                          ? 'bg-neutral-100 text-neutral-950'
+                          : 'bg-neutral-900 text-white'
+                        : 'text-neutral-500 hover:text-current'
                     }`}
                   >
                     {g}
                   </button>
                 ))}
               </div>
+              <span className="text-xs text-neutral-500">
+                {filteredTracks.length} parça • Kısayol: Space / ← → / M
+              </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-4">
+            {selectedArtist && (
+              <div className={`flex items-center justify-between rounded-lg border px-4 py-3 ${cardCls}`}>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-xs font-bold text-white">
+                    {selectedArtist.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold">{selectedArtist}</div>
+                    <div className="text-xs text-neutral-500">
+                      {tracks.filter((t) => t.artist === selectedArtist).length} yayınlanmış parça
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleFollowArtist(selectedArtist)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${
+                      followedArtists.includes(selectedArtist)
+                        ? 'border-[#ff5500] text-[#ff5500]'
+                        : `${borderCls} text-neutral-400 hover:text-current`
+                    }`}
+                  >
+                    {followedArtists.includes(selectedArtist) ? (
+                      <>
+                        <UserCheck className="h-3.5 w-3.5" /> Takip Ediliyor
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-3.5 w-3.5" /> Takip Et
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedArtist(null)}
+                    aria-label="Sanatçı filtresini kaldır"
+                    className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Sade Parça Satırları */}
+            <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800/80' : 'divide-neutral-200'}`}>
               {filteredTracks.map((track) => {
                 const isCurrent = activeTrackId === track.id;
                 const progress = isCurrent ? currentTime / Math.max(track.durationSec, 1) : 0;
 
                 return (
-                  <article
-                    key={track.id}
-                    className={`rounded-2xl border p-4 transition ${
-                      isCurrent
-                        ? 'border-orange-500/50 bg-zinc-900'
-                        : 'border-zinc-800/80 bg-zinc-900/60 hover:border-zinc-700'
-                    }`}
-                  >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                      {/* Kapak + Oynat */}
-                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl">
+                  <article key={track.id} className={`p-4 ${darkMode ? 'bg-neutral-950/60' : 'bg-white'}`}>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                      {/* Kapak & Play */}
+                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded">
                         {track.coverImageUrl ? (
                           <img
                             src={track.coverImageUrl}
@@ -405,43 +494,47 @@ export default function App() {
                           />
                         ) : (
                           <div
-                            className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${track.coverGradient} text-2xl text-white`}
+                            className={`flex h-full w-full items-center justify-center text-sm font-semibold ${
+                              darkMode
+                                ? 'bg-neutral-800 text-neutral-300'
+                                : 'bg-neutral-200 text-neutral-700'
+                            }`}
                           >
-                            ♫
+                            {track.title.slice(0, 2).toUpperCase()}
                           </div>
                         )}
                         <button
                           type="button"
                           onClick={() => handleTrackPlayClick(track)}
                           aria-label={`${track.title} oynat`}
-                          className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/35 text-white transition hover:bg-black/50"
+                          className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/35 text-white opacity-95 transition hover:bg-black/55"
                         >
-                          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 shadow-lg">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]">
                             {isCurrent && isPlaying ? (
-                              <Pause className="h-4 w-4" />
+                              <Pause className="h-3.5 w-3.5" />
                             ) : (
-                              <Play className="ml-0.5 h-4 w-4" />
+                              <Play className="ml-0.5 h-3.5 w-3.5" />
                             )}
                           </span>
                         </button>
                       </div>
 
-                      {/* Başlık + Waveform */}
+                      {/* Bilgiler + Waveform */}
                       <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <h3 className="text-base font-bold text-white">{track.title}</h3>
-                            <p className="text-xs text-zinc-400">
-                              {track.artist} • <span className="text-orange-400">{track.genre}</span>
-                              {track.isUserUploaded && (
-                                <span className="ml-2 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-400">
-                                  SENİN YÜKLEMEN
-                                </span>
-                              )}
-                            </p>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <h3 className="text-sm font-semibold">{track.title}</h3>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedArtist(track.artist)}
+                              className="cursor-pointer text-xs text-neutral-500 hover:text-[#ff5500] hover:underline"
+                            >
+                              {track.artist}
+                            </button>
+                            <span className="text-[11px] text-neutral-500">· {track.genre}</span>
                           </div>
-                          <span className="text-xs text-zinc-500">
-                            {formatTime(track.durationSec)} • {track.plays.toLocaleString('tr-TR')} dinlenme
+                          <span className="text-xs tabular-nums text-neutral-500">
+                            {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')} dinlenme
                           </span>
                         </div>
 
@@ -449,70 +542,86 @@ export default function App() {
                           bars={track.waveform}
                           progressRatio={progress}
                           isActive={isCurrent}
+                          darkMode={darkMode}
                           onSeek={(ratio) => {
                             if (!isCurrent) playTrack(track.id);
                             handleSeek(Math.round(ratio * track.durationSec));
                           }}
                         />
 
-                        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-zinc-400">
+                        <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
                           <button
                             type="button"
                             onClick={() => toggleLike(track.id)}
-                            className="inline-flex cursor-pointer items-center gap-1 hover:text-rose-400"
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-[#ff5500]"
                           >
                             <Heart
                               className={`h-3.5 w-3.5 ${
-                                track.likedByMe ? 'fill-rose-500 text-rose-500' : ''
+                                track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''
                               }`}
                             />
                             {track.likes}
                           </button>
+
                           <button
                             type="button"
                             onClick={() =>
                               setDetailTrackId(detailTrackId === track.id ? null : track.id)
                             }
-                            className="inline-flex cursor-pointer items-center gap-1 hover:text-white"
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                           >
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            Sözler &amp; Yorumlar ({track.comments.length})
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Sözler &amp; Yorum ({track.comments.length})
                           </button>
+
                           {playlists[0] && (
                             <button
                               type="button"
                               onClick={() => toggleTrackInPlaylist(playlists[0].id, track.id)}
-                              className="inline-flex cursor-pointer items-center gap-1 hover:text-orange-400"
+                              className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                             >
                               <ListMusic className="h-3.5 w-3.5" />
-                              {playlists[0].trackIds.includes(track.id)
-                                ? 'Listede ✓'
-                                : 'Listeye Ekle'}
+                              {playlists[0].trackIds.includes(track.id) ? 'Listede' : 'Listeye Ekle'}
                             </button>
                           )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleShare(track.id)}
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
+                          >
+                            {copiedId === track.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-500" /> Kopyalandı
+                              </>
+                            ) : (
+                              <>
+                                <Share2 className="h-3.5 w-3.5" /> Paylaş
+                              </>
+                            )}
+                          </button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Açılır Sözler & Yorumlar */}
+                    {/* Açılır Detay */}
                     {detailTrackId === track.id && detailTrack && (
-                      <div className="mt-4 grid grid-cols-1 gap-4 border-t border-zinc-800 pt-4 md:grid-cols-2">
+                      <div className={`mt-4 grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2 ${borderCls}`}>
                         <div>
-                          <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
-                            Şarkı Sözleri &amp; Hikaye
-                          </h4>
-                          {detailTrack.description && (
-                            <p className="mb-2 text-xs text-zinc-300">{detailTrack.description}</p>
-                          )}
-                          <pre className="whitespace-pre-wrap rounded-xl bg-zinc-950 p-3 font-sans text-xs leading-relaxed text-zinc-300">
-                            {detailTrack.lyrics || 'Bu parça için henüz şarkı sözü eklenmemiş.'}
+                          <div className="mb-1.5 text-xs font-medium text-neutral-500">Sözler</div>
+                          <pre
+                            className={`whitespace-pre-wrap rounded border p-3 font-sans text-xs leading-relaxed ${
+                              darkMode
+                                ? 'border-neutral-800 bg-neutral-900/50 text-neutral-300'
+                                : 'border-neutral-200 bg-neutral-50 text-neutral-700'
+                            }`}
+                          >
+                            {detailTrack.lyrics || 'Şarkı sözü eklenmemiş.'}
                           </pre>
                         </div>
 
-                        <div className="space-y-3">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                            Dinleyici Yorumları
-                          </h4>
+                        <div className="space-y-2.5">
+                          <div className="text-xs font-medium text-neutral-500">Yorumlar</div>
                           <form
                             onSubmit={(e) => {
                               e.preventDefault();
@@ -520,44 +629,37 @@ export default function App() {
                               addComment(detailTrack.id, commentAuthor, commentText, Math.floor(currentTime));
                               setCommentText('');
                             }}
-                            className="flex flex-col gap-2 sm:flex-row"
+                            className="flex gap-2"
                           >
                             <input
                               type="text"
                               value={commentAuthor}
                               onChange={(e) => setCommentAuthor(e.target.value)}
-                              placeholder="Adın"
-                              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white sm:w-28"
+                              placeholder="Ad"
+                              className={`w-24 rounded border px-2 py-1 text-xs ${borderCls} bg-transparent`}
                             />
                             <input
                               type="text"
                               value={commentText}
                               onChange={(e) => setCommentText(e.target.value)}
-                              placeholder="Yorum yaz..."
-                              className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
+                              placeholder="Yorum..."
+                              className={`flex-1 rounded border px-2 py-1 text-xs ${borderCls} bg-transparent`}
                             />
                             <button
                               type="submit"
-                              className="cursor-pointer rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white"
+                              className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                             >
-                              Gönder
+                              Ekle
                             </button>
                           </form>
-
-                          <div className="max-h-40 space-y-2 overflow-y-auto">
-                            {detailTrack.comments.length === 0 ? (
-                              <p className="text-xs text-zinc-500">İlk yorumu sen yap!</p>
-                            ) : (
-                              detailTrack.comments.map((c) => (
-                                <div key={c.id} className="rounded-lg bg-zinc-950 p-2.5 text-xs">
-                                  <div className="flex justify-between text-[11px] text-zinc-400">
-                                    <strong className="text-zinc-200">{c.author}</strong>
-                                    <span>{c.createdAt}</span>
-                                  </div>
-                                  <p className="mt-1 text-zinc-300">{c.text}</p>
-                                </div>
-                              ))
-                            )}
+                          <div className="max-h-36 space-y-1.5 overflow-y-auto">
+                            {detailTrack.comments.map((c) => (
+                              <div key={c.id} className={`rounded border px-2.5 py-1.5 text-xs ${borderCls}`}>
+                                <span className="font-medium">{c.author}</span>{' '}
+                                <span className="text-neutral-500">· {c.createdAt}</span>
+                                <p className="mt-0.5 text-neutral-400">{c.text}</p>
+                              </div>
+                            ))}
                           </div>
                         </div>
                       </div>
@@ -569,9 +671,42 @@ export default function App() {
           </section>
         )}
 
-        {/* 2. ÇALMA LİSTELERİ */}
+        {/* 2. SIRADAKİ KUYRUK */}
+        {tab === 'kuyruk' && (
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold">Çalma Kuyruğu ({tracks.length} parça)</h2>
+            <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
+              {tracks.map((t, i) => (
+                <div
+                  key={t.id}
+                  onClick={() => handleTrackPlayClick(t)}
+                  className={`flex cursor-pointer items-center justify-between px-4 py-3 text-sm transition ${
+                    activeTrackId === t.id
+                      ? 'text-[#ff5500]'
+                      : darkMode
+                      ? 'hover:bg-neutral-900'
+                      : 'hover:bg-neutral-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="w-5 text-xs tabular-nums text-neutral-500">{i + 1}</span>
+                    <div>
+                      <div className="font-medium">{t.title}</div>
+                      <div className="text-xs text-neutral-500">{t.artist}</div>
+                    </div>
+                  </div>
+                  <span className="text-xs tabular-nums text-neutral-500">
+                    {formatTime(t.durationSec)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 3. ÇALMA LİSTELERİ */}
         {tab === 'listeler' && (
-          <section className="space-y-5">
+          <section className="space-y-4">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -586,13 +721,13 @@ export default function App() {
                 value={newPlaylistName}
                 onChange={(e) => setNewPlaylistName(e.target.value)}
                 placeholder="Yeni çalma listesi adı..."
-                className="flex-1 max-w-sm rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white"
+                className={`w-full max-w-xs rounded border px-3 py-1.5 text-xs ${borderCls} bg-transparent`}
               />
               <button
                 type="submit"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white"
+                className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-medium text-white"
               >
-                <Plus className="h-4 w-4" /> Liste Oluştur
+                <Plus className="h-3.5 w-3.5" /> Oluştur
               </button>
             </form>
 
@@ -600,36 +735,29 @@ export default function App() {
               {playlists.map((pl) => {
                 const plTracks = tracks.filter((t) => pl.trackIds.includes(t.id));
                 return (
-                  <div key={pl.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
-                    <h3 className="text-base font-bold text-white">🎵 {pl.name}</h3>
-                    <p className="mb-3 text-xs text-zinc-400">{plTracks.length} şarkı</p>
-                    {plTracks.length === 0 ? (
-                      <p className="text-xs text-zinc-500">Keşfet sekmesinden şarkı ekleyebilirsin.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {plTracks.map((t) => (
-                          <div
-                            key={t.id}
-                            className="flex items-center justify-between rounded-lg bg-zinc-950 px-3 py-2 text-xs"
+                  <div key={pl.id} className={`rounded-lg border p-4 ${cardCls}`}>
+                    <div className="font-semibold text-sm">{pl.name}</div>
+                    <div className="mb-3 text-xs text-neutral-500">{plTracks.length} parça</div>
+                    <div className="space-y-1.5">
+                      {plTracks.map((t) => (
+                        <div key={t.id} className="flex items-center justify-between text-xs">
+                          <button
+                            type="button"
+                            onClick={() => handleTrackPlayClick(t)}
+                            className="cursor-pointer hover:text-[#ff5500]"
                           >
-                            <button
-                              type="button"
-                              onClick={() => handleTrackPlayClick(t)}
-                              className="cursor-pointer font-semibold text-white hover:text-orange-400"
-                            >
-                              ▶ {t.title} — <span className="text-zinc-400">{t.artist}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => toggleTrackInPlaylist(pl.id, t.id)}
-                              className="cursor-pointer text-zinc-500 hover:text-rose-400"
-                            >
-                              Çıkar
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                            {t.title} — <span className="text-neutral-500">{t.artist}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleTrackInPlaylist(pl.id, t.id)}
+                            className="cursor-pointer text-neutral-500 hover:text-red-500"
+                          >
+                            Çıkar
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
@@ -637,56 +765,54 @@ export default function App() {
           </section>
         )}
 
-        {/* 3. SANATÇI STÜDYOSU */}
+        {/* 4. SANATÇI STÜDYOSU */}
         {tab === 'studyo' && (
           <section className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-                <p className="text-xs text-zinc-400">Toplam Dinlenme</p>
-                <p className="mt-1 text-2xl font-extrabold text-orange-400">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className={`rounded-lg border p-4 ${cardCls}`}>
+                <div className="text-xs text-neutral-500">Toplam Dinlenme</div>
+                <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.totalPlays.toLocaleString('tr-TR')}
-                </p>
+                </div>
               </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-                <p className="text-xs text-zinc-400">Toplam Beğeni</p>
-                <p className="mt-1 text-2xl font-extrabold text-rose-400">
+              <div className={`rounded-lg border p-4 ${cardCls}`}>
+                <div className="text-xs text-neutral-500">Toplam Beğeni</div>
+                <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.totalLikes.toLocaleString('tr-TR')}
-                </p>
+                </div>
               </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-                <p className="text-xs text-zinc-400">Senin Yayınladığın Şarkılar</p>
-                <p className="mt-1 text-2xl font-extrabold text-emerald-400">
+              <div className={`rounded-lg border p-4 ${cardCls}`}>
+                <div className="text-xs text-neutral-500">Yüklenen Parçalarım</div>
+                <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.myTracks.length}
-                </p>
+                </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
+            <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-base font-bold text-white">Yayınladığın Parçalar</h3>
+                <h2 className="text-sm font-semibold">Yayınladığın Parçalar</h2>
                 <button
                   type="button"
                   onClick={() => setUploadOpen(true)}
-                  className="cursor-pointer rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-bold text-white"
+                  className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                 >
-                  + Yeni Parça Yükle
+                  Yeni Yükle
                 </button>
               </div>
               {studioStats.myTracks.length === 0 ? (
-                <p className="text-xs text-zinc-400">
-                  Henüz kendi şarkını yüklemedin. &quot;Şarkı Yayınla&quot; butonuna basıp MP3/WAV dosyanı ücretsiz yayınlayabilirsin.
-                </p>
+                <p className="text-xs text-neutral-500">Henüz yüklenmiş parçan yok.</p>
               ) : (
                 <div className="space-y-2">
                   {studioStats.myTracks.map((t) => (
                     <div
                       key={t.id}
-                      className="flex items-center justify-between rounded-xl bg-zinc-950 px-4 py-3 text-sm"
+                      className={`flex items-center justify-between rounded border px-3 py-2 text-sm ${borderCls}`}
                     >
                       <div>
-                        <div className="font-bold text-white">{t.title}</div>
-                        <div className="text-xs text-zinc-400">
-                          {t.artist} • {t.genre} • {t.plays} dinlenme • {t.likes} beğeni
+                        <div className="font-medium">{t.title}</div>
+                        <div className="text-xs text-neutral-500">
+                          {t.artist} · {t.plays} dinlenme · {t.likes} beğeni
                         </div>
                       </div>
                       <button
@@ -695,8 +821,8 @@ export default function App() {
                           await deleteAudioBlob(t.id).catch(() => {});
                           deleteTrack(t.id);
                         }}
-                        aria-label="Şarkıyı sil"
-                        className="cursor-pointer rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-rose-400"
+                        aria-label="Parçayı sil"
+                        className="cursor-pointer p-1.5 text-neutral-500 hover:text-red-500"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -711,6 +837,7 @@ export default function App() {
 
       <UploadTrackModal
         isOpen={uploadOpen}
+        darkMode={darkMode}
         onClose={() => setUploadOpen(false)}
         onPublished={(track) => {
           setCurrentTime(0);
@@ -721,11 +848,16 @@ export default function App() {
       <PlayerBar
         track={activeTrack}
         isPlaying={isPlaying}
+        shuffle={shuffle}
+        repeatOne={repeatOne}
+        darkMode={darkMode}
         currentTime={currentTime}
         duration={activeTrack?.durationSec || 180}
         volume={volume}
         spatialMode={spatialMode}
         onTogglePlay={togglePlayPause}
+        onToggleShuffle={toggleShuffle}
+        onToggleRepeatOne={toggleRepeatOne}
         onPrev={() => {
           setCurrentTime(0);
           playPrev();

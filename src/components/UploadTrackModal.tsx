@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Music, Upload, X, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Check } from 'lucide-react';
 import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
@@ -8,6 +8,7 @@ import type { Track } from '../types/music';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
+  darkMode: boolean;
   onClose: () => void;
   onPublished: (track: Track) => void;
 }
@@ -21,7 +22,7 @@ const GENRES = [
   'Akustik',
 ] as const;
 
-export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackModalProps) {
+export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: UploadTrackModalProps) {
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [genre, setGenre] = useState<(typeof GENRES)[number]>('Indie / Alternatif');
@@ -35,13 +36,15 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
 
   if (!isOpen) return null;
 
+  const inputCls = darkMode
+    ? 'w-full rounded border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none'
+    : 'w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-600 focus:outline-none';
+
   const handleAudioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setAudioFile(file);
-    if (!title) {
-      setTitle(file.name.replace(/\.[^.]+$/, ''));
-    }
+    if (!title) setTitle(file.name.replace(/\.[^.]+$/, ''));
     const url = URL.createObjectURL(file);
     const tempAudio = new Audio(url);
     tempAudio.onloadedmetadata = () => {
@@ -64,19 +67,11 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = publishTrackSchema.safeParse({
-      title,
-      artist,
-      genre,
-      description,
-      lyrics,
-    });
-
+    const parsed = publishTrackSchema.safeParse({ title, artist, genre, description, lyrics });
     if (!parsed.success) {
       const nextErr: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
-        const key = String(issue.path[0] || 'form');
-        nextErr[key] = issue.message;
+        nextErr[String(issue.path[0] || 'form')] = issue.message;
       }
       setErrors(nextErr);
       return;
@@ -86,11 +81,9 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
     setSubmitting(true);
     try {
       const id = `usr-${Date.now()}`;
-      if (audioFile) {
-        await saveAudioBlob(id, audioFile);
-      }
+      if (audioFile) await saveAudioBlob(id, audioFile);
 
-      const newTrack: Track = {
+      onPublished({
         id,
         title: parsed.data.title,
         artist: parsed.data.artist,
@@ -108,9 +101,8 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
         comments: [],
         createdAt: new Date().toISOString().slice(0, 10),
         isUserUploaded: true,
-      };
+      });
 
-      onPublished(newTrack);
       setTitle('');
       setArtist('');
       setDescription('');
@@ -128,54 +120,56 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl"
+        className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border p-6 ${
+          darkMode
+            ? 'border-neutral-800 bg-neutral-900 text-neutral-100'
+            : 'border-neutral-200 bg-white text-neutral-900'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex items-center justify-between border-b border-neutral-800/50 pb-3">
           <div>
-            <h2 id="upload-title" className="text-lg font-bold text-white">
-              🎙️ Şarkını Ücretsiz Yayınla
+            <h2 id="upload-title" className="text-base font-semibold">
+              Şarkı Yükle
             </h2>
-            <p className="text-xs text-zinc-400">
-              Komisyon yok, abonelik yok. MP3 / WAV dosyanı yükle ve anında dinlet.
-            </p>
+            <p className="text-xs text-neutral-500">MP3, WAV veya OGG — ücretsiz yayınla.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="cursor-pointer rounded p-1 text-neutral-500 hover:text-current"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Ses Dosyası Yükleme */}
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-950/60 p-5 text-center transition hover:border-orange-500">
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={handleAudioChange}
-              className="hidden"
-            />
+          <label
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded border border-dashed p-5 text-center transition ${
+              darkMode
+                ? 'border-neutral-700 hover:border-neutral-500'
+                : 'border-neutral-300 hover:border-neutral-500'
+            }`}
+          >
+            <input type="file" accept="audio/*" onChange={handleAudioChange} className="hidden" />
             {audioFile ? (
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
-                <CheckCircle2 className="h-5 w-5" />
-                <span>{audioFile.name} ({Math.round(audioFile.size / 1024)} KB)</span>
+              <div className="flex items-center gap-2 text-xs font-medium text-emerald-500">
+                <Check className="h-4 w-4" />
+                <span>
+                  {audioFile.name} ({Math.round(audioFile.size / 1024)} KB)
+                </span>
               </div>
             ) : (
               <>
-                <Upload className="h-6 w-6 text-orange-400" />
-                <span className="text-sm font-semibold text-zinc-200">
-                  MP3 / WAV / OGG Ses Dosyası Seç
-                </span>
-                <span className="text-xs text-zinc-500">
-                  (İsteğe bağlı — dosya seçmezsen demo synth önizleme ile yayınlanır)
+                <Upload className="h-5 w-5 text-neutral-500" />
+                <span className="text-xs font-medium">Ses dosyası seç</span>
+                <span className="text-[11px] text-neutral-500">
+                  Boş bırakılırsa demo ses ile yayınlanır
                 </span>
               </>
             )}
@@ -183,37 +177,37 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Şarkı Adı *</label>
+              <label className="mb-1 block text-xs text-neutral-500">Şarkı Adı</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Örn: İstanbul Yağmuru"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                className={inputCls}
               />
-              {errors.title && <p className="mt-1 text-xs text-rose-400">{errors.title}</p>}
+              {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Sanatçı / Grup *</label>
+              <label className="mb-1 block text-xs text-neutral-500">Sanatçı</label>
               <input
                 type="text"
                 value={artist}
                 onChange={(e) => setArtist(e.target.value)}
                 placeholder="Örn: Osman Uğuz"
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                className={inputCls}
               />
-              {errors.artist && <p className="mt-1 text-xs text-rose-400">{errors.artist}</p>}
+              {errors.artist && <p className="mt-1 text-xs text-red-500">{errors.artist}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Tür</label>
+              <label className="mb-1 block text-xs text-neutral-500">Tür</label>
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value as (typeof GENRES)[number])}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                className={inputCls}
               >
                 {GENRES.map((g) => (
                   <option key={g} value={g}>
@@ -224,34 +218,40 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">Kapak Görseli</label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-300 hover:border-orange-500">
+              <label className="mb-1 block text-xs text-neutral-500">Kapak Görseli</label>
+              <label
+                className={`flex cursor-pointer items-center gap-2 rounded border px-3 py-2 text-xs ${
+                  darkMode
+                    ? 'border-neutral-800 bg-neutral-950 text-neutral-400'
+                    : 'border-neutral-300 bg-white text-neutral-600'
+                }`}
+              >
                 <input type="file" accept="image/*" onChange={handleCoverChange} className="hidden" />
-                <ImageIcon className="h-4 w-4 text-orange-400" />
-                <span>{coverDataUrl ? 'Kapak seçildi ✓' : 'Kapak Fotoğrafı Yükle'}</span>
+                <ImageIcon className="h-4 w-4" />
+                <span>{coverDataUrl ? 'Kapak seçildi' : 'Görsel seç'}</span>
               </label>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">Hikaye / Açıklama</label>
+            <label className="mb-1 block text-xs text-neutral-500">Açıklama</label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Şarkının hikayesini kısaca anlat..."
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+              placeholder="Kısa not..."
+              className={inputCls}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">Şarkı Sözleri (Opsiyonel)</label>
+            <label className="mb-1 block text-xs text-neutral-500">Şarkı Sözleri</label>
             <textarea
               rows={3}
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
-              placeholder="Dinleyicilerin eşlik edebilmesi için sözleri yaz..."
-              className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+              placeholder="İsteğe bağlı..."
+              className={inputCls}
             />
           </div>
 
@@ -259,17 +259,16 @@ export function UploadTrackModal({ isOpen, onClose, onPublished }: UploadTrackMo
             <button
               type="button"
               onClick={onClose}
-              className="cursor-pointer rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 hover:bg-zinc-800"
+              className="cursor-pointer rounded border border-neutral-700 px-4 py-2 text-xs font-medium text-neutral-400 hover:text-current"
             >
               Vazgeç
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-5 py-2 text-sm font-bold text-white shadow-lg shadow-orange-500/20 hover:opacity-95 disabled:opacity-50"
+              className="cursor-pointer rounded bg-[#ff5500] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
-              <Music className="h-4 w-4" />
-              {submitting ? 'Yayınlanıyor...' : 'Ücretsiz Yayınla'}
+              {submitting ? 'Yayınlanıyor...' : 'Yayınla'}
             </button>
           </div>
         </form>
