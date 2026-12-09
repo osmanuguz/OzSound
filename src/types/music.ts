@@ -28,7 +28,8 @@ export interface Track {
   plays: number;
   likes: number;
   likedByMe?: boolean;
-  audioType: 'synth' | 'uploaded';
+  audioType: 'synth' | 'uploaded' | 'static';
+  audioUrl?: string;
   synthPreset?: SynthPreset;
   bpm?: number;
   lyrics?: string;

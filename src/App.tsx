@@ -204,17 +204,21 @@ export default function App() {
     if (htmlAudioRef.current) htmlAudioRef.current.pause();
     if (!activeTrack || !isPlaying) return;
 
-    if (activeTrack.audioType === 'uploaded') {
+    if (activeTrack.audioType === 'uploaded' || (activeTrack.audioType === 'static' && activeTrack.audioUrl)) {
       (async () => {
-        const blob = await getAudioBlob(activeTrack.id);
-        if (cancelled) return;
-        if (!blob) {
-          synthRef.current?.start('indie');
-          return;
+        let srcUrl = activeTrack.audioUrl || '';
+        if (activeTrack.audioType === 'uploaded') {
+          const blob = await getAudioBlob(activeTrack.id);
+          if (cancelled) return;
+          if (!blob) {
+            synthRef.current?.start('indie');
+            return;
+          }
+          if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+          srcUrl = URL.createObjectURL(blob);
+          objectUrlRef.current = srcUrl;
         }
-        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-        const url = URL.createObjectURL(blob);
-        objectUrlRef.current = url;
+        if (cancelled || !srcUrl) return;
 
         if (!htmlAudioRef.current) {
           const audio = new Audio();
@@ -248,7 +252,7 @@ export default function App() {
         if (audioCtxRef.current?.state === 'suspended') {
           audioCtxRef.current.resume().catch(() => {});
         }
-        audio.src = url;
+        audio.src = srcUrl;
         audio.volume = volume;
         audio.playbackRate = playbackRate;
         audio.currentTime = 0;
@@ -268,7 +272,10 @@ export default function App() {
   useEffect(() => {
     if (!isPlaying || !activeTrack) return;
     const id = window.setInterval(() => {
-      if (activeTrack.audioType === 'uploaded' && htmlAudioRef.current) {
+      if (
+        (activeTrack.audioType === 'uploaded' || activeTrack.audioType === 'static') &&
+        htmlAudioRef.current
+      ) {
         setCurrentTime(htmlAudioRef.current.currentTime);
         if (htmlAudioRef.current.ended) playNext();
       } else {
@@ -295,7 +302,10 @@ export default function App() {
 
   const handleSeek = (sec: number) => {
     setCurrentTime(sec);
-    if (activeTrack?.audioType === 'uploaded' && htmlAudioRef.current) {
+    if (
+      (activeTrack?.audioType === 'uploaded' || activeTrack?.audioType === 'static') &&
+      htmlAudioRef.current
+    ) {
       htmlAudioRef.current.currentTime = sec;
     }
   };
