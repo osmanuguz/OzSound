@@ -39,13 +39,14 @@ const GENRES: TrackGenre[] = [
   'Akustik',
 ];
 
-type NavTab = 'kesfet' | 'kuyruk' | 'listeler' | 'studyo';
+type NavTab = 'kesfet' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
 
 export default function App() {
   const {
     tracks,
     playlists,
     followedArtists,
+    recentlyPlayedIds,
     activeTrackId,
     isPlaying,
     shuffle,
@@ -352,6 +353,7 @@ export default function App() {
               {(
                 [
                   ['kesfet', 'Keşfet'],
+                  ['kutuphane', 'Kütüphane'],
                   ['kuyruk', 'Kuyruk'],
                   ['listeler', 'Listeler'],
                   ['studyo', 'Stüdyo'],
@@ -744,6 +746,98 @@ export default function App() {
                   </article>
                 );
               })}
+            </div>
+          </section>
+        )}
+
+        {/* 1.5. KÜTÜPHANE (BEĞENİLENLER & SON DİNLENENLER) */}
+        {tab === 'kutuphane' && (
+          <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Beğenilen Şarkılar */}
+            <div className={`rounded-lg border p-4 ${cardCls}`}>
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold">Beğenilen Şarkılar</h2>
+                  <p className="text-xs text-neutral-500">
+                    {tracks.filter((t) => t.likedByMe).length} parça
+                  </p>
+                </div>
+                {tracks.some((t) => t.likedByMe) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstLiked = tracks.find((t) => t.likedByMe);
+                      if (firstLiked) handleTrackPlayClick(firstLiked);
+                    }}
+                    className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
+                  >
+                    Beğenilenleri Çal
+                  </button>
+                )}
+              </div>
+              {tracks.filter((t) => t.likedByMe).length === 0 ? (
+                <p className="text-xs text-neutral-500">
+                  Henüz beğendiğin parça yok. Keşfet sekmesinden kalp ikonuna basabilirsin.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {tracks
+                    .filter((t) => t.likedByMe)
+                    .map((t) => (
+                      <div
+                        key={t.id}
+                        className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${borderCls}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleTrackPlayClick(t)}
+                          className="cursor-pointer text-left hover:text-[#ff5500]"
+                        >
+                          <div className="font-medium">{t.title}</div>
+                          <div className="text-neutral-500">{t.artist}</div>
+                        </button>
+                        <span className="tabular-nums text-neutral-500">
+                          {formatTime(t.durationSec)}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {/* Son Dinlenenler */}
+            <div className={`rounded-lg border p-4 ${cardCls}`}>
+              <h2 className="mb-1 text-sm font-semibold">Son Dinlenenler</h2>
+              <p className="mb-3 text-xs text-neutral-500">
+                {recentlyPlayedIds.length} geçmiş kaydı
+              </p>
+              {recentlyPlayedIds.length === 0 ? (
+                <p className="text-xs text-neutral-500">Henüz bir parça çalmadın.</p>
+              ) : (
+                <div className="space-y-2">
+                  {recentlyPlayedIds
+                    .map((id) => tracks.find((t) => t.id === id))
+                    .filter((t): t is Track => Boolean(t))
+                    .map((t) => (
+                      <div
+                        key={t.id}
+                        className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${borderCls}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleTrackPlayClick(t)}
+                          className="cursor-pointer text-left hover:text-[#ff5500]"
+                        >
+                          <div className="font-medium">{t.title}</div>
+                          <div className="text-neutral-500">{t.artist}</div>
+                        </button>
+                        <span className="tabular-nums text-neutral-500">
+                          {formatTime(t.durationSec)}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </section>
         )}

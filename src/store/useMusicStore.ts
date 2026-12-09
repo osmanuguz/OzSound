@@ -189,6 +189,7 @@ interface MusicState {
   tracks: Track[];
   playlists: Playlist[];
   followedArtists: string[];
+  recentlyPlayedIds: string[];
   activeTrackId: string | null;
   isPlaying: boolean;
   shuffle: boolean;
@@ -218,6 +219,7 @@ export const useMusicStore = create<MusicState>()(
       tracks: INITIAL_TRACKS,
       playlists: INITIAL_PLAYLISTS,
       followedArtists: ['Kuzey & Vera'],
+      recentlyPlayedIds: [],
       activeTrackId: INITIAL_TRACKS[0].id,
       isPlaying: false,
       shuffle: false,
@@ -232,6 +234,10 @@ export const useMusicStore = create<MusicState>()(
         set((state) => ({
           activeTrackId: id,
           isPlaying: true,
+          recentlyPlayedIds: [
+            id,
+            ...state.recentlyPlayedIds.filter((item) => item !== id),
+          ].slice(0, 20),
           tracks: state.tracks.map((t) =>
             t.id === id ? { ...t, plays: t.plays + 1 } : t
           ),
@@ -358,6 +364,7 @@ export const useMusicStore = create<MusicState>()(
         tracks: state.tracks,
         playlists: state.playlists,
         followedArtists: state.followedArtists,
+        recentlyPlayedIds: state.recentlyPlayedIds,
       }),
     }
   )
