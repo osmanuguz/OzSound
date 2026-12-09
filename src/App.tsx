@@ -70,6 +70,7 @@ export default function App() {
 
   const [darkMode, setDarkMode] = useState(true);
   const [tab, setTab] = useState<NavTab>('kesfet');
+  const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export default function App() {
 
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return tracks.filter((t) => {
+    const list = tracks.filter((t) => {
       if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (
@@ -119,7 +120,10 @@ export default function App() {
       }
       return true;
     });
-  }, [tracks, selectedGenre, searchQuery, selectedArtist]);
+    if (sortBy === 'plays') return [...list].sort((a, b) => b.plays - a.plays);
+    if (sortBy === 'likes') return [...list].sort((a, b) => b.likes - a.likes);
+    return list;
+  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy]);
 
   // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
   useEffect(() => {
@@ -445,9 +449,25 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <span className="text-xs text-neutral-500">
-                {filteredTracks.length} parça • Kısayol: Space / ← → / M
-              </span>
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Sıralama"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as 'recent' | 'plays' | 'likes')}
+                  className={`cursor-pointer rounded border px-2 py-1 text-xs focus:outline-none ${
+                    darkMode
+                      ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
+                      : 'border-neutral-300 bg-white text-neutral-800'
+                  }`}
+                >
+                  <option value="recent">Sırala: Yeni</option>
+                  <option value="plays">Trendler (En Çok Dinlenen)</option>
+                  <option value="likes">En Çok Beğenilen</option>
+                </select>
+                <span className="hidden text-xs text-neutral-500 sm:inline">
+                  {filteredTracks.length} parça
+                </span>
+              </div>
             </div>
 
             {selectedArtist && (
@@ -497,13 +517,22 @@ export default function App() {
 
             {/* Sade Parça Satırları */}
             <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800/80' : 'divide-neutral-200'}`}>
-              {filteredTracks.map((track) => {
+              {filteredTracks.map((track, idx) => {
                 const isCurrent = activeTrackId === track.id;
                 const progress = isCurrent ? currentTime / Math.max(track.durationSec, 1) : 0;
 
                 return (
                   <article key={track.id} className={`p-4 ${darkMode ? 'bg-neutral-950/60' : 'bg-white'}`}>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                      {sortBy !== 'recent' && (
+                        <span
+                          className={`hidden w-6 shrink-0 text-center text-xs font-bold tabular-nums sm:inline ${
+                            idx < 3 ? 'text-[#ff5500]' : 'text-neutral-500'
+                          }`}
+                        >
+                          #{idx + 1}
+                        </span>
+                      )}
                       {/* Kapak & Play */}
                       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded">
                         {track.coverImageUrl ? (
