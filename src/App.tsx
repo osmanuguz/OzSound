@@ -4,6 +4,7 @@ import {
   Check,
   Cloud,
   Compass,
+  Download,
   Heart,
   ListMusic,
   ListOrdered,
@@ -103,6 +104,7 @@ export default function App() {
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [downloadedIds, setDownloadedIds] = useState<string[]>([]);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentText, setCommentText] = useState('');
   const [newPlaylistName, setNewPlaylistName] = useState('');
@@ -489,6 +491,35 @@ export default function App() {
     setTimeout(() => setCopiedId(null), 1800);
   };
 
+  const handleDownloadTrack = async (track: Track) => {
+    try {
+      let href = '';
+      let shouldRevoke = false;
+      if (track.audioType === 'static' && track.audioUrl) {
+        href = track.audioUrl;
+      } else if (track.audioType === 'uploaded') {
+        const blob = await getAudioBlob(track.id);
+        if (!blob) return;
+        href = URL.createObjectURL(blob);
+        shouldRevoke = true;
+      } else {
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `${track.title.replace(/[^a-zA-Z0-9ğüşıöçĞÜŞİÖÇ _-]/g, '')}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (shouldRevoke) {
+        window.setTimeout(() => URL.revokeObjectURL(href), 2000);
+      }
+      setDownloadedIds((prev) => (prev.includes(track.id) ? prev : [...prev, track.id]));
+    } catch (err) {
+      console.warn('İndirme hatası:', err);
+    }
+  };
+
   const studioStats = useMemo(() => {
     const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
     const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
@@ -850,6 +881,24 @@ export default function App() {
                               </>
                             )}
                           </button>
+
+                          {(track.audioType === 'static' || track.audioType === 'uploaded') && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadTrack(track)}
+                              className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
+                            >
+                              {downloadedIds.includes(track.id) ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-500" /> İndirildi
+                                </>
+                              ) : (
+                                <>
+                                  <Download className="h-3.5 w-3.5" /> İndir
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
