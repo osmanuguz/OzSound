@@ -172,6 +172,53 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [togglePlayPause, currentTime, activeTrack]);
 
+  // Tarayıcı / İşletim Sistemi Medya Kontrolleri (Media Session API — Kilit Ekranı & Kulaklık)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !activeTrack) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: activeTrack.title,
+        artist: activeTrack.artist,
+        album: `OzSound · ${activeTrack.genre}`,
+      });
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (!isPlaying) togglePlayPause();
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        if (isPlaying) togglePlayPause();
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', () => {
+        setCurrentTime(0);
+        playPrev();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        setCurrentTime(0);
+        playNext();
+      });
+      navigator.mediaSession.setActionHandler('seekbackward', () => {
+        handleSeek(Math.max(0, currentTime - 10));
+      });
+      navigator.mediaSession.setActionHandler('seekforward', () => {
+        handleSeek(Math.min(activeTrack.durationSec, currentTime + 10));
+      });
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') {
+          handleSeek(details.seekTime);
+        }
+      });
+      if (typeof navigator.mediaSession.setPositionState === 'function') {
+        navigator.mediaSession.setPositionState({
+          duration: Math.max(activeTrack.durationSec, 1),
+          playbackRate,
+          position: Math.min(currentTime, Math.max(activeTrack.durationSec, 1)),
+        });
+      }
+    } catch {
+      // Desteklenmeyen tarayıcılarda sessizce geç
+    }
+  }, [activeTrack, isPlaying, currentTime, playbackRate, togglePlayPause, playPrev, playNext]);
+
   // Ses seviyesi & çalma hızı
   useEffect(() => {
     if (!synthRef.current) synthRef.current = new SynthTrackPlayer();
