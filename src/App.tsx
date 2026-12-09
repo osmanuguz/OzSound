@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   Check,
+  Cloud,
   Compass,
   Heart,
   ListMusic,
   ListOrdered,
+  LogIn,
+  LogOut,
   MessageSquare,
   Moon,
   Pause,
@@ -20,9 +23,17 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { formatTime, useMusicStore } from './store/useMusicStore';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob } from './lib/audioDb';
+import {
+  saveCloudLibrary,
+  signInWithGoogle,
+  signOutUser,
+  subscribeAuth,
+  subscribeCloudLibrary,
+} from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
 import { NowPlayingModal } from './components/NowPlayingModal';
@@ -68,7 +79,14 @@ export default function App() {
     deleteTrack,
     createPlaylist,
     toggleTrackInPlaylist,
+    hydrateFromCloud,
   } = useMusicStore();
+
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [authBusy, setAuthBusy] = useState(false);
+  const lastSyncedJsonRef = useRef<string>('');
+  const cloudReadyRef = useRef(false);
 
   const [darkMode, setDarkMode] = useState(true);
   const [tab, setTab] = useState<NavTab>('kesfet');
@@ -171,6 +189,92 @@ export default function App() {
     }, sleepMinutesLeft * 60 * 1000);
     return () => clearTimeout(timer);
   }, [sleepMinutesLeft, isPlaying, togglePlayPause]);
+
+  // Google Auth + Firestore canlı bulut senkronizasyonu
+  useEffect(() => {
+    return subscribeAuth((user) => {
+      setCloudUser(user);
+      if (!user) {
+        cloudReadyRef.current = false;
+        lastSyncedJsonRef.current = '';
+        setSyncStatus('idle');
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!cloudUser) return;
+    cloudReadyRef.current = false;
+    const unsub = subscribeCloudLibrary(cloudUser.uid, (data) => {
+      const serialized = JSON.stringify({
+        likedTrackIds: data.likedTrackIds,
+        followedArtists: data.followedArtists,
+        recentlyPlayedIds: data.recentlyPlayedIds,
+        playlists: data.playlists,
+      });
+      lastSyncedJsonRef.current = serialized;
+      cloudReadyRef.current = true;
+      hydrateFromCloud(data);
+      setSyncStatus('synced');
+    });
+    const readyTimer = window.setTimeout(() => {
+      cloudReadyRef.current = true;
+    }, 1200);
+    return () => {
+      window.clearTimeout(readyTimer);
+      unsub();
+    };
+  }, [cloudUser, hydrateFromCloud]);
+
+  const likedTrackIds = useMemo(
+    () => tracks.filter((t) => t.likedByMe).map((t) => t.id),
+    [tracks]
+  );
+
+  useEffect(() => {
+    if (!cloudUser || !cloudReadyRef.current) return;
+    const payload = {
+      likedTrackIds,
+      followedArtists,
+      recentlyPlayedIds,
+      playlists,
+    };
+    const serialized = JSON.stringify(payload);
+    if (serialized === lastSyncedJsonRef.current) return;
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      try {
+        await saveCloudLibrary(cloudUser.uid, payload);
+        lastSyncedJsonRef.current = serialized;
+        setSyncStatus('synced');
+      } catch {
+        setSyncStatus('error');
+      }
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists]);
+
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      console.warn('Google giriş hatası:', err);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthBusy(true);
+    try {
+      await signOutUser();
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   // Web Audio 3D Uzamsal Ses (HRTF) + EQ
   useEffect(() => {
@@ -402,6 +506,54 @@ export default function App() {
               <Upload className="h-3.5 w-3.5" /> Yükle
             </button>
 
+            {cloudUser ? (
+              <div className="flex items-center gap-1.5">
+                <span
+                  title={
+                    syncStatus === 'syncing'
+                      ? 'Buluta kaydediliyor...'
+                      : syncStatus === 'error'
+                        ? 'Bulut senkronizasyon hatası'
+                        : 'Bulut senkronizasyonu aktif'
+                  }
+                  className={`hidden items-center gap-1.5 rounded border px-2 py-1 text-xs sm:inline-flex ${borderCls}`}
+                >
+                  <Cloud
+                    className={`h-3.5 w-3.5 ${
+                      syncStatus === 'syncing'
+                        ? 'animate-pulse text-[#ff5500]'
+                        : syncStatus === 'error'
+                          ? 'text-red-500'
+                          : 'text-emerald-500'
+                    }`}
+                  />
+                  <span className="max-w-[90px] truncate">
+                    {cloudUser.displayName?.split(' ')[0] || 'Hesap'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={handleSignOut}
+                  aria-label="Çıkış yap"
+                  title="Çıkış yap"
+                  className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current disabled:opacity-50`}
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleGoogleSignIn}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current disabled:opacity-50`}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Giriş Yap</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
@@ -420,6 +572,7 @@ export default function App() {
           {(
             [
               ['kesfet', 'Keşfet', Compass],
+              ['kutuphane', 'Kütüphane', Heart],
               ['kuyruk', 'Kuyruk', ListOrdered],
               ['listeler', 'Listeler', ListMusic],
               ['studyo', 'Stüdyo', BarChart3],

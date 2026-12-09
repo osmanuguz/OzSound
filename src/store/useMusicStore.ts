@@ -211,6 +211,12 @@ interface MusicState {
   deleteTrack: (id: string) => void;
   createPlaylist: (name: string) => void;
   toggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
+  hydrateFromCloud: (payload: {
+    likedTrackIds: string[];
+    followedArtists: string[];
+    recentlyPlayedIds: string[];
+    playlists: Playlist[];
+  }) => void;
 }
 
 export const useMusicStore = create<MusicState>()(
@@ -356,6 +362,17 @@ export const useMusicStore = create<MusicState>()(
                 : [...pl.trackIds, trackId],
             };
           }),
+        })),
+
+      hydrateFromCloud: (payload) =>
+        set((state) => ({
+          followedArtists: payload.followedArtists,
+          recentlyPlayedIds: payload.recentlyPlayedIds,
+          playlists: payload.playlists.length > 0 ? payload.playlists : state.playlists,
+          tracks: state.tracks.map((t) => ({
+            ...t,
+            likedByMe: payload.likedTrackIds.includes(t.id),
+          })),
         })),
     }),
     {
