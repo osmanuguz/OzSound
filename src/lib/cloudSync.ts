@@ -12,13 +12,12 @@ import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
 import type { Playlist } from '../types/music';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyCpwA-sSomrsWVa3N4z6395Clqn9iMXK38',
-  authDomain: 'ozcook-5c8d7.firebaseapp.com',
-  projectId: 'ozcook-5c8d7',
-  storageBucket: 'ozcook-5c8d7.firebasestorage.app',
-  messagingSenderId: '2823592988',
-  appId: '1:2823592988:web:2c3a2ed38a6cae749e13d9',
-  measurementId: 'G-LQEQT3JGJS',
+  apiKey: 'AIzaSyDvW2nxdxHwG9Vy7A57iwFnvyDum-hE2qk',
+  authDomain: 'ozsound-b343b.firebaseapp.com',
+  projectId: 'ozsound-b343b',
+  storageBucket: 'ozsound-b343b.firebasestorage.app',
+  messagingSenderId: '1002684591585',
+  appId: '1:1002684591585:web:70824ba84efe34253776a0',
 };
 
 const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
