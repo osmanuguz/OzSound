@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Playlist, Track, TrackGenre } from '../types/music';
+import type { Playlist, Track, TrackComment, TrackGenre } from '../types/music';
 import { generateWaveform } from '../lib/audioEngine';
 
 export const COVER_GRADIENTS = [
@@ -217,6 +217,8 @@ interface MusicState {
     recentlyPlayedIds: string[];
     playlists: Playlist[];
   }) => void;
+  mergeCommunityComments: (byTrack: Record<string, TrackComment[]>) => void;
+  mergeCommunityTracks: (communityTracks: Track[]) => void;
 }
 
 export const useMusicStore = create<MusicState>()(
@@ -374,6 +376,33 @@ export const useMusicStore = create<MusicState>()(
             likedByMe: payload.likedTrackIds.includes(t.id),
           })),
         })),
+
+      mergeCommunityComments: (byTrack) =>
+        set((state) => ({
+          tracks: state.tracks.map((t) => {
+            const incoming = byTrack[t.id];
+            if (!incoming || incoming.length === 0) return t;
+            const seen = new Set(incoming.map((c) => `${c.author}|${c.text}|${c.timestampSec}`));
+            const localOnly = t.comments.filter(
+              (c) => !seen.has(`${c.author}|${c.text}|${c.timestampSec}`)
+            );
+            return { ...t, comments: [...incoming, ...localOnly] };
+          }),
+        })),
+
+      mergeCommunityTracks: (communityTracks) =>
+        set((state) => {
+          if (communityTracks.length === 0) return state;
+          const existingIds = new Set(state.tracks.map((t) => t.id));
+          const fresh = communityTracks
+            .filter((ct) => !existingIds.has(ct.id))
+            .map((ct) => ({
+              ...ct,
+              waveform: ct.waveform.length > 0 ? ct.waveform : generateWaveform(ct.id),
+            }));
+          if (fresh.length === 0) return state;
+          return { tracks: [...fresh, ...state.tracks] };
+        }),
     }),
     {
       name: 'ozsound-store-v3',

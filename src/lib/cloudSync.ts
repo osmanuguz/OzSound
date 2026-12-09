@@ -8,8 +8,17 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
-import type { Playlist } from '../types/music';
+import {
+  addDoc,
+  collection,
+  doc,
+  getFirestore,
+  onSnapshot,
+  orderBy,
+  query,
+  setDoc,
+} from 'firebase/firestore';
+import type { Playlist, Track, TrackComment } from '../types/music';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDvW2nxdxHwG9Vy7A57iwFnvyDum-hE2qk',
@@ -101,4 +110,114 @@ export async function saveCloudLibrary(
     },
     { merge: true }
   );
+}
+
+export interface CommunityCommentDoc {
+  id: string;
+  trackId: string;
+  author: string;
+  text: string;
+  timestampSec: number;
+  createdAt: string;
+}
+
+export function subscribeCommunityComments(
+  onComments: (byTrack: Record<string, TrackComment[]>) => void
+): () => void {
+  const q = query(collection(db, 'community_comments'), orderBy('createdAtMs', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const grouped: Record<string, TrackComment[]> = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const trackId = String(d.trackId || '');
+        if (!trackId) return;
+        const item: TrackComment = {
+          id: docSnap.id,
+          author: String(d.author || 'Dinleyici'),
+          text: String(d.text || ''),
+          timestampSec: Number(d.timestampSec || 0),
+          createdAt: String(d.createdAt || 'Bulut'),
+        };
+        if (!grouped[trackId]) grouped[trackId] = [];
+        grouped[trackId].push(item);
+      });
+      onComments(grouped);
+    },
+    (err) => console.warn('Topluluk yorumları dinleme uyarısı:', err)
+  );
+}
+
+export async function publishCommunityComment(
+  trackId: string,
+  author: string,
+  text: string,
+  timestampSec: number
+): Promise<void> {
+  if (!auth.currentUser) return;
+  await addDoc(collection(db, 'community_comments'), {
+    trackId,
+    author: author.trim() || auth.currentUser.displayName || 'Dinleyici',
+    text: text.trim(),
+    timestampSec,
+    uid: auth.currentUser.uid,
+    createdAt: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+    createdAtMs: Date.now(),
+  });
+}
+
+export function subscribeCommunityTracks(
+  onTracks: (tracks: Track[]) => void
+): () => void {
+  const q = query(collection(db, 'community_tracks'), orderBy('createdAtMs', 'desc'));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: Track[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        list.push({
+          id: docSnap.id,
+          title: String(d.title || 'İsimsiz Parça'),
+          artist: String(d.artist || 'Bağımsız Sanatçı'),
+          genre: (d.genre as Track['genre']) || 'Indie / Alternatif',
+          coverGradient: String(d.coverGradient || 'bg-neutral-800'),
+          durationSec: Number(d.durationSec || 180),
+          plays: Number(d.plays || 1),
+          likes: Number(d.likes || 0),
+          audioType: 'static',
+          audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
+          lyrics: d.lyrics ? String(d.lyrics) : undefined,
+          description: d.description ? String(d.description) : 'Topluluk yayını',
+          waveform: Array.isArray(d.waveform) ? d.waveform.map(Number) : [],
+          comments: [],
+          createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
+          isUserUploaded: true,
+        });
+      });
+      onTracks(list);
+    },
+    (err) => console.warn('Topluluk parçaları dinleme uyarısı:', err)
+  );
+}
+
+export async function publishCommunityTrack(track: Track): Promise<void> {
+  if (!auth.currentUser) return;
+  await setDoc(doc(db, 'community_tracks', track.id), {
+    title: track.title,
+    artist: track.artist,
+    genre: track.genre,
+    coverGradient: track.coverGradient,
+    durationSec: track.durationSec,
+    plays: track.plays,
+    likes: track.likes,
+    audioUrl: track.audioUrl || './audio/gece_surusu.mp3',
+    lyrics: track.lyrics || '',
+    description: track.description || 'Topluluk yayını',
+    waveform: track.waveform,
+    uid: auth.currentUser.uid,
+    createdAt: track.createdAt,
+    createdAtMs: Date.now(),
+  });
 }

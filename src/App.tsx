@@ -28,11 +28,15 @@ import { formatTime, useMusicStore } from './store/useMusicStore';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob } from './lib/audioDb';
 import {
+  publishCommunityComment,
+  publishCommunityTrack,
   saveCloudLibrary,
   signInWithGoogle,
   signOutUser,
   subscribeAuth,
   subscribeCloudLibrary,
+  subscribeCommunityComments,
+  subscribeCommunityTracks,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
@@ -80,6 +84,8 @@ export default function App() {
     createPlaylist,
     toggleTrackInPlaylist,
     hydrateFromCloud,
+    mergeCommunityComments,
+    mergeCommunityTracks,
   } = useMusicStore();
 
   const [cloudUser, setCloudUser] = useState<User | null>(null);
@@ -190,9 +196,9 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [sleepMinutesLeft, isPlaying, togglePlayPause]);
 
-  // Google Auth + Firestore canlı bulut senkronizasyonu
+  // Google Auth + Firestore canlı bulut senkronizasyonu + Topluluk akışı
   useEffect(() => {
-    return subscribeAuth((user) => {
+    const unsubAuth = subscribeAuth((user) => {
       setCloudUser(user);
       if (!user) {
         cloudReadyRef.current = false;
@@ -200,7 +206,18 @@ export default function App() {
         setSyncStatus('idle');
       }
     });
-  }, []);
+    const unsubComments = subscribeCommunityComments((byTrack) => {
+      mergeCommunityComments(byTrack);
+    });
+    const unsubTracks = subscribeCommunityTracks((communityTracks) => {
+      mergeCommunityTracks(communityTracks);
+    });
+    return () => {
+      unsubAuth();
+      unsubComments();
+      unsubTracks();
+    };
+  }, [mergeCommunityComments, mergeCommunityTracks]);
 
   useEffect(() => {
     if (!cloudUser) return;
@@ -845,6 +862,14 @@ export default function App() {
                               e.preventDefault();
                               if (!commentAuthor.trim() || !commentText.trim()) return;
                               addComment(detailTrack.id, commentAuthor, commentText, Math.floor(currentTime));
+                              if (cloudUser) {
+                                publishCommunityComment(
+                                  detailTrack.id,
+                                  commentAuthor,
+                                  commentText,
+                                  Math.floor(currentTime)
+                                ).catch(() => {});
+                              }
                               setCommentText('');
                             }}
                             className="flex gap-2"
@@ -1166,6 +1191,9 @@ export default function App() {
         onPublished={(track) => {
           setCurrentTime(0);
           publishTrack(track);
+          if (cloudUser) {
+            publishCommunityTrack(track).catch(() => {});
+          }
         }}
       />
 
