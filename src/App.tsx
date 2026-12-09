@@ -41,6 +41,7 @@ import {
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
 import { NowPlayingModal } from './components/NowPlayingModal';
+import { ArtistProfilePanel } from './components/ArtistProfilePanel';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import type { Track, TrackGenre } from './types/music';
 
@@ -702,48 +703,15 @@ export default function App() {
             </div>
 
             {selectedArtist && (
-              <div className={`flex items-center justify-between rounded-lg border px-4 py-3 ${cardCls}`}>
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-xs font-bold text-white">
-                    {selectedArtist.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold">{selectedArtist}</div>
-                    <div className="text-xs text-neutral-500">
-                      {tracks.filter((t) => t.artist === selectedArtist).length} yayınlanmış parça
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleFollowArtist(selectedArtist)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${
-                      followedArtists.includes(selectedArtist)
-                        ? 'border-[#ff5500] text-[#ff5500]'
-                        : `${borderCls} text-neutral-400 hover:text-current`
-                    }`}
-                  >
-                    {followedArtists.includes(selectedArtist) ? (
-                      <>
-                        <UserCheck className="h-3.5 w-3.5" /> Takip Ediliyor
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="h-3.5 w-3.5" /> Takip Et
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedArtist(null)}
-                    aria-label="Sanatçı filtresini kaldır"
-                    className="cursor-pointer p-1 text-neutral-500 hover:text-current"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
+              <ArtistProfilePanel
+                artist={selectedArtist}
+                tracks={tracks}
+                isFollowed={followedArtists.includes(selectedArtist)}
+                darkMode={darkMode}
+                onToggleFollow={() => toggleFollowArtist(selectedArtist)}
+                onPlayTrack={handleTrackPlayClick}
+                onClose={() => setSelectedArtist(null)}
+              />
             )}
 
             {/* Sade Parça Satırları */}
