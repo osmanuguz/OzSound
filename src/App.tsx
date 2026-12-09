@@ -543,6 +543,8 @@ export default function App() {
                           progressRatio={progress}
                           isActive={isCurrent}
                           darkMode={darkMode}
+                          durationSec={track.durationSec}
+                          comments={track.comments}
                           onSeek={(ratio) => {
                             if (!isCurrent) playTrack(track.id);
                             handleSeek(Math.round(ratio * track.durationSec));
@@ -655,8 +657,22 @@ export default function App() {
                           <div className="max-h-36 space-y-1.5 overflow-y-auto">
                             {detailTrack.comments.map((c) => (
                               <div key={c.id} className={`rounded border px-2.5 py-1.5 text-xs ${borderCls}`}>
-                                <span className="font-medium">{c.author}</span>{' '}
-                                <span className="text-neutral-500">· {c.createdAt}</span>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <span className="font-medium">{c.author}</span>{' '}
+                                    <span className="text-neutral-500">· {c.createdAt}</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (activeTrackId !== detailTrack.id) playTrack(detailTrack.id);
+                                      handleSeek(c.timestampSec);
+                                    }}
+                                    className="cursor-pointer rounded bg-[#ff5500]/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#ff5500] hover:bg-[#ff5500]/25"
+                                  >
+                                    {formatTime(c.timestampSec)}
+                                  </button>
+                                </div>
                                 <p className="mt-0.5 text-neutral-400">{c.text}</p>
                               </div>
                             ))}
