@@ -72,6 +72,15 @@ export class SynthTrackPlayer {
   private timer: number | null = null;
   private step = 0;
   private volume = 0.65;
+  private playbackRate = 1;
+  private activePreset: SynthPreset | null = null;
+
+  setPlaybackRate(rate: number) {
+    this.playbackRate = rate;
+    if (this.timer !== null && this.activePreset) {
+      this.start(this.activePreset);
+    }
+  }
 
   setVolume(v: number) {
     this.volume = Math.min(Math.max(v, 0), 1);
@@ -95,8 +104,9 @@ export class SynthTrackPlayer {
       this.ctx.resume().catch(() => {});
     }
 
+    this.activePreset = preset;
     const cfg = PRESET_CHORDS[preset] || PRESET_CHORDS.lofi;
-    const stepMs = Math.round((60 / cfg.tempo) * 500); // 8th notes
+    const stepMs = Math.max(120, Math.round(((60 / cfg.tempo) * 500) / this.playbackRate)); // 8th notes
     this.step = 0;
 
     const tick = () => {

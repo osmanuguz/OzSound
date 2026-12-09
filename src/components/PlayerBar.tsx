@@ -8,6 +8,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Timer,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -26,6 +27,8 @@ interface PlayerBarProps {
   duration: number;
   volume: number;
   spatialMode: SpatialMode;
+  playbackRate: number;
+  sleepMinutesLeft: number | null;
   onTogglePlay: () => void;
   onToggleShuffle: () => void;
   onToggleRepeatOne: () => void;
@@ -34,6 +37,8 @@ interface PlayerBarProps {
   onSeek: (sec: number) => void;
   onVolumeChange: (v: number) => void;
   onSpatialModeChange: (m: SpatialMode) => void;
+  onPlaybackRateChange: (r: number) => void;
+  onSleepTimerChange: (mins: number | null) => void;
   onToggleLike: (id: string) => void;
 }
 
@@ -47,6 +52,8 @@ export function PlayerBar({
   duration,
   volume,
   spatialMode,
+  playbackRate,
+  sleepMinutesLeft,
   onTogglePlay,
   onToggleShuffle,
   onToggleRepeatOne,
@@ -55,6 +62,8 @@ export function PlayerBar({
   onSeek,
   onVolumeChange,
   onSpatialModeChange,
+  onPlaybackRateChange,
+  onSleepTimerChange,
   onToggleLike,
 }: PlayerBarProps) {
   if (!track) return null;
@@ -167,9 +176,47 @@ export function PlayerBar({
           </div>
         </div>
 
-        {/* Uzamsal Ses + Ses */}
-        <div className="flex items-center justify-end gap-2.5 sm:w-72">
-          <div className="flex items-center gap-1.5">
+        {/* Hız, Uyku Zamanlayıcısı, Uzamsal Ses + Ses */}
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:w-auto">
+          <select
+            aria-label="Çalma hızı"
+            value={String(playbackRate)}
+            onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
+            className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
+              darkMode
+                ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
+                : 'border-neutral-300 bg-neutral-50 text-neutral-800'
+            }`}
+          >
+            <option value="0.85">0.85x Slowed</option>
+            <option value="1">1x</option>
+            <option value="1.25">1.25x</option>
+          </select>
+
+          <div className="flex items-center gap-1">
+            <Timer
+              className={`h-3.5 w-3.5 ${sleepMinutesLeft ? 'text-[#ff5500]' : 'text-neutral-500'}`}
+            />
+            <select
+              aria-label="Uyku zamanlayıcısı"
+              value={sleepMinutesLeft === null ? '' : String(sleepMinutesLeft)}
+              onChange={(e) =>
+                onSleepTimerChange(e.target.value ? Number(e.target.value) : null)
+              }
+              className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
+                  : 'border-neutral-300 bg-neutral-50 text-neutral-800'
+              }`}
+            >
+              <option value="">Uyku: Kapalı</option>
+              <option value="15">15 dk</option>
+              <option value="30">30 dk</option>
+              <option value="60">60 dk</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1">
             <Headphones
               className={`h-3.5 w-3.5 ${spatialMode !== 'standard' ? 'text-[#ff5500]' : 'text-neutral-500'}`}
             />
@@ -177,16 +224,16 @@ export function PlayerBar({
               aria-label="Ses profili"
               value={spatialMode}
               onChange={(e) => onSpatialModeChange(e.target.value as SpatialMode)}
-              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium focus:outline-none ${
+              className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
                 darkMode
                   ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
                   : 'border-neutral-300 bg-neutral-50 text-neutral-800'
               }`}
             >
               <option value="standard">Stereo</option>
-              <option value="atmos_hrtf">3D Atmos (HRTF)</option>
-              <option value="concert">Konser Salonu</option>
-              <option value="bass_boost">Bas Boost</option>
+              <option value="atmos_hrtf">3D Atmos</option>
+              <option value="concert">Konser</option>
+              <option value="bass_boost">Bas</option>
             </select>
           </div>
 

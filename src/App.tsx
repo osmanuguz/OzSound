@@ -81,6 +81,8 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [volume, setVolume] = useState(0.75);
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('standard');
+  const [playbackRate, setPlaybackRate] = useState(1);
+  const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
 
   const synthRef = useRef<SynthTrackPlayer | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -139,12 +141,29 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [togglePlayPause, currentTime, activeTrack]);
 
-  // Ses seviyesi
+  // Ses seviyesi & çalma hızı
   useEffect(() => {
     if (!synthRef.current) synthRef.current = new SynthTrackPlayer();
     synthRef.current.setVolume(volume);
     if (htmlAudioRef.current) htmlAudioRef.current.volume = volume;
   }, [volume]);
+
+  useEffect(() => {
+    synthRef.current?.setPlaybackRate(playbackRate);
+    if (htmlAudioRef.current) {
+      htmlAudioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
+
+  // Uyku zamanlayıcısı (Sleep Timer)
+  useEffect(() => {
+    if (sleepMinutesLeft === null) return;
+    const timer = window.setTimeout(() => {
+      if (isPlaying) togglePlayPause();
+      setSleepMinutesLeft(null);
+    }, sleepMinutesLeft * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [sleepMinutesLeft, isPlaying, togglePlayPause]);
 
   // Web Audio 3D Uzamsal Ses (HRTF) + EQ
   useEffect(() => {
@@ -227,6 +246,7 @@ export default function App() {
         }
         audio.src = url;
         audio.volume = volume;
+        audio.playbackRate = playbackRate;
         audio.currentTime = 0;
         audio.play().catch(() => {});
       })();
@@ -871,6 +891,8 @@ export default function App() {
         duration={activeTrack?.durationSec || 180}
         volume={volume}
         spatialMode={spatialMode}
+        playbackRate={playbackRate}
+        sleepMinutesLeft={sleepMinutesLeft}
         onTogglePlay={togglePlayPause}
         onToggleShuffle={toggleShuffle}
         onToggleRepeatOne={toggleRepeatOne}
@@ -885,6 +907,8 @@ export default function App() {
         onSeek={handleSeek}
         onVolumeChange={setVolume}
         onSpatialModeChange={setSpatialMode}
+        onPlaybackRateChange={setPlaybackRate}
+        onSleepTimerChange={setSleepMinutesLeft}
         onToggleLike={toggleLike}
       />
     </div>
