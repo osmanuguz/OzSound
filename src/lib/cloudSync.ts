@@ -41,6 +41,7 @@ export interface OzSoundCloudPayload {
   followedArtists: string[];
   recentlyPlayedIds: string[];
   playlists: Playlist[];
+  artistProfiles?: Record<string, { bio?: string; avatarDataUrl?: string }>;
 }
 
 export async function signInWithGoogle(): Promise<User | null> {
@@ -85,6 +86,10 @@ export function subscribeCloudLibrary(
         followedArtists: Array.isArray(raw.followedArtists) ? raw.followedArtists : [],
         recentlyPlayedIds: Array.isArray(raw.recentlyPlayedIds) ? raw.recentlyPlayedIds : [],
         playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
+        artistProfiles:
+          raw.artistProfiles && typeof raw.artistProfiles === 'object'
+            ? raw.artistProfiles
+            : {},
       });
     },
     (error) => {
@@ -106,6 +111,7 @@ export async function saveCloudLibrary(
         followedArtists: payload.followedArtists,
         recentlyPlayedIds: payload.recentlyPlayedIds,
         playlists: payload.playlists,
+        artistProfiles: payload.artistProfiles || {},
         updatedAt: new Date().toISOString(),
       },
     },

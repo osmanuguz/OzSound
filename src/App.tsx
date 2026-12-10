@@ -57,6 +57,7 @@ export default function App() {
     playlists,
     followedArtists,
     recentlyPlayedIds,
+    artistProfiles,
     activeTrackId,
     isPlaying,
     shuffle,
@@ -78,6 +79,7 @@ export default function App() {
     deleteTrack,
     createPlaylist,
     toggleTrackInPlaylist,
+    updateArtistProfile,
     hydrateFromCloud,
     mergeCommunityComments,
     mergeCommunityTracks,
@@ -271,6 +273,7 @@ export default function App() {
         followedArtists: data.followedArtists,
         recentlyPlayedIds: data.recentlyPlayedIds,
         playlists: data.playlists,
+        artistProfiles: data.artistProfiles || {},
       });
       lastSyncedJsonRef.current = serialized;
       cloudReadyRef.current = true;
@@ -298,6 +301,7 @@ export default function App() {
       followedArtists,
       recentlyPlayedIds,
       playlists,
+      artistProfiles,
     };
     const serialized = JSON.stringify(payload);
     if (serialized === lastSyncedJsonRef.current) return;
@@ -314,7 +318,7 @@ export default function App() {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists]);
+  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists, artistProfiles]);
 
   const handleGoogleSignIn = async () => {
     setAuthBusy(true);
@@ -741,6 +745,8 @@ export default function App() {
                 tracks={tracks}
                 isFollowed={followedArtists.includes(selectedArtist)}
                 darkMode={darkMode}
+                customProfile={artistProfiles[selectedArtist]}
+                onSaveProfile={(patch) => updateArtistProfile(selectedArtist, patch)}
                 onToggleFollow={() => toggleFollowArtist(selectedArtist)}
                 onPlayTrack={handleTrackPlayClick}
                 onClose={() => setSelectedArtist(null)}

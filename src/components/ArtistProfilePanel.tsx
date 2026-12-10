@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
-import { Play, UserCheck, UserPlus, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Camera, Pencil, Play, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
-import { formatTime } from '../store/useMusicStore';
+import { formatTime, type ArtistProfileCustomization } from '../store/useMusicStore';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -30,11 +30,42 @@ const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   },
 };
 
+function compressAvatarToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Dosya okunamadı'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Görsel yüklenemedi'));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 interface ArtistProfilePanelProps {
   artist: string;
   tracks: Track[];
   isFollowed: boolean;
   darkMode: boolean;
+  customProfile?: ArtistProfileCustomization;
+  onSaveProfile: (patch: ArtistProfileCustomization) => void;
   onToggleFollow: () => void;
   onPlayTrack: (track: Track) => void;
   onClose: () => void;
@@ -45,6 +76,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   tracks,
   isFollowed,
   darkMode,
+  customProfile,
+  onSaveProfile,
   onToggleFollow,
   onPlayTrack,
   onClose,
@@ -60,20 +93,51 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     bio: 'OzSound üzerinde bağımsız olarak müziklerini yayınlayan sanatçı.',
     baseFollowers: 120,
   };
+  const activeBio = customProfile?.bio?.trim() ? customProfile.bio : meta.bio;
+  const activeAvatar = customProfile?.avatarDataUrl;
   const followerCount = meta.baseFollowers + (isFollowed ? 1 : 0);
+
+  const [editing, setEditing] = useState(false);
+  const [draftBio, setDraftBio] = useState(activeBio);
+  const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
+
+  useEffect(() => {
+    setEditing(false);
+    setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
+    setDraftAvatar(customProfile?.avatarDataUrl);
+  }, [artist, customProfile, meta.bio]);
 
   const cardCls = darkMode
     ? 'border-neutral-800 bg-neutral-900/70'
     : 'border-neutral-200 bg-white';
   const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
 
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatarToDataUrl(file);
+      setDraftAvatar(dataUrl);
+    } catch {
+      // Sessizce geç
+    }
+  };
+
   return (
     <section className={`rounded-lg border p-5 ${cardCls}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-base font-bold text-white">
-            {artist.slice(0, 2).toUpperCase()}
-          </div>
+          {activeAvatar ? (
+            <img
+              src={activeAvatar}
+              alt={artist}
+              className="h-14 w-14 shrink-0 rounded-full object-cover border border-neutral-700"
+            />
+          ) : (
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-base font-bold text-white">
+              {artist.slice(0, 2).toUpperCase()}
+            </div>
+          )}
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold tracking-tight">{artist}</h2>
@@ -81,7 +145,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 Bağımsız Sanatçı
               </span>
             </div>
-            <p className="max-w-xl text-xs leading-relaxed text-neutral-500">{meta.bio}</p>
+            <p className="max-w-xl text-xs leading-relaxed text-neutral-500">{activeBio}</p>
             <div className="flex flex-wrap gap-4 pt-1 text-xs text-neutral-500">
               <span>
                 <strong className={darkMode ? 'text-neutral-200' : 'text-neutral-900'}>
@@ -111,7 +175,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-start">
+        <div className="flex flex-wrap items-center gap-2 self-end sm:self-start">
           {artistTracks.length > 0 && (
             <button
               type="button"
@@ -142,6 +206,13 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setEditing((v) => !v)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current`}
+          >
+            <Pencil className="h-3.5 w-3.5" /> Profili Düzenle
+          </button>
+          <button
+            type="button"
             onClick={onClose}
             aria-label="Sanatçı profilini kapat"
             className="cursor-pointer p-1 text-neutral-500 hover:text-current"
@@ -150,6 +221,83 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </button>
         </div>
       </div>
+
+      {editing && (
+        <div className={`mt-4 space-y-3 rounded-lg border p-4 ${borderCls}`}>
+          <div className="flex flex-wrap items-center gap-4">
+            {draftAvatar ? (
+              <img
+                src={draftAvatar}
+                alt="Önizleme"
+                className="h-14 w-14 rounded-full object-cover border border-neutral-700"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-neutral-800 text-sm font-bold text-white">
+                {artist.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
+              >
+                <Camera className="h-3.5 w-3.5" /> Fotoğraf Seç
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handlePhotoSelect}
+                />
+              </label>
+              {draftAvatar && (
+                <button
+                  type="button"
+                  onClick={() => setDraftAvatar(undefined)}
+                  className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
+                >
+                  Fotoğrafı Kaldır
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              Sanatçı Biyografisi
+            </label>
+            <textarea
+              rows={2}
+              value={draftBio}
+              onChange={(e) => setDraftBio(e.target.value)}
+              maxLength={240}
+              className={`w-full rounded border px-3 py-2 text-xs focus:border-[#ff5500] focus:outline-none ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-950 text-neutral-100'
+                  : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+              }`}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              className={`cursor-pointer rounded border px-3 py-1.5 text-xs ${borderCls} text-neutral-400`}
+            >
+              İptal
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSaveProfile({ bio: draftBio.trim(), avatarDataUrl: draftAvatar });
+                setEditing(false);
+              }}
+              className="cursor-pointer rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            >
+              Kaydet
+            </button>
+          </div>
+        </div>
+      )}
 
       {artistTracks.length > 0 && (
         <div className={`mt-4 border-t pt-3 ${borderCls}`}>

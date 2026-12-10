@@ -185,11 +185,17 @@ const INITIAL_PLAYLISTS: Playlist[] = [
   },
 ];
 
+export interface ArtistProfileCustomization {
+  bio?: string;
+  avatarDataUrl?: string;
+}
+
 interface MusicState {
   tracks: Track[];
   playlists: Playlist[];
   followedArtists: string[];
   recentlyPlayedIds: string[];
+  artistProfiles: Record<string, ArtistProfileCustomization>;
   activeTrackId: string | null;
   isPlaying: boolean;
   shuffle: boolean;
@@ -211,11 +217,13 @@ interface MusicState {
   deleteTrack: (id: string) => void;
   createPlaylist: (name: string) => void;
   toggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
+  updateArtistProfile: (artist: string, patch: ArtistProfileCustomization) => void;
   hydrateFromCloud: (payload: {
     likedTrackIds: string[];
     followedArtists: string[];
     recentlyPlayedIds: string[];
     playlists: Playlist[];
+    artistProfiles?: Record<string, ArtistProfileCustomization>;
   }) => void;
   mergeCommunityComments: (byTrack: Record<string, TrackComment[]>) => void;
   mergeCommunityTracks: (communityTracks: Track[]) => void;
@@ -228,6 +236,7 @@ export const useMusicStore = create<MusicState>()(
       playlists: INITIAL_PLAYLISTS,
       followedArtists: ['Kuzey & Vera'],
       recentlyPlayedIds: [],
+      artistProfiles: {},
       activeTrackId: INITIAL_TRACKS[0].id,
       isPlaying: false,
       shuffle: false,
@@ -366,11 +375,26 @@ export const useMusicStore = create<MusicState>()(
           }),
         })),
 
+      updateArtistProfile: (artist, patch) =>
+        set((state) => ({
+          artistProfiles: {
+            ...state.artistProfiles,
+            [artist]: {
+              ...state.artistProfiles[artist],
+              ...patch,
+            },
+          },
+        })),
+
       hydrateFromCloud: (payload) =>
         set((state) => ({
           followedArtists: payload.followedArtists,
           recentlyPlayedIds: payload.recentlyPlayedIds,
           playlists: payload.playlists.length > 0 ? payload.playlists : state.playlists,
+          artistProfiles:
+            payload.artistProfiles && Object.keys(payload.artistProfiles).length > 0
+              ? { ...state.artistProfiles, ...payload.artistProfiles }
+              : state.artistProfiles,
           tracks: state.tracks.map((t) => ({
             ...t,
             likedByMe: payload.likedTrackIds.includes(t.id),
@@ -411,6 +435,7 @@ export const useMusicStore = create<MusicState>()(
         playlists: state.playlists,
         followedArtists: state.followedArtists,
         recentlyPlayedIds: state.recentlyPlayedIds,
+        artistProfiles: state.artistProfiles,
       }),
     }
   )
