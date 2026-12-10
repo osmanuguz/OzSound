@@ -153,6 +153,23 @@ export default function App() {
     return list;
   }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy]);
 
+  // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current || tracks.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const hashMatch = window.location.hash.match(/track=([^&]+)/);
+    const targetId = params.get('track') || (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
+    if (!targetId) return;
+    const found = tracks.find((t) => t.id === targetId);
+    if (found) {
+      deepLinkHandledRef.current = true;
+      setCurrentTime(0);
+      playTrack(found.id);
+      setNowPlayingOpen(true);
+    }
+  }, [tracks, playTrack]);
+
   // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
