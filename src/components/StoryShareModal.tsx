@@ -265,34 +265,41 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
     ctx.fillStyle = palette.muted;
     ctx.font = '500 36px Inter, system-ui, sans-serif';
     ctx.fillText(track.artist, 540, y + 6);
-    y += 58;
+    y += 42;
 
-    // İnce vurgu çizgisi
-    ctx.fillStyle = palette.accent;
-    drawRoundedRect(ctx, 504, y, 72, 6, 3);
+    // 5. Sanatçının Hemen Altında "OzSound'da Dinle" Etiketi (Güvenli Orta Alan)
+    const pillW = 360;
+    const pillH = 62;
+    const pillX = (1080 - pillW) / 2;
+    ctx.fillStyle = palette.pillBg;
+    drawRoundedRect(ctx, pillX, y, pillW, pillH, 31);
     ctx.fill();
-    y += 64;
 
-    // 5. Onun Altında Şarkı Sözlerinin Başından Bir Kısım
+    ctx.fillStyle = palette.pillFg;
+    ctx.font = '700 28px Inter, system-ui, sans-serif';
+    ctx.fillText("OzSound'da Dinle", 540, y + 40);
+    y += pillH + 58;
+
+    // 6. Onun Altında Şarkı Sözlerinin Başından Bir Kısım
     ctx.fillStyle = palette.fg;
     ctx.font = '600 40px Inter, system-ui, sans-serif';
     for (const raw of openingLyricPreview.slice(0, 4)) {
       const wrapped = wrapCanvasText(ctx, raw, 840);
       for (const wLine of wrapped) {
-        if (y > 1540) break;
+        if (y > 1620) break;
         ctx.fillText(wLine, 540, y);
         y += 58;
       }
       y += 12;
     }
 
-    // 6. Alt Dalga Formu
+    // 7. Alt Dalga Formu
     const bars = track.waveform.slice(0, 36);
     const barW = 12;
     const gap = 8;
     const totalWaveW = bars.length * (barW + gap) - gap;
     const waveStartX = (1080 - totalWaveW) / 2;
-    const waveBaseY = 1680;
+    const waveBaseY = 1780;
     bars.forEach((p, idx) => {
       const h = Math.max(18, Math.round(p * 74));
       ctx.fillStyle = idx < 15 ? palette.accent : palette.muted;
@@ -300,19 +307,6 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
       ctx.fillRect(waveStartX + idx * (barW + gap), waveBaseY - h, barW, h);
     });
     ctx.globalAlpha = 1;
-
-    // 7. Alt "OzSound'da Dinle" yönlendirme etiketi
-    const pillW = 360;
-    const pillH = 66;
-    const pillX = (1080 - pillW) / 2;
-    const pillY = 1728;
-    ctx.fillStyle = palette.pillBg;
-    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 33);
-    ctx.fill();
-
-    ctx.fillStyle = palette.pillFg;
-    ctx.font = '700 28px Inter, system-ui, sans-serif';
-    ctx.fillText("OzSound'da Dinle", 540, pillY + 43);
 
     ctx.fillStyle = palette.muted;
     ctx.font = '500 24px Inter, system-ui, sans-serif';
@@ -433,9 +427,11 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                 </div>
 
                 <div
-                  className="my-2.5 h-[2px] w-7 rounded-full"
-                  style={{ backgroundColor: palette.accent }}
-                />
+                  className="my-2.5 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-bold"
+                  style={{ backgroundColor: palette.pillBg, color: palette.pillFg }}
+                >
+                  <Link2 className="h-2.5 w-2.5" /> OzSound’da Dinle
+                </div>
 
                 <div className="space-y-1 px-1 text-[11px] font-medium leading-snug">
                   {openingLyricPreview.slice(0, 4).map((line, i) => (
@@ -446,8 +442,8 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                 </div>
               </div>
 
-              {/* Alt Dalga Formu & Yönlendirme Etiketi */}
-              <div className="w-full space-y-2">
+              {/* Alt Dalga Formu */}
+              <div className="w-full space-y-1">
                 <div className="mx-auto flex h-4 w-4/5 items-end gap-[2px]">
                   {track.waveform.slice(0, 26).map((p, idx) => (
                     <span
@@ -460,12 +456,6 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                       }}
                     />
                   ))}
-                </div>
-                <div
-                  className="mx-auto inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-bold"
-                  style={{ backgroundColor: palette.pillBg, color: palette.pillFg }}
-                >
-                  <Link2 className="h-2.5 w-2.5" /> OzSound’da Dinle
                 </div>
               </div>
             </div>
