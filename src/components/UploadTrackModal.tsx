@@ -53,7 +53,27 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') setCoverDataUrl(reader.result);
+      const raw = typeof reader.result === 'string' ? reader.result : '';
+      if (!raw) return;
+      const img = new Image();
+      img.onload = () => {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setCoverDataUrl(raw);
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        setCoverDataUrl(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => setCoverDataUrl(raw);
+      img.src = raw;
     };
     reader.readAsDataURL(file);
   };
