@@ -13,6 +13,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   getFirestore,
   onSnapshot,
   orderBy,
@@ -194,7 +195,7 @@ export function subscribeCommunityTracks(
           durationSec: Number(d.durationSec || 180),
           plays: Number(d.plays || 1),
           likes: Number(d.likes || 0),
-          audioType: 'static',
+          audioType: d.hasCloudAudio ? 'uploaded' : 'static',
           audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
           lyrics: d.lyrics ? String(d.lyrics) : undefined,
           description: d.description ? String(d.description) : 'Topluluk yayını',
@@ -202,6 +203,7 @@ export function subscribeCommunityTracks(
           comments: [],
           createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
           isUserUploaded: true,
+          hasCloudAudio: Boolean(d.hasCloudAudio),
         });
       });
       onTracks(list);
@@ -210,8 +212,54 @@ export function subscribeCommunityTracks(
   );
 }
 
-export async function publishCommunityTrack(track: Track): Promise<void> {
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Ses dosyası okunamadı'));
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const comma = res.indexOf(',');
+      resolve(comma >= 0 ? res.slice(comma + 1) : res);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+function base64ToBlob(b64: string, mime = 'audio/mpeg'): Blob {
+  const binary = atob(b64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+export async function publishCommunityTrack(track: Track, audioBlob?: Blob | null): Promise<void> {
   if (!auth.currentUser) return;
+  let hasCloudAudio = false;
+  let chunkCount = 0;
+
+  // 12 MB altı MP3/WAV dosyalarını 500 KB'lık Firestore parçaları olarak buluta yükle
+  if (audioBlob && audioBlob.size > 0 && audioBlob.size <= 12 * 1024 * 1024) {
+    try {
+      const b64 = await blobToBase64(audioBlob);
+      const chunkSize = 500_000;
+      chunkCount = Math.ceil(b64.length / chunkSize);
+      for (let i = 0; i < chunkCount; i++) {
+        const chunkData = b64.slice(i * chunkSize, (i + 1) * chunkSize);
+        await setDoc(doc(db, 'community_tracks', track.id, 'audio_chunks', String(i).padStart(4, '0')), {
+          index: i,
+          data: chunkData,
+          mime: audioBlob.type || 'audio/mpeg',
+        });
+      }
+      hasCloudAudio = true;
+    } catch (err) {
+      console.warn('Bulut ses yükleme uyarısı:', err);
+    }
+  }
+
   await setDoc(doc(db, 'community_tracks', track.id), {
     title: track.title,
     artist: track.artist,
@@ -222,6 +270,8 @@ export async function publishCommunityTrack(track: Track): Promise<void> {
     plays: track.plays,
     likes: track.likes,
     audioUrl: track.audioUrl || './audio/gece_surusu.mp3',
+    hasCloudAudio,
+    chunkCount,
     lyrics: track.lyrics || '',
     description: track.description || 'Topluluk yayını',
     waveform: track.waveform,
@@ -229,6 +279,29 @@ export async function publishCommunityTrack(track: Track): Promise<void> {
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
   });
+}
+
+export async function fetchCommunityAudio(trackId: string): Promise<Blob | null> {
+  try {
+    const snap = await getDocs(collection(db, 'community_tracks', trackId, 'audio_chunks'));
+    if (snap.empty) return null;
+    const parts: { index: number; data: string; mime: string }[] = [];
+    snap.forEach((docSnap) => {
+      const d = docSnap.data();
+      parts.push({
+        index: Number(d.index ?? 0),
+        data: String(d.data || ''),
+        mime: String(d.mime || 'audio/mpeg'),
+      });
+    });
+    parts.sort((a, b) => a.index - b.index);
+    const fullB64 = parts.map((p) => p.data).join('');
+    if (!fullB64) return null;
+    return base64ToBlob(fullB64, parts[0]?.mime || 'audio/mpeg');
+  } catch (err) {
+    console.warn('Bulut ses indirme uyarısı:', err);
+    return null;
+  }
 }
 
 export async function deleteCommunityTrack(trackId: string): Promise<void> {

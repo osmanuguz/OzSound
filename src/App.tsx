@@ -28,9 +28,10 @@ import {
 import type { User } from 'firebase/auth';
 import { formatTime, useMusicStore } from './store/useMusicStore';
 import { SynthTrackPlayer } from './lib/audioEngine';
-import { deleteAudioBlob, getAudioBlob } from './lib/audioDb';
+import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import {
   deleteCommunityTrack,
+  fetchCommunityAudio,
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
@@ -398,16 +399,27 @@ export default function App() {
     if (activeTrack.audioType === 'uploaded' || (activeTrack.audioType === 'static' && activeTrack.audioUrl)) {
       (async () => {
         let srcUrl = activeTrack.audioUrl || '';
-        if (activeTrack.audioType === 'uploaded') {
-          const blob = await getAudioBlob(activeTrack.id);
+        if (activeTrack.audioType === 'uploaded' || activeTrack.hasCloudAudio) {
+          let blob = await getAudioBlob(activeTrack.id);
+          if (!blob && activeTrack.hasCloudAudio) {
+            blob = await fetchCommunityAudio(activeTrack.id);
+            if (blob) {
+              await saveAudioBlob(activeTrack.id, blob).catch(() => {});
+            }
+          }
           if (cancelled) return;
           if (!blob) {
-            synthRef.current?.start('indie');
-            return;
+            if (activeTrack.audioUrl) {
+              srcUrl = activeTrack.audioUrl;
+            } else {
+              synthRef.current?.start('indie');
+              return;
+            }
+          } else {
+            if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+            srcUrl = URL.createObjectURL(blob);
+            objectUrlRef.current = srcUrl;
           }
-          if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
-          srcUrl = URL.createObjectURL(blob);
-          objectUrlRef.current = srcUrl;
         }
         if (cancelled || !srcUrl) return;
 
@@ -1295,11 +1307,12 @@ export default function App() {
         isOpen={uploadOpen}
         darkMode={darkMode}
         onClose={() => setUploadOpen(false)}
-        onPublished={(track) => {
+        onPublished={async (track) => {
           setCurrentTime(0);
           publishTrack(track);
           if (cloudUser) {
-            publishCommunityTrack(track).catch(() => {});
+            const blob = await getAudioBlob(track.id).catch(() => null);
+            publishCommunityTrack(track, blob).catch(() => {});
           }
         }}
       />

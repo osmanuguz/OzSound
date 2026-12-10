@@ -50,6 +50,7 @@ export interface Track {
   comments: TrackComment[];
   createdAt: string;
   isUserUploaded?: boolean;
+  hasCloudAudio?: boolean;
 }
 
 export interface Playlist {
