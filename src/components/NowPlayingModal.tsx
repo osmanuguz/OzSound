@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ChevronDown,
   Heart,
+  Instagram,
   Pause,
   Play,
   SkipBack,
@@ -26,6 +27,7 @@ interface NowPlayingModalProps {
   onSeek: (sec: number) => void;
   onToggleLike: (id: string) => void;
   onSpatialModeChange: (m: SpatialMode) => void;
+  onOpenStoryShare: (track: Track) => void;
 }
 
 export function NowPlayingModal({
@@ -42,6 +44,7 @@ export function NowPlayingModal({
   onSeek,
   onToggleLike,
   onSpatialModeChange,
+  onOpenStoryShare,
 }: NowPlayingModalProps) {
   if (!isOpen || !track) return null;
 
@@ -61,14 +64,23 @@ export function NowPlayingModal({
         <span className="text-xs font-medium uppercase tracking-widest text-neutral-500">
           Şu An Çalıyor · {track.genre}
         </span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tam ekranı kapat"
-          className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 hover:text-current"
-        >
-          <ChevronDown className="h-4 w-4" /> Kapat
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenStoryShare(track)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
+          >
+            <Instagram className="h-3.5 w-3.5" /> Story Paylaş
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tam ekranı kapat"
+            className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 hover:text-current"
+          >
+            <ChevronDown className="h-4 w-4" /> Kapat
+          </button>
+        </div>
       </div>
 
       {/* Ana İçerik */}

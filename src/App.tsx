@@ -6,6 +6,7 @@ import {
   Compass,
   Download,
   Heart,
+  Instagram,
   ListMusic,
   ListOrdered,
   LogIn,
@@ -44,6 +45,7 @@ import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
 import { NowPlayingModal } from './components/NowPlayingModal';
 import { ArtistProfilePanel } from './components/ArtistProfilePanel';
+import { StoryShareModal } from './components/StoryShareModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -97,6 +99,7 @@ export default function App() {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
+  const [storyTrack, setStoryTrack] = useState<Track | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadedIds, setDownloadedIds] = useState<string[]>([]);
@@ -890,6 +893,14 @@ export default function App() {
                             )}
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() => setStoryTrack(track)}
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-[#ff5500]"
+                          >
+                            <Instagram className="h-3.5 w-3.5" /> Story
+                          </button>
+
                           {(track.audioType === 'static' || track.audioType === 'uploaded') && (
                             <button
                               type="button"
@@ -1296,6 +1307,13 @@ export default function App() {
         onSeek={handleSeek}
         onToggleLike={toggleLike}
         onSpatialModeChange={setSpatialMode}
+        onOpenStoryShare={(t) => setStoryTrack(t)}
+      />
+
+      <StoryShareModal
+        track={storyTrack}
+        darkMode={darkMode}
+        onClose={() => setStoryTrack(null)}
       />
 
       <PlayerBar
