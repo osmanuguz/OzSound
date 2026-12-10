@@ -44,17 +44,9 @@ import { UploadTrackModal } from './components/UploadTrackModal';
 import { NowPlayingModal } from './components/NowPlayingModal';
 import { ArtistProfilePanel } from './components/ArtistProfilePanel';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
-import type { Track, TrackGenre } from './types/music';
+import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
-const GENRES: TrackGenre[] = [
-  'Tümü',
-  'Türkçe Pop',
-  'Indie / Alternatif',
-  'Rap / Hip-Hop',
-  'Anadolu Rock',
-  'Lo-Fi / Beat',
-  'Akustik',
-];
+const GENRES: TrackGenre[] = ['Tümü', ...TRACK_GENRE_LIST];
 
 type NavTab = 'kesfet' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
 

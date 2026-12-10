@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TRACK_GENRE_LIST } from '../types/music';
 
 export const publishTrackSchema = z.object({
   title: z
@@ -11,14 +12,7 @@ export const publishTrackSchema = z.object({
     .trim()
     .min(2, 'Sanatçı / Grup adı en az 2 karakter olmalıdır')
     .max(50, 'Sanatçı adı en fazla 50 karakter olabilir'),
-  genre: z.enum([
-    'Türkçe Pop',
-    'Indie / Alternatif',
-    'Rap / Hip-Hop',
-    'Anadolu Rock',
-    'Lo-Fi / Beat',
-    'Akustik',
-  ]),
+  genre: z.enum(TRACK_GENRE_LIST),
   description: z.string().trim().max(260, 'Açıklama en fazla 260 karakter olabilir').optional().default(''),
   lyrics: z.string().trim().max(3000, 'Şarkı sözleri çok uzun').optional().default(''),
 });

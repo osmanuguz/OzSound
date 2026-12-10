@@ -4,7 +4,7 @@ import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
 import { generateWaveform } from '../lib/audioEngine';
-import type { Track } from '../types/music';
+import { TRACK_GENRE_LIST, type Track } from '../types/music';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
@@ -13,14 +13,7 @@ interface UploadTrackModalProps {
   onPublished: (track: Track) => void;
 }
 
-const GENRES = [
-  'Türkçe Pop',
-  'Indie / Alternatif',
-  'Rap / Hip-Hop',
-  'Anadolu Rock',
-  'Lo-Fi / Beat',
-  'Akustik',
-] as const;
+const GENRES = TRACK_GENRE_LIST;
 
 export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: UploadTrackModalProps) {
   const [title, setTitle] = useState('');

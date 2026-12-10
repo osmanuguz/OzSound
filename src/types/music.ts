@@ -1,11 +1,23 @@
-export type TrackGenre =
-  | 'Tümü'
-  | 'Türkçe Pop'
-  | 'Indie / Alternatif'
-  | 'Rap / Hip-Hop'
-  | 'Anadolu Rock'
-  | 'Lo-Fi / Beat'
-  | 'Akustik';
+export const TRACK_GENRE_LIST = [
+  'Türkçe Pop',
+  'Pop',
+  'Indie / Alternatif',
+  'Rap / Hip-Hop',
+  'Anadolu Rock',
+  'Rock / Metal',
+  'Arabesk / Fantezi',
+  'Türk Halk Müziği',
+  'Türk Sanat Müziği',
+  'Lo-Fi / Beat',
+  'Elektronik / EDM',
+  'R&B / Soul',
+  'Caz / Blues',
+  'Klasik',
+  'Akustik',
+  'Enstrümantal',
+] as const;
+
+export type TrackGenre = 'Tümü' | (typeof TRACK_GENRE_LIST)[number];
 
 export type SynthPreset = 'lofi' | 'indie' | 'anatolian' | 'trap' | 'acoustic' | 'synthpop';
 
