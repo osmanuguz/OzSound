@@ -29,6 +29,7 @@ import { formatTime, useMusicStore } from './store/useMusicStore';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob } from './lib/audioDb';
 import {
+  deleteCommunityTrack,
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
@@ -483,6 +484,15 @@ export default function App() {
     setTimeout(() => setCopiedId(null), 1800);
   };
 
+  const handleDeleteTrack = async (track: Track) => {
+    if (!window.confirm(`"${track.title}" parçasını silmek istediğine emin misin?`)) return;
+    await deleteAudioBlob(track.id).catch(() => {});
+    if (cloudUser) {
+      await deleteCommunityTrack(track.id).catch(() => {});
+    }
+    deleteTrack(track.id);
+  };
+
   const handleDownloadTrack = async (track: Track) => {
     try {
       let href = '';
@@ -891,6 +901,16 @@ export default function App() {
                               )}
                             </button>
                           )}
+
+                          {track.isUserUploaded && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTrack(track)}
+                              className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-red-500"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Sil
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1222,10 +1242,7 @@ export default function App() {
                       </div>
                       <button
                         type="button"
-                        onClick={async () => {
-                          await deleteAudioBlob(t.id).catch(() => {});
-                          deleteTrack(t.id);
-                        }}
+                        onClick={() => handleDeleteTrack(t)}
                         aria-label="Parçayı sil"
                         className="cursor-pointer p-1.5 text-neutral-500 hover:text-red-500"
                       >

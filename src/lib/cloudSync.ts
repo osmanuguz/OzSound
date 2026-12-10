@@ -11,6 +11,7 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getFirestore,
   onSnapshot,
@@ -220,4 +221,9 @@ export async function publishCommunityTrack(track: Track): Promise<void> {
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
   });
+}
+
+export async function deleteCommunityTrack(trackId: string): Promise<void> {
+  if (!auth.currentUser) return;
+  await deleteDoc(doc(db, 'community_tracks', trackId));
 }
