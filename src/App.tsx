@@ -21,6 +21,7 @@ import {
   Pencil,
   Play,
   Plus,
+  QrCode,
   Search,
   Settings,
   Share2,
@@ -58,6 +59,7 @@ import { ArtistProfilePanel } from './components/ArtistProfilePanel';
 import { StoryShareModal } from './components/StoryShareModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { EditTrackModal } from './components/EditTrackModal';
+import { QrShareModal } from './components/QrShareModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -138,6 +140,7 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
+  const [qrTarget, setQrTarget] = useState<{ title: string; subtitle: string; url: string } | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [downloadedIds, setDownloadedIds] = useState<string[]>([]);
@@ -198,6 +201,11 @@ export default function App() {
   useEffect(() => {
     if (deepLinkHandledRef.current) return;
     const params = new URLSearchParams(window.location.search);
+    const artistParam = params.get('artist');
+    if (artistParam && !selectedArtist) {
+      setSelectedArtist(artistParam);
+      setTab('kesfet');
+    }
     const hashMatch = window.location.hash.match(/track=([^&]+)/);
     const targetId = params.get('track') || (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
     if (!targetId) return;
@@ -1222,6 +1230,20 @@ export default function App() {
                             <Instagram className="h-3.5 w-3.5" /> Story
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQrTarget({
+                                title: track.title,
+                                subtitle: track.artist,
+                                url: `https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(track.id)}`,
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
+                          >
+                            <QrCode className="h-3.5 w-3.5" /> QR
+                          </button>
+
                           {(track.audioType === 'static' || track.audioType === 'uploaded') && (
                             <button
                               type="button"
@@ -1850,6 +1872,12 @@ export default function App() {
             updateCommunityTrack(id, patch).catch(() => {});
           }
         }}
+      />
+
+      <QrShareModal
+        target={qrTarget}
+        darkMode={darkMode}
+        onClose={() => setQrTarget(null)}
       />
 
       <PlayerBar
