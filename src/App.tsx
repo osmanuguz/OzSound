@@ -66,6 +66,17 @@ import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
 const GENRES: TrackGenre[] = ['Tümü', ...TRACK_GENRE_LIST];
 
+const EQ_FREQS = [60, 230, 910, 3600, 14000] as const;
+const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'] as const;
+const EQ_PRESETS: Record<string, number[]> = {
+  Düz: [0, 0, 0, 0, 0],
+  Pop: [-1, 2, 4, 2, -1],
+  Rock: [4, 2, -1, 3, 4],
+  Akustik: [2, 1, 2, 3, 2],
+  Bas: [7, 4, 0, -1, 1],
+  Vokal: [-2, 0, 4, 4, 1],
+};
+
 const MOOD_MIXES: { id: string; label: string; genres: string[] }[] = [
   { id: 'gece', label: 'Gece Sürüşü', genres: ['Indie / Alternatif', 'Elektronik / EDM', 'R&B / Soul'] },
   { id: 'odak', label: 'Odak & Kodlama', genres: ['Lo-Fi / Beat', 'Enstrümantal', 'Klasik'] },
@@ -132,6 +143,8 @@ export default function App() {
   const t = UI_STRINGS[lang];
   const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [eqGains, setEqGains] = useState<number[]>([0, 0, 0, 0, 0]);
+  const [activeEqPreset, setActiveEqPreset] = useState<string>('Düz');
   const [notifOpen, setNotifOpen] = useState(false);
   const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [tab, setTab] = useState<NavTab>('kesfet');
@@ -166,6 +179,7 @@ export default function App() {
     panner: PannerNode;
     bass: BiquadFilterNode;
     treble: BiquadFilterNode;
+    eqNodes: BiquadFilterNode[];
   } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -486,6 +500,16 @@ export default function App() {
     }
   }, [spatialMode]);
 
+  // 5-Bant Manuel EQ canlı güncelleme
+  useEffect(() => {
+    const nodes = spatialNodesRef.current;
+    if (!nodes || !audioCtxRef.current) return;
+    const now = audioCtxRef.current.currentTime;
+    nodes.eqNodes.forEach((filter, i) => {
+      filter.gain.setTargetAtTime(eqGains[i] ?? 0, now, 0.08);
+    });
+  }, [eqGains]);
+
   // Oynatma motoru
   useEffect(() => {
     let cancelled = false;
@@ -540,11 +564,24 @@ export default function App() {
             const panner = ctx.createPanner();
             panner.panningModel = 'HRTF';
             panner.distanceModel = 'inverse';
+            const eqNodes = EQ_FREQS.map((freq, idx) => {
+              const f = ctx.createBiquadFilter();
+              f.type = 'peaking';
+              f.frequency.value = freq;
+              f.Q.value = 1.1;
+              f.gain.value = eqGains[idx] ?? 0;
+              return f;
+            });
             src.connect(bass);
             bass.connect(treble);
-            treble.connect(panner);
+            let prev: AudioNode = treble;
+            for (const f of eqNodes) {
+              prev.connect(f);
+              prev = f;
+            }
+            prev.connect(panner);
             panner.connect(ctx.destination);
-            spatialNodesRef.current = { panner, bass, treble };
+            spatialNodesRef.current = { panner, bass, treble, eqNodes };
           } catch {}
         }
 
@@ -944,6 +981,52 @@ export default function App() {
                         >
                           {label}
                         </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mt-2.5 border-t pt-2.5 border-neutral-800/60">
+                    <div className="mb-1.5 text-[11px] text-neutral-500">5-Bant Manuel EQ</div>
+                    <div className="mb-2 flex flex-wrap gap-1">
+                      {Object.entries(EQ_PRESETS).map(([presetName, values]) => (
+                        <button
+                          key={presetName}
+                          type="button"
+                          onClick={() => {
+                            setActiveEqPreset(presetName);
+                            setEqGains([...values]);
+                          }}
+                          className={`cursor-pointer rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                            activeEqPreset === presetName
+                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                              : `${borderCls} text-neutral-400 hover:text-current`
+                          }`}
+                        >
+                          {presetName}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="space-y-1.5">
+                      {EQ_LABELS.map((lbl, idx) => (
+                        <div key={lbl} className="flex items-center gap-2 text-[10px]">
+                          <span className="w-10 text-neutral-500">{lbl}</span>
+                          <input
+                            type="range"
+                            min={-12}
+                            max={12}
+                            step={1}
+                            value={eqGains[idx]}
+                            onChange={(e) => {
+                              const next = [...eqGains];
+                              next[idx] = Number(e.target.value);
+                              setEqGains(next);
+                              setActiveEqPreset('Özel');
+                            }}
+                            className="h-1 flex-1 accent-[#ff5500]"
+                          />
+                          <span className="w-7 text-right tabular-nums text-neutral-400">
+                            {eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}
+                          </span>
+                        </div>
                       ))}
                     </div>
                   </div>
