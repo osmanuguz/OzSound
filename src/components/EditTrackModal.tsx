@@ -1,0 +1,239 @@
+import React, { useEffect, useState } from 'react';
+import { Image as ImageIcon, Pencil, X } from 'lucide-react';
+import { TRACK_GENRE_LIST, type Track } from '../types/music';
+
+interface EditTrackModalProps {
+  track: Track | null;
+  darkMode: boolean;
+  onClose: () => void;
+  onSave: (
+    id: string,
+    patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+  ) => void;
+}
+
+export const EditTrackModal: React.FC<EditTrackModalProps> = ({
+  track,
+  darkMode,
+  onClose,
+  onSave,
+}) => {
+  const [title, setTitle] = useState('');
+  const [artist, setArtist] = useState('');
+  const [genre, setGenre] = useState<Track['genre']>('Indie / Alternatif');
+  const [description, setDescription] = useState('');
+  const [lyrics, setLyrics] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!track) return;
+    setTitle(track.title);
+    setArtist(track.artist);
+    setGenre(track.genre);
+    setDescription(track.description || '');
+    setLyrics(track.lyrics || '');
+    setCoverImageUrl(track.coverImageUrl);
+  }, [track]);
+
+  if (!track) return null;
+
+  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const inputCls = darkMode
+    ? 'w-full rounded border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 focus:border-[#ff5500] focus:outline-none'
+    : 'w-full rounded border border-neutral-300 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 focus:border-[#ff5500] focus:outline-none';
+
+  const handleCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = typeof reader.result === 'string' ? reader.result : '';
+      if (!raw) return;
+      const img = new Image();
+      img.onload = () => {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setCoverImageUrl(raw);
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        ctx.drawImage(
+          img,
+          (img.width - minSide) / 2,
+          (img.height - minSide) / 2,
+          minSide,
+          minSide,
+          0,
+          0,
+          size,
+          size
+        );
+        setCoverImageUrl(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => setCoverImageUrl(raw);
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !artist.trim()) return;
+    onSave(track.id, {
+      title: title.trim(),
+      artist: artist.trim(),
+      genre,
+      description: description.trim(),
+      lyrics: lyrics.trim() || undefined,
+      coverImageUrl,
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+      <div
+        className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border ${borderCls} ${
+          darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
+        }`}
+      >
+        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Pencil className="h-4 w-4 text-[#ff5500]" />
+            Parçayı Düzenle
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kapat"
+            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 p-5">
+          <div className="flex items-center gap-4">
+            <div
+              className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded border ${borderCls} bg-neutral-900`}
+            >
+              {coverImageUrl ? (
+                <img src={coverImageUrl} alt={title} className="h-full w-full object-cover" />
+              ) : (
+                <ImageIcon className="h-5 w-5 text-neutral-600" />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
+              >
+                <ImageIcon className="h-3.5 w-3.5" /> Kapak Değiştir
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleCoverChange}
+                />
+              </label>
+              {coverImageUrl && (
+                <button
+                  type="button"
+                  onClick={() => setCoverImageUrl(undefined)}
+                  className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
+                >
+                  Kaldır
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Parça Adı
+              </label>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Sanatçı Adı
+              </label>
+              <input
+                type="text"
+                value={artist}
+                onChange={(e) => setArtist(e.target.value)}
+                required
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">Tür</label>
+            <select
+              value={genre}
+              onChange={(e) => setGenre(e.target.value as Track['genre'])}
+              className={inputCls}
+            >
+              {TRACK_GENRE_LIST.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">Açıklama</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={240}
+              className={inputCls}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              Şarkı Sözleri
+            </label>
+            <textarea
+              rows={5}
+              value={lyrics}
+              onChange={(e) => setLyrics(e.target.value)}
+              placeholder="Her satırı alt alta yaz..."
+              className={inputCls}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className={`cursor-pointer rounded border px-3 py-1.5 text-xs ${borderCls} text-neutral-400`}
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              className="cursor-pointer rounded bg-[#ff5500] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+            >
+              Değişiklikleri Kaydet
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Moon,
   Pause,
+  Pencil,
   Play,
   Plus,
   Search,
@@ -42,6 +43,7 @@ import {
   subscribeCloudLibrary,
   subscribeCommunityComments,
   subscribeCommunityTracks,
+  updateCommunityTrack,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
@@ -49,6 +51,7 @@ import { NowPlayingModal } from './components/NowPlayingModal';
 import { ArtistProfilePanel } from './components/ArtistProfilePanel';
 import { StoryShareModal } from './components/StoryShareModal';
 import { UserProfileModal } from './components/UserProfileModal';
+import { EditTrackModal } from './components/EditTrackModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -83,6 +86,7 @@ export default function App() {
     toggleFollowArtist,
     addComment,
     publishTrack,
+    updateTrack,
     deleteTrack,
     createPlaylist,
     toggleTrackInPlaylist,
@@ -106,6 +110,7 @@ export default function App() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -1009,13 +1014,22 @@ export default function App() {
                           )}
 
                           {track.isUserUploaded && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTrack(track)}
-                              className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-red-500"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Sil
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setEditingTrack(track)}
+                                className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-[#ff5500]"
+                              >
+                                <Pencil className="h-3.5 w-3.5" /> Düzenle
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTrack(track)}
+                                className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-red-500"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Sil
+                              </button>
+                            </>
                           )}
                         </div>
                       </div>
@@ -1346,14 +1360,24 @@ export default function App() {
                           {t.artist} · {t.plays} dinlenme · {t.likes} beğeni
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTrack(t)}
-                        aria-label="Parçayı sil"
-                        className="cursor-pointer p-1.5 text-neutral-500 hover:text-red-500"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingTrack(t)}
+                          aria-label="Parçayı düzenle"
+                          className="cursor-pointer p-1.5 text-neutral-500 hover:text-[#ff5500]"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTrack(t)}
+                          aria-label="Parçayı sil"
+                          className="cursor-pointer p-1.5 text-neutral-500 hover:text-red-500"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1419,6 +1443,18 @@ export default function App() {
         }}
         onSave={(patch) => updateMyProfile(patch, cloudUser?.uid)}
         onClose={() => setProfileOpen(false)}
+      />
+
+      <EditTrackModal
+        track={editingTrack}
+        darkMode={darkMode}
+        onClose={() => setEditingTrack(null)}
+        onSave={(id, patch) => {
+          updateTrack(id, patch);
+          if (cloudUser) {
+            updateCommunityTrack(id, patch).catch(() => {});
+          }
+        }}
       />
 
       <PlayerBar

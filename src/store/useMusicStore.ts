@@ -223,6 +223,10 @@ interface MusicState {
   toggleFollowArtist: (artist: string) => void;
   addComment: (trackId: string, author: string, text: string, timestampSec?: number) => void;
   publishTrack: (track: Track) => void;
+  updateTrack: (
+    id: string,
+    patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+  ) => void;
   deleteTrack: (id: string) => void;
   createPlaylist: (name: string) => void;
   toggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
@@ -352,6 +356,11 @@ export const useMusicStore = create<MusicState>()(
           tracks: [track, ...state.tracks],
           activeTrackId: track.id,
           isPlaying: true,
+        })),
+
+      updateTrack: (id, patch) =>
+        set((state) => ({
+          tracks: state.tracks.map((t) => (t.id === id ? { ...t, ...patch } : t)),
         })),
 
       deleteTrack: (id) =>

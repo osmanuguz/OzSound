@@ -348,3 +348,18 @@ export async function deleteCommunityTrack(trackId: string): Promise<void> {
   if (!auth.currentUser) return;
   await deleteDoc(doc(db, 'community_tracks', trackId));
 }
+
+export async function updateCommunityTrack(
+  trackId: string,
+  patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+): Promise<void> {
+  if (!auth.currentUser) return;
+  await setDoc(
+    doc(db, 'community_tracks', trackId),
+    {
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
+}
