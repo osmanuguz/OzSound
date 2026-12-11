@@ -91,6 +91,22 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
 
   const totalPlays = artistTracks.reduce((s, t) => s + t.plays, 0);
   const totalLikes = artistTracks.reduce((s, t) => s + t.likes, 0);
+  const totalComments = artistTracks.reduce((s, t) => s + t.comments.length, 0);
+  const badges: string[] = [];
+  if (artistTracks.length > 0) badges.push('İlk Yayın');
+  if (totalPlays >= 2000) badges.push('Haftanın Trendi');
+  if (totalLikes >= 350 || totalComments >= 2) badges.push('Topluluk Favorisi');
+  const albums = useMemo(() => {
+    const map = new Map<string, Track[]>();
+    for (const t of artistTracks) {
+      if (t.album && t.album.trim()) {
+        const list = map.get(t.album.trim()) || [];
+        list.push(t);
+        map.set(t.album.trim(), list);
+      }
+    }
+    return Array.from(map.entries());
+  }, [artistTracks]);
   const meta = ARTIST_BIOS[artist] || {
     bio: 'OzSound üzerinde bağımsız olarak müziklerini yayınlayan sanatçı.',
     baseFollowers: 120,
@@ -146,6 +162,14 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium text-neutral-500 ${borderCls}`}>
                 Bağımsız Sanatçı
               </span>
+              {badges.map((b) => (
+                <span
+                  key={b}
+                  className="rounded bg-[#ff5500]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#ff5500]"
+                >
+                  {b}
+                </span>
+              ))}
             </div>
             <p className="max-w-xl text-xs leading-relaxed text-neutral-500">{activeBio}</p>
             {(customProfile?.instagram || customProfile?.youtube || customProfile?.website) && (
@@ -224,7 +248,29 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-end sm:self-start">
-          {artistTracks.length > 0 && (
+          {albums.length > 0 && (
+        <div className={`mt-4 border-t pt-3 ${borderCls}`}>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            Albümler &amp; EP’ler
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {albums.map(([albumName, albumTracks]) => (
+              <button
+                key={albumName}
+                type="button"
+                onClick={() => onPlayTrack(albumTracks[0])}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs hover:border-[#ff5500] ${borderCls}`}
+              >
+                <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                <span className="font-semibold">{albumName}</span>
+                <span className="text-[11px] text-neutral-500">({albumTracks.length} parça)</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {artistTracks.length > 0 && (
             <button
               type="button"
               onClick={() => onPlayTrack(artistTracks[0])}
@@ -345,6 +391,28 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             >
               Kaydet
             </button>
+          </div>
+        </div>
+      )}
+
+      {albums.length > 0 && (
+        <div className={`mt-4 border-t pt-3 ${borderCls}`}>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+            Albümler &amp; EP’ler
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {albums.map(([albumName, albumTracks]) => (
+              <button
+                key={albumName}
+                type="button"
+                onClick={() => onPlayTrack(albumTracks[0])}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs hover:border-[#ff5500] ${borderCls}`}
+              >
+                <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                <span className="font-semibold">{albumName}</span>
+                <span className="text-[11px] text-neutral-500">({albumTracks.length} parça)</span>
+              </button>
+            ))}
           </div>
         </div>
       )}

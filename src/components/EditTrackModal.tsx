@@ -8,7 +8,9 @@ interface EditTrackModalProps {
   onClose: () => void;
   onSave: (
     id: string,
-    patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+    patch: Partial<
+      Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl' | 'album' | 'tags'>
+    >
   ) => void;
 }
 
@@ -22,6 +24,8 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
   const [artist, setArtist] = useState('');
   const [genre, setGenre] = useState<Track['genre']>('Indie / Alternatif');
   const [description, setDescription] = useState('');
+  const [album, setAlbum] = useState('');
+  const [tagsText, setTagsText] = useState('');
   const [lyrics, setLyrics] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
 
@@ -31,6 +35,8 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
     setArtist(track.artist);
     setGenre(track.genre);
     setDescription(track.description || '');
+    setAlbum(track.album || '');
+    setTagsText((track.tags || []).join(', '));
     setLyrics(track.lyrics || '');
     setCoverImageUrl(track.coverImageUrl);
   }, [track]);
@@ -83,11 +89,18 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !artist.trim()) return;
+    const parsedTags = tagsText
+      .split(',')
+      .map((s) => s.trim().replace(/^#/, ''))
+      .filter(Boolean)
+      .slice(0, 6);
     onSave(track.id, {
       title: title.trim(),
       artist: artist.trim(),
       genre,
       description: description.trim(),
+      album: album.trim() || undefined,
+      tags: parsedTags,
       lyrics: lyrics.trim() || undefined,
       coverImageUrl,
     });
@@ -202,6 +215,33 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
               maxLength={240}
               className={inputCls}
             />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Albüm / EP (İsteğe bağlı)
+              </label>
+              <input
+                type="text"
+                value={album}
+                onChange={(e) => setAlbum(e.target.value)}
+                placeholder="Örn: Gece Kayıtları EP"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Etiketler (virgülle ayır)
+              </label>
+              <input
+                type="text"
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
+                placeholder="gece, demo, akustik"
+                className={inputCls}
+              />
+            </div>
           </div>
 
           <div>

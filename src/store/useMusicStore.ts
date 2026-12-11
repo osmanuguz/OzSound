@@ -24,6 +24,8 @@ const INITIAL_TRACKS: Track[] = [
     likes: 618,
     audioType: 'static',
     audioUrl: './audio/gece_surusu.mp3',
+    album: 'Gece Kayıtları EP',
+    tags: ['gece', 'atmos', 'enstrümantal'],
     description: 'Telif haksız (Royalty-Free) tam kaliteli MP3 ses testi — 3D Atmos (HRTF) ve Bas Boost ile deneyin.',
     waveform: generateWaveform('gece-surusu-hd'),
     comments: [
@@ -48,6 +50,8 @@ const INITIAL_TRACKS: Track[] = [
     likes: 504,
     audioType: 'static',
     audioUrl: './audio/sehir_ritmi.mp3',
+    album: 'Gece Kayıtları EP',
+    tags: ['lofi', 'odak', 'beat'],
     description: 'Telif haksız (Royalty-Free) ritmik enstrümantal parça — 0.85x Slowed moduyla harika gider.',
     waveform: generateWaveform('sehir-ritmi-hd'),
     comments: [],
@@ -64,6 +68,8 @@ const INITIAL_TRACKS: Track[] = [
     likes: 432,
     audioType: 'static',
     audioUrl: './audio/elektronik_ufuk.mp3',
+    album: 'Elektronik Seçkiler',
+    tags: ['elektronik', 'canlı', 'enerjik'],
     description: 'Telif haksız (Royalty-Free) yüksek dinamikli elektronik parça — Konser Salonu 360° testi için ideal.',
     waveform: generateWaveform('elektronik-ufuk-hd'),
     comments: [],
@@ -236,7 +242,9 @@ interface MusicState {
   publishTrack: (track: Track) => void;
   updateTrack: (
     id: string,
-    patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+    patch: Partial<
+      Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl' | 'album' | 'tags'>
+    >
   ) => void;
   deleteTrack: (id: string) => void;
   createPlaylist: (name: string) => void;

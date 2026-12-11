@@ -370,7 +370,9 @@ export async function deleteCommunityTrack(trackId: string): Promise<void> {
 
 export async function updateCommunityTrack(
   trackId: string,
-  patch: Partial<Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl'>>
+  patch: Partial<
+    Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl' | 'album' | 'tags'>
+  >
 ): Promise<void> {
   if (!auth.currentUser) return;
   await setDoc(

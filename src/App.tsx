@@ -150,6 +150,7 @@ export default function App() {
   const [tab, setTab] = useState<NavTab>('kesfet');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
@@ -197,6 +198,7 @@ export default function App() {
     const q = searchQuery.trim().toLowerCase();
     const list = tracks.filter((t) => {
       if (onlyFollowing && !followedArtists.includes(t.artist)) return false;
+      if (selectedTag && !(t.tags || []).includes(selectedTag)) return false;
       if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (
@@ -212,7 +214,7 @@ export default function App() {
     if (sortBy === 'plays') return [...list].sort((a, b) => b.plays - a.plays);
     if (sortBy === 'likes') return [...list].sort((a, b) => b.likes - a.likes);
     return list;
-  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists]);
+  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists, selectedTag]);
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
@@ -1106,6 +1108,15 @@ export default function App() {
                   {mood.label}
                 </button>
               ))}
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTag(null)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-2.5 py-1 text-xs font-semibold text-white"
+                >
+                  #{selectedTag} <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
 
             {/* Tür Sekmeleri + Aktif Sanatçı Filtresi */}
@@ -1255,6 +1266,23 @@ export default function App() {
                               {track.artist}
                             </button>
                             <span className="text-[11px] text-neutral-500">· {track.genre}</span>
+                            {track.album && (
+                              <span className={`rounded border px-1.5 py-0.5 text-[10px] text-neutral-400 ${borderCls}`}>
+                                {track.album}
+                              </span>
+                            )}
+                            {(track.tags || []).map((tg) => (
+                              <button
+                                key={tg}
+                                type="button"
+                                onClick={() => setSelectedTag(selectedTag === tg ? null : tg)}
+                                className={`cursor-pointer text-[11px] hover:underline ${
+                                  selectedTag === tg ? 'font-semibold text-[#ff5500]' : 'text-neutral-500'
+                                }`}
+                              >
+                                #{tg}
+                              </button>
+                            ))}
                           </div>
                           <span className="text-xs tabular-nums text-neutral-500">
                             {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')} dinlenme
