@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  Check,
   ChevronDown,
   Heart,
   Instagram,
+  Link2,
   Pause,
   Play,
+  Repeat,
   SkipBack,
   SkipForward,
 } from 'lucide-react';
@@ -20,6 +23,11 @@ interface NowPlayingModalProps {
   isPlaying: boolean;
   currentTime: number;
   spatialMode: SpatialMode;
+  loopA: number | null;
+  loopB: number | null;
+  onSetLoopA: () => void;
+  onSetLoopB: () => void;
+  onClearLoop: () => void;
   onClose: () => void;
   onTogglePlay: () => void;
   onPrev: () => void;
@@ -37,6 +45,11 @@ export function NowPlayingModal({
   isPlaying,
   currentTime,
   spatialMode,
+  loopA,
+  loopB,
+  onSetLoopA,
+  onSetLoopB,
+  onClearLoop,
   onClose,
   onTogglePlay,
   onPrev,
@@ -46,9 +59,19 @@ export function NowPlayingModal({
   onSpatialModeChange,
   onOpenStoryShare,
 }: NowPlayingModalProps) {
+  const [copiedTimeLink, setCopiedTimeLink] = useState(false);
+
   if (!isOpen || !track) return null;
 
   const progress = currentTime / Math.max(track.durationSec, 1);
+
+  const handleCopyTimestampLink = () => {
+    const sec = Math.floor(currentTime);
+    const url = `https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(track.id)}&t=${sec}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedTimeLink(true);
+    window.setTimeout(() => setCopiedTimeLink(false), 2000);
+  };
 
   return (
     <div
@@ -184,6 +207,61 @@ export function NowPlayingModal({
               <option value="concert">Konser Salonu</option>
               <option value="bass_boost">Bas Boost</option>
             </select>
+          </div>
+
+          {/* A-B Bölüm Tekrarı & Saniyeden Paylaş */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onSetLoopA}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
+                  loopA !== null
+                    ? 'border-[#ff5500] text-[#ff5500]'
+                    : 'border-neutral-800 text-neutral-400 hover:text-current'
+                }`}
+              >
+                <Repeat className="h-3 w-3" />
+                {loopA !== null ? `A: ${formatTime(loopA)}` : 'A Noktası'}
+              </button>
+              <button
+                type="button"
+                onClick={onSetLoopB}
+                disabled={loopA === null}
+                className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium disabled:opacity-40 ${
+                  loopB !== null
+                    ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                    : 'border-neutral-800 text-neutral-400 hover:text-current'
+                }`}
+              >
+                {loopB !== null ? `B: ${formatTime(loopB)}` : 'B Noktası'}
+              </button>
+              {(loopA !== null || loopB !== null) && (
+                <button
+                  type="button"
+                  onClick={onClearLoop}
+                  className="cursor-pointer px-1.5 py-1 text-[11px] text-neutral-500 hover:text-red-500"
+                >
+                  Temizle
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyTimestampLink}
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-800 px-2.5 py-1 text-[11px] text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]"
+            >
+              {copiedTimeLink ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-500" /> {formatTime(currentTime)} kopyalandı
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3 w-3" /> {formatTime(currentTime)} anından paylaş
+                </>
+              )}
+            </button>
           </div>
         </div>
 

@@ -153,6 +153,8 @@ export default function App() {
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('standard');
   const [playbackRate, setPlaybackRate] = useState(1);
   const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
+  const [loopA, setLoopA] = useState<number | null>(null);
+  const [loopB, setLoopB] = useState<number | null>(null);
 
   const synthRef = useRef<SynthTrackPlayer | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -211,11 +213,16 @@ export default function App() {
     if (!targetId) return;
 
     const found = tracks.find((t) => t.id === targetId);
+    const startSecParam = Number(params.get('t') || '0');
+    const safeStart = Number.isFinite(startSecParam) && startSecParam > 0 ? Math.floor(startSecParam) : 0;
     if (found) {
       deepLinkHandledRef.current = true;
-      setCurrentTime(0);
+      setCurrentTime(safeStart);
       playTrack(found.id);
       setNowPlayingOpen(true);
+      if (safeStart > 0) {
+        window.setTimeout(() => handleSeek(safeStart), 600);
+      }
       return;
     }
 
@@ -323,6 +330,19 @@ export default function App() {
       htmlAudioRef.current.playbackRate = playbackRate;
     }
   }, [playbackRate]);
+
+  // Parça değişince A-B döngüsünü sıfırla
+  useEffect(() => {
+    setLoopA(null);
+    setLoopB(null);
+  }, [activeTrackId]);
+
+  // A-B döngüsü kontrolü
+  useEffect(() => {
+    if (loopA !== null && loopB !== null && loopB > loopA && currentTime >= loopB) {
+      handleSeek(loopA);
+    }
+  }, [currentTime, loopA, loopB]);
 
   // Uyku zamanlayıcısı (Sleep Timer)
   useEffect(() => {
@@ -1825,6 +1845,21 @@ export default function App() {
         isPlaying={isPlaying}
         currentTime={currentTime}
         spatialMode={spatialMode}
+        loopA={loopA}
+        loopB={loopB}
+        onSetLoopA={() => {
+          const sec = Math.floor(currentTime);
+          setLoopA(sec);
+          if (loopB !== null && loopB <= sec) setLoopB(null);
+        }}
+        onSetLoopB={() => {
+          const sec = Math.floor(currentTime);
+          if (loopA !== null && sec > loopA) setLoopB(sec);
+        }}
+        onClearLoop={() => {
+          setLoopA(null);
+          setLoopB(null);
+        }}
         onClose={() => setNowPlayingOpen(false)}
         onTogglePlay={togglePlayPause}
         onPrev={() => {
