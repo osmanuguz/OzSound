@@ -6,8 +6,10 @@ import {
   Bell,
   Check,
   Cloud,
+  Code2,
   Compass,
   Download,
+  ExternalLink,
   Heart,
   Instagram,
   ListMusic,
@@ -162,6 +164,14 @@ export default function App() {
   const [qrTarget, setQrTarget] = useState<{ title: string; subtitle: string; url: string } | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedEmbedId, setCopiedEmbedId] = useState<string | null>(null);
+  const isEmbedMode = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('embed') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
   const [downloadedIds, setDownloadedIds] = useState<string[]>([]);
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentText, setCommentText] = useState('');
@@ -743,6 +753,76 @@ export default function App() {
   const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
   const surfaceCls = darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-[#fafafa] text-neutral-900';
   const cardCls = darkMode ? 'border-neutral-800 bg-neutral-900/50' : 'border-neutral-200 bg-white';
+
+  const handleCopyEmbed = (trackId: string) => {
+    const code = `<iframe src="https://osmanuguz.github.io/OzSound/?embed=1&track=${encodeURIComponent(trackId)}" width="100%" height="166" style="border:0;border-radius:8px;" loading="lazy"></iframe>`;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedEmbedId(trackId);
+    window.setTimeout(() => setCopiedEmbedId(null), 2000);
+  };
+
+  if (isEmbedMode && activeTrack) {
+    const embedProgress = currentTime / Math.max(activeTrack.durationSec, 1);
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0c0c0c] p-3 text-neutral-100">
+        <div className="flex w-full max-w-2xl items-center gap-4 rounded-lg border border-neutral-800 bg-[#141414] p-3.5">
+          {activeTrack.coverImageUrl ? (
+            <img
+              src={activeTrack.coverImageUrl}
+              alt={activeTrack.title}
+              className="h-24 w-24 shrink-0 rounded object-cover"
+            />
+          ) : (
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded bg-neutral-800 text-lg font-bold text-neutral-300">
+              {activeTrack.title.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={togglePlayPause}
+                  aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
+                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white hover:opacity-90"
+                >
+                  {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
+                </button>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">{activeTrack.title}</div>
+                  <div className="truncate text-xs text-neutral-400">
+                    {activeTrack.artist} · {activeTrack.genre}
+                  </div>
+                </div>
+              </div>
+              <a
+                href={`https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(activeTrack.id)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-800 px-2 py-1 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
+              >
+                OzSound <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <WaveformBars
+              bars={activeTrack.waveform}
+              progressRatio={embedProgress}
+              isActive={true}
+              darkMode={true}
+              durationSec={activeTrack.durationSec}
+              comments={activeTrack.comments}
+              height={34}
+              onSeek={(ratio) => handleSeek(Math.round(ratio * activeTrack.durationSec))}
+            />
+            <div className="flex justify-between text-[11px] tabular-nums text-neutral-500">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(activeTrack.durationSec)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`min-h-screen pb-28 transition-colors ${surfaceCls}`}>
@@ -1387,6 +1467,23 @@ export default function App() {
                             className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                           >
                             <QrCode className="h-3.5 w-3.5" /> QR
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleCopyEmbed(track.id)}
+                            title="Web sitelerine gömmek için iframe embed kodunu kopyala"
+                            className="inline-flex cursor-pointer items-center gap-1 hover:text-[#ff5500]"
+                          >
+                            {copiedEmbedId === track.id ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-500" /> Embed Kopyalandı
+                              </>
+                            ) : (
+                              <>
+                                <Code2 className="h-3.5 w-3.5" /> Embed
+                              </>
+                            )}
                           </button>
 
                           {(track.audioType === 'static' || track.audioType === 'uploaded') && (

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Camera, ExternalLink, Pencil, Play, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, ExternalLink, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
-import { formatTime, type ArtistProfileCustomization } from '../store/useMusicStore';
+import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -118,6 +118,11 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
+  const [addingEvent, setAddingEvent] = useState(false);
+  const [eventDate, setEventDate] = useState('');
+  const [eventCity, setEventCity] = useState('');
+  const [eventVenue, setEventVenue] = useState('');
+  const events: ArtistEvent[] = customProfile?.events ?? [];
 
   useEffect(() => {
     setEditing(false);
@@ -248,29 +253,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-end sm:self-start">
-          {albums.length > 0 && (
-        <div className={`mt-4 border-t pt-3 ${borderCls}`}>
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-            Albümler &amp; EP’ler
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {albums.map(([albumName, albumTracks]) => (
-              <button
-                key={albumName}
-                type="button"
-                onClick={() => onPlayTrack(albumTracks[0])}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded border px-3 py-1.5 text-xs hover:border-[#ff5500] ${borderCls}`}
-              >
-                <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                <span className="font-semibold">{albumName}</span>
-                <span className="text-[11px] text-neutral-500">({albumTracks.length} parça)</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {artistTracks.length > 0 && (
+          {artistTracks.length > 0 && (
             <button
               type="button"
               onClick={() => onPlayTrack(artistTracks[0])}
@@ -414,6 +397,110 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {(events.length > 0 || canEdit) && (
+        <div className={`mt-4 border-t pt-3 ${borderCls}`}>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              <Calendar className="h-3.5 w-3.5 text-[#ff5500]" /> Konser &amp; Sahne Takvimi
+            </span>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setAddingEvent((v) => !v)}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+              >
+                <Plus className="h-3 w-3" /> Tarih Ekle
+              </button>
+            )}
+          </div>
+
+          {canEdit && addingEvent && (
+            <div className={`mb-2.5 grid grid-cols-1 gap-2 rounded border p-2.5 sm:grid-cols-4 ${borderCls}`}>
+              <input
+                type="date"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                className={`rounded border px-2 py-1 text-xs focus:border-[#ff5500] focus:outline-none ${
+                  darkMode ? 'border-neutral-800 bg-neutral-950 text-neutral-100' : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+                }`}
+              />
+              <input
+                type="text"
+                value={eventCity}
+                onChange={(e) => setEventCity(e.target.value)}
+                placeholder="Şehir (örn: İstanbul)"
+                className={`rounded border px-2 py-1 text-xs focus:border-[#ff5500] focus:outline-none ${
+                  darkMode ? 'border-neutral-800 bg-neutral-950 text-neutral-100' : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+                }`}
+              />
+              <input
+                type="text"
+                value={eventVenue}
+                onChange={(e) => setEventVenue(e.target.value)}
+                placeholder="Mekan (örn: Kadıköy Sahne)"
+                className={`rounded border px-2 py-1 text-xs focus:border-[#ff5500] focus:outline-none ${
+                  darkMode ? 'border-neutral-800 bg-neutral-950 text-neutral-100' : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!eventDate || !eventCity.trim() || !eventVenue.trim()) return;
+                  const nextEvents: ArtistEvent[] = [
+                    ...events,
+                    {
+                      id: `ev-${Date.now()}`,
+                      date: eventDate,
+                      city: eventCity.trim(),
+                      venue: eventVenue.trim(),
+                    },
+                  ];
+                  onSaveProfile({ events: nextEvents });
+                  setEventDate('');
+                  setEventCity('');
+                  setEventVenue('');
+                  setAddingEvent(false);
+                }}
+                className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+              >
+                Ekle
+              </button>
+            </div>
+          )}
+
+          {events.length === 0 ? (
+            <p className="text-xs text-neutral-500">Yaklaşan konser veya sahne tarihi eklenmemiş.</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${borderCls}`}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#ff5500]">{ev.date}</div>
+                    <div className="truncate text-xs font-medium">{ev.venue}</div>
+                    <div className="inline-flex items-center gap-1 text-[11px] text-neutral-500">
+                      <MapPin className="h-3 w-3" /> {ev.city}
+                    </div>
+                  </div>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => onSaveProfile({ events: events.filter((e) => e.id !== ev.id) })}
+                      title="Etkinliği sil"
+                      className="cursor-pointer p-1 text-neutral-500 hover:text-red-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

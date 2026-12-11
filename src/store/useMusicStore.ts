@@ -191,6 +191,13 @@ const INITIAL_PLAYLISTS: Playlist[] = [
   },
 ];
 
+export interface ArtistEvent {
+  id: string;
+  date: string;
+  city: string;
+  venue: string;
+}
+
 export interface ArtistProfileCustomization {
   bio?: string;
   avatarDataUrl?: string;
@@ -198,6 +205,7 @@ export interface ArtistProfileCustomization {
   instagram?: string;
   youtube?: string;
   website?: string;
+  events?: ArtistEvent[];
 }
 
 export interface UserProfileData {
