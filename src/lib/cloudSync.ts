@@ -13,6 +13,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getFirestore,
   onSnapshot,
@@ -279,6 +280,37 @@ export async function publishCommunityTrack(track: Track, audioBlob?: Blob | nul
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
   });
+}
+
+export async function fetchCommunityTrackById(trackId: string): Promise<Track | null> {
+  try {
+    const snap = await getDoc(doc(db, 'community_tracks', trackId));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return {
+      id: snap.id,
+      title: String(d.title || 'İsimsiz Parça'),
+      artist: String(d.artist || 'Bağımsız Sanatçı'),
+      genre: (d.genre as Track['genre']) || 'Indie / Alternatif',
+      coverGradient: String(d.coverGradient || 'bg-neutral-800'),
+      coverImageUrl: d.coverImageUrl ? String(d.coverImageUrl) : undefined,
+      durationSec: Number(d.durationSec || 180),
+      plays: Number(d.plays || 1),
+      likes: Number(d.likes || 0),
+      audioType: d.hasCloudAudio ? 'uploaded' : 'static',
+      audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
+      lyrics: d.lyrics ? String(d.lyrics) : undefined,
+      description: d.description ? String(d.description) : 'Topluluk yayını',
+      waveform: Array.isArray(d.waveform) ? d.waveform.map(Number) : [],
+      comments: [],
+      createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
+      isUserUploaded: true,
+      hasCloudAudio: Boolean(d.hasCloudAudio),
+    };
+  } catch (err) {
+    console.warn('Tekil topluluk parçası çekme uyarısı:', err);
+    return null;
+  }
 }
 
 export async function fetchCommunityAudio(trackId: string): Promise<Blob | null> {

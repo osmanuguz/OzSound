@@ -32,6 +32,7 @@ import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import {
   deleteCommunityTrack,
   fetchCommunityAudio,
+  fetchCommunityTrackById,
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
@@ -70,6 +71,7 @@ export default function App() {
     setSelectedGenre,
     setSearchQuery,
     playTrack,
+    setIsPlaying,
     togglePlayPause,
     toggleShuffle,
     toggleRepeatOne,
@@ -156,20 +158,35 @@ export default function App() {
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
+  const deepLinkFetchedRef = useRef(false);
   useEffect(() => {
-    if (deepLinkHandledRef.current || tracks.length === 0) return;
+    if (deepLinkHandledRef.current) return;
     const params = new URLSearchParams(window.location.search);
     const hashMatch = window.location.hash.match(/track=([^&]+)/);
     const targetId = params.get('track') || (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
     if (!targetId) return;
+
     const found = tracks.find((t) => t.id === targetId);
     if (found) {
       deepLinkHandledRef.current = true;
       setCurrentTime(0);
       playTrack(found.id);
       setNowPlayingOpen(true);
+      return;
     }
-  }, [tracks, playTrack]);
+
+    if (!deepLinkFetchedRef.current) {
+      deepLinkFetchedRef.current = true;
+      fetchCommunityTrackById(targetId).then((cloudTrack) => {
+        if (!cloudTrack || deepLinkHandledRef.current) return;
+        mergeCommunityTracks([cloudTrack]);
+        deepLinkHandledRef.current = true;
+        setCurrentTime(0);
+        playTrack(cloudTrack.id);
+        setNowPlayingOpen(true);
+      });
+    }
+  }, [tracks, playTrack, mergeCommunityTracks]);
 
   // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
   useEffect(() => {
@@ -459,7 +476,10 @@ export default function App() {
         audio.volume = volume;
         audio.playbackRate = playbackRate;
         audio.currentTime = 0;
-        audio.play().catch(() => {});
+        audio.play().catch(() => {
+          // Tarayıcı otomatik oynatmayı engellerse duraklatılmış göster (tek dokunuşta başlasın)
+          if (!cancelled) setIsPlaying(false);
+        });
       })();
     } else {
       synthRef.current?.start(activeTrack.synthPreset || 'lofi');

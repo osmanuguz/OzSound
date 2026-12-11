@@ -205,6 +205,7 @@ interface MusicState {
   setSelectedGenre: (g: TrackGenre) => void;
   setSearchQuery: (q: string) => void;
   playTrack: (id: string) => void;
+  setIsPlaying: (playing: boolean) => void;
   togglePlayPause: () => void;
   toggleShuffle: () => void;
   toggleRepeatOne: () => void;
@@ -260,6 +261,7 @@ export const useMusicStore = create<MusicState>()(
           ),
         })),
 
+      setIsPlaying: (isPlaying) => set({ isPlaying }),
       togglePlayPause: () => set((state) => ({ isPlaying: !state.isPlaying })),
       toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
       toggleRepeatOne: () => set((state) => ({ repeatOne: !state.repeatOne })),
