@@ -202,6 +202,7 @@ interface MusicState {
   playlists: Playlist[];
   followedArtists: string[];
   recentlyPlayedIds: string[];
+  upNextIds: string[];
   artistProfiles: Record<string, ArtistProfileCustomization>;
   myProfile: UserProfileData;
   activeTrackId: string | null;
@@ -219,6 +220,10 @@ interface MusicState {
   toggleRepeatOne: () => void;
   playNext: () => void;
   playPrev: () => void;
+  addToUpNext: (id: string) => void;
+  removeFromUpNext: (id: string) => void;
+  moveUpNext: (index: number, delta: number) => void;
+  clearUpNext: () => void;
   toggleLike: (id: string) => void;
   toggleFollowArtist: (artist: string) => void;
   addComment: (trackId: string, author: string, text: string, timestampSec?: number) => void;
@@ -251,6 +256,7 @@ export const useMusicStore = create<MusicState>()(
       playlists: INITIAL_PLAYLISTS,
       followedArtists: ['Kuzey & Vera'],
       recentlyPlayedIds: [],
+      upNextIds: [],
       artistProfiles: {},
       myProfile: {
         displayName: '',
@@ -285,11 +291,19 @@ export const useMusicStore = create<MusicState>()(
       toggleRepeatOne: () => set((state) => ({ repeatOne: !state.repeatOne })),
 
       playNext: () => {
-        const { tracks, activeTrackId, shuffle, repeatOne } = get();
+        const { tracks, activeTrackId, shuffle, repeatOne, upNextIds } = get();
         if (tracks.length === 0) return;
         if (repeatOne && activeTrackId) {
           get().playTrack(activeTrackId);
           return;
+        }
+        if (upNextIds.length > 0) {
+          const [nextId, ...rest] = upNextIds;
+          set({ upNextIds: rest });
+          if (tracks.some((t) => t.id === nextId)) {
+            get().playTrack(nextId);
+            return;
+          }
         }
         if (shuffle && tracks.length > 1) {
           const others = tracks.filter((t) => t.id !== activeTrackId);
@@ -301,6 +315,28 @@ export const useMusicStore = create<MusicState>()(
         const next = tracks[(idx + 1) % tracks.length];
         get().playTrack(next.id);
       },
+
+      addToUpNext: (id) =>
+        set((state) => ({
+          upNextIds: [id, ...state.upNextIds.filter((item) => item !== id)],
+        })),
+
+      removeFromUpNext: (id) =>
+        set((state) => ({
+          upNextIds: state.upNextIds.filter((item) => item !== id),
+        })),
+
+      moveUpNext: (index, delta) =>
+        set((state) => {
+          const target = index + delta;
+          if (target < 0 || target >= state.upNextIds.length) return state;
+          const copy = [...state.upNextIds];
+          const [moved] = copy.splice(index, 1);
+          copy.splice(target, 0, moved);
+          return { upNextIds: copy };
+        }),
+
+      clearUpNext: () => set({ upNextIds: [] }),
 
       playPrev: () => {
         const { tracks, activeTrackId } = get();

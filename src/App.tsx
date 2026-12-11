@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   Check,
   Cloud,
@@ -9,6 +11,7 @@ import {
   Instagram,
   ListMusic,
   ListOrdered,
+  ListPlus,
   LogIn,
   LogOut,
   MessageSquare,
@@ -65,6 +68,7 @@ export default function App() {
     playlists,
     followedArtists,
     recentlyPlayedIds,
+    upNextIds,
     artistProfiles,
     myProfile,
     activeTrackId,
@@ -82,6 +86,10 @@ export default function App() {
     toggleRepeatOne,
     playNext,
     playPrev,
+    addToUpNext,
+    removeFromUpNext,
+    moveUpNext,
+    clearUpNext,
     toggleLike,
     toggleFollowArtist,
     addComment,
@@ -973,6 +981,17 @@ export default function App() {
 
                           <button
                             type="button"
+                            onClick={() => addToUpNext(track.id)}
+                            className={`inline-flex cursor-pointer items-center gap-1 hover:text-[#ff5500] ${
+                              upNextIds.includes(track.id) ? 'text-[#ff5500]' : ''
+                            }`}
+                          >
+                            <ListPlus className="h-3.5 w-3.5" />
+                            {upNextIds.includes(track.id) ? 'Sırada' : 'Sıradaki'}
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() => handleShare(track.id)}
                             className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                           >
@@ -1218,33 +1237,108 @@ export default function App() {
 
         {/* 2. SIRADAKİ KUYRUK */}
         {tab === 'kuyruk' && (
-          <section className="space-y-3">
-            <h2 className="text-sm font-semibold">Çalma Kuyruğu ({tracks.length} parça)</h2>
-            <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
-              {tracks.map((t, i) => (
-                <div
-                  key={t.id}
-                  onClick={() => handleTrackPlayClick(t)}
-                  className={`flex cursor-pointer items-center justify-between px-4 py-3 text-sm transition ${
-                    activeTrackId === t.id
-                      ? 'text-[#ff5500]'
-                      : darkMode
-                      ? 'hover:bg-neutral-900'
-                      : 'hover:bg-neutral-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-5 text-xs tabular-nums text-neutral-500">{i + 1}</span>
-                    <div>
-                      <div className="font-medium">{t.title}</div>
-                      <div className="text-xs text-neutral-500">{t.artist}</div>
-                    </div>
-                  </div>
-                  <span className="text-xs tabular-nums text-neutral-500">
-                    {formatTime(t.durationSec)}
-                  </span>
+          <section className="space-y-5">
+            {upNextIds.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[#ff5500]">
+                    Sıradaki (Öncelikli · {upNextIds.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={clearUpNext}
+                    className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
+                  >
+                    Temizle
+                  </button>
                 </div>
-              ))}
+                <div className={`divide-y rounded-lg border border-[#ff5500]/40 ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
+                  {upNextIds
+                    .map((id) => tracks.find((t) => t.id === id))
+                    .filter((t): t is Track => Boolean(t))
+                    .map((t, idx, arr) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeFromUpNext(t.id);
+                            handleTrackPlayClick(t);
+                          }}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left hover:text-[#ff5500]"
+                        >
+                          <span className="w-5 text-xs font-bold tabular-nums text-[#ff5500]">
+                            #{idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-medium">{t.title}</div>
+                            <div className="truncate text-xs text-neutral-500">{t.artist}</div>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveUpNext(idx, -1)}
+                            aria-label="Yukarı taşı"
+                            className="cursor-pointer p-1 text-neutral-500 hover:text-current disabled:opacity-30"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === arr.length - 1}
+                            onClick={() => moveUpNext(idx, 1)}
+                            aria-label="Aşağı taşı"
+                            className="cursor-pointer p-1 text-neutral-500 hover:text-current disabled:opacity-30"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeFromUpNext(t.id)}
+                            aria-label="Sıradan çıkar"
+                            className="cursor-pointer p-1 text-neutral-500 hover:text-red-500"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold">Çalma Kuyruğu ({tracks.length} parça)</h2>
+              <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
+                {tracks.map((t, i) => (
+                  <div
+                    key={t.id}
+                    onClick={() => handleTrackPlayClick(t)}
+                    className={`flex cursor-pointer items-center justify-between px-4 py-3 text-sm transition ${
+                      activeTrackId === t.id
+                        ? 'text-[#ff5500]'
+                        : darkMode
+                        ? 'hover:bg-neutral-900'
+                        : 'hover:bg-neutral-50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-5 text-xs tabular-nums text-neutral-500">{i + 1}</span>
+                      <div>
+                        <div className="font-medium">{t.title}</div>
+                        <div className="text-xs text-neutral-500">{t.artist}</div>
+                      </div>
+                    </div>
+                    <span className="text-xs tabular-nums text-neutral-500">
+                      {formatTime(t.durationSec)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         )}
