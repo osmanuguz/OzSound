@@ -1,0 +1,19 @@
+{
+  "name": "OzSound — Bağımsız Müzik Platformu",
+  "short_name": "OzSound",
+  "description": "Bağımsız sanatçılar için minimalist müzik yayınlama ve dinleme platformu.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./ozsound-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
