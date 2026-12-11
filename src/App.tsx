@@ -61,6 +61,13 @@ import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
 const GENRES: TrackGenre[] = ['Tümü', ...TRACK_GENRE_LIST];
 
+const MOOD_MIXES: { id: string; label: string; genres: string[] }[] = [
+  { id: 'gece', label: 'Gece Sürüşü', genres: ['Indie / Alternatif', 'Elektronik / EDM', 'R&B / Soul'] },
+  { id: 'odak', label: 'Odak & Kodlama', genres: ['Lo-Fi / Beat', 'Enstrümantal', 'Klasik'] },
+  { id: 'enerji', label: 'Enerjik', genres: ['Türkçe Pop', 'Pop', 'Rap / Hip-Hop', 'Rock / Metal'] },
+  { id: 'sakin', label: 'Sakin Akustik', genres: ['Akustik', 'Anadolu Rock', 'Caz / Blues', 'Türk Halk Müziği'] },
+];
+
 type NavTab = 'kesfet' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
 
 export default function App() {
@@ -797,6 +804,29 @@ export default function App() {
         {/* 1. KEŞFET */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
+            {/* Ruh Hali (Mood) Hızlı Miks Çipleri */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Hızlı Miks:
+              </span>
+              {MOOD_MIXES.map((mood) => (
+                <button
+                  key={mood.id}
+                  type="button"
+                  onClick={() => {
+                    const matched = tracks.filter((t) => mood.genres.includes(t.genre));
+                    if (matched.length === 0) return;
+                    matched.slice(1).forEach((t) => addToUpNext(t.id));
+                    handleTrackPlayClick(matched[0]);
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+                >
+                  <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                  {mood.label}
+                </button>
+              ))}
+            </div>
+
             {/* Tür Sekmeleri + Aktif Sanatçı Filtresi */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
