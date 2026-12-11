@@ -1,14 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Car,
   Check,
   ChevronDown,
+  Clock,
   Heart,
   Instagram,
   Link2,
   Pause,
   Play,
   Repeat,
+  Save,
   SkipBack,
   SkipForward,
 } from 'lucide-react';
@@ -38,11 +40,19 @@ interface NowPlayingModalProps {
   onSpatialModeChange: (m: SpatialMode) => void;
   onOpenStoryShare: (track: Track) => void;
   onOpenCarMode?: () => void;
+  onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
 }
 
 interface TimedLyricLine {
   timeSec: number;
   text: string;
+}
+
+function formatLrcTag(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `[${mm}:${ss}]`;
 }
 
 function parseTimedLyrics(raw: string | undefined, durationSec: number): TimedLyricLine[] {
@@ -71,11 +81,20 @@ function parseTimedLyrics(raw: string | undefined, durationSec: number): TimedLy
     return parsed;
   }
 
-  const step = Math.max(2, Math.floor(Math.max(durationSec, rawLines.length * 4) / rawLines.length));
-  return rawLines.map((text, idx) => ({
-    timeSec: Math.min(Math.max(durationSec - 1, 0), idx * step),
-    text,
-  }));
+  // Intro/outro payı ve satır uzunluğuna göre akıllı ağırlıklı dağıtım
+  const totalDur = Math.max(durationSec, rawLines.length * 3);
+  const introSec = Math.min(12, Math.floor(totalDur * 0.06));
+  const outroSec = Math.min(10, Math.floor(totalDur * 0.05));
+  const usableDur = Math.max(rawLines.length * 2, totalDur - introSec - outroSec);
+  const weights = rawLines.map((l) => Math.max(8, l.length));
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  let acc = introSec;
+  return rawLines.map((text, idx) => {
+    const lineSec = Math.min(Math.max(durationSec - 1, 0), Math.round(acc));
+    acc += (weights[idx] / totalWeight) * usableDur;
+    return { timeSec: lineSec, text };
+  });
 }
 
 export function NowPlayingModal({
@@ -99,15 +118,28 @@ export function NowPlayingModal({
   onSpatialModeChange,
   onOpenStoryShare,
   onOpenCarMode,
+  onSaveSyncedLyrics,
 }: NowPlayingModalProps) {
   const [copiedTimeLink, setCopiedTimeLink] = useState(false);
+  const [syncMode, setSyncMode] = useState(false);
+  const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
+  const [stampCursor, setStampCursor] = useState(0);
+  const [syncSaved, setSyncSaved] = useState(false);
+  const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
-  const timedLines = useMemo(
+  const parsedLines = useMemo(
     () => parseTimedLyrics(track?.lyrics, track?.durationSec || 180),
     [track?.lyrics, track?.durationSec],
   );
 
-  if (!isOpen || !track) return null;
+  const timedLines = syncMode ? draftLines : parsedLines;
+
+  useEffect(() => {
+    setSyncMode(false);
+    setDraftLines([]);
+    setStampCursor(0);
+    setSyncSaved(false);
+  }, [track?.id]);
 
   let activeLyricIdx = -1;
   for (let i = 0; i < timedLines.length; i++) {
@@ -117,6 +149,46 @@ export function NowPlayingModal({
       break;
     }
   }
+
+  useEffect(() => {
+    if (!isOpen || syncMode) return;
+    activeLineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [activeLyricIdx, isOpen, syncMode]);
+
+  if (!isOpen || !track) return null;
+
+  const enterSyncMode = () => {
+    setDraftLines(parsedLines.map((l) => ({ ...l })));
+    setStampCursor(0);
+    setSyncSaved(false);
+    setSyncMode(true);
+  };
+
+  const shiftAllDraftLines = (deltaSec: number) => {
+    setDraftLines((prev) =>
+      prev.map((l) => ({
+        ...l,
+        timeSec: Math.max(0, Math.min(Math.max(track.durationSec - 1, 0), l.timeSec + deltaSec)),
+      }))
+    );
+  };
+
+  const stampLineAt = (idx: number) => {
+    const sec = Math.max(0, Math.floor(currentTime));
+    setDraftLines((prev) => prev.map((l, i) => (i === idx ? { ...l, timeSec: sec } : l)));
+    setStampCursor(Math.min(draftLines.length - 1, idx + 1));
+  };
+
+  const saveSyncedLyrics = () => {
+    if (!onSaveSyncedLyrics || draftLines.length === 0) return;
+    const formatted = draftLines
+      .map((l) => `${formatLrcTag(l.timeSec)} ${l.text}`)
+      .join('\n');
+    onSaveSyncedLyrics(track.id, formatted);
+    setSyncSaved(true);
+    setSyncMode(false);
+    window.setTimeout(() => setSyncSaved(false), 2500);
+  };
 
   const progress = currentTime / Math.max(track.durationSec, 1);
 
@@ -337,26 +409,89 @@ export function NowPlayingModal({
               : 'border-neutral-200 bg-neutral-50'
           }`}
         >
-          <h3 className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            <span>Zamanlı Şarkı Sözleri</span>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Zamanlı Şarkı Sözleri
+            </h3>
             {timedLines.length > 0 && (
-              <span className="text-[10px] font-normal normal-case">
-                Satıra tıklayıp o ana sarın
-              </span>
+              <div className="flex items-center gap-1.5">
+                {syncSaved && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500">
+                    <Check className="h-3 w-3" /> Senkronize edildi
+                  </span>
+                )}
+                {onSaveSyncedLyrics && !syncMode && (
+                  <button
+                    type="button"
+                    onClick={enterSyncMode}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-700 px-2 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
+                  >
+                    <Clock className="h-3 w-3" /> Sözleri Eşitle
+                  </button>
+                )}
+                {syncMode && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => shiftAllDraftLines(-1)}
+                      className="cursor-pointer rounded border border-neutral-700 px-1.5 py-0.5 text-[11px] hover:border-[#ff5500]"
+                    >
+                      -1s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => shiftAllDraftLines(1)}
+                      className="cursor-pointer rounded border border-neutral-700 px-1.5 py-0.5 text-[11px] hover:border-[#ff5500]"
+                    >
+                      +1s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={saveSyncedLyrics}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-2 py-0.5 text-[11px] font-semibold text-white hover:opacity-90"
+                    >
+                      <Save className="h-3 w-3" /> Kaydet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSyncMode(false)}
+                      className="cursor-pointer px-1 text-[11px] text-neutral-500 hover:text-current"
+                    >
+                      İptal
+                    </button>
+                  </>
+                )}
+              </div>
             )}
-          </h3>
-          {track.description && (
+          </div>
+          {syncMode && timedLines.length > 0 && (
+            <div className="mb-3 flex items-center justify-between gap-2 rounded border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-2 text-xs">
+              <span className="truncate text-neutral-200">
+                Sıradaki satır #{stampCursor + 1}:{' '}
+                <strong className="text-[#ff5500]">{timedLines[stampCursor]?.text}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => stampLineAt(stampCursor)}
+                className="shrink-0 cursor-pointer rounded bg-[#ff5500] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+              >
+                Şimdi Damgala ({formatTime(currentTime)})
+              </button>
+            </div>
+          )}
+          {track.description && !syncMode && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
           <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
-                const isActive = idx === activeLyricIdx;
+                const isActive = syncMode ? idx === stampCursor : idx === activeLyricIdx;
                 return (
                   <button
-                    key={`${line.timeSec}-${idx}`}
+                    key={`${idx}-${line.text.slice(0, 12)}`}
+                    ref={isActive && !syncMode ? activeLineRef : undefined}
                     type="button"
-                    onClick={() => onSeek(line.timeSec)}
+                    onClick={() => (syncMode ? stampLineAt(idx) : onSeek(line.timeSec))}
                     className={`flex w-full cursor-pointer items-baseline gap-3 rounded px-2.5 py-1.5 text-left transition ${
                       isActive
                         ? 'border-l-2 border-[#ff5500] bg-[#ff5500]/10 font-semibold text-[#ff5500]'

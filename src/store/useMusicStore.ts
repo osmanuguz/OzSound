@@ -559,15 +559,38 @@ export const useMusicStore = create<MusicState>()(
       mergeCommunityTracks: (communityTracks) =>
         set((state) => {
           if (communityTracks.length === 0) return state;
+          const byId = new Map(communityTracks.map((ct) => [ct.id, ct]));
           const existingIds = new Set(state.tracks.map((t) => t.id));
+
+          // Mevcut parçaları buluttan gelen güncel söz, kapak, albüm, etiket ve oynatma sayısıyla güncelle
+          const updatedExisting = state.tracks.map((local) => {
+            const cloud = byId.get(local.id);
+            if (!cloud) return local;
+            return {
+              ...local,
+              title: cloud.title || local.title,
+              artist: cloud.artist || local.artist,
+              genre: cloud.genre || local.genre,
+              description: cloud.description || local.description,
+              lyrics: cloud.lyrics !== undefined ? cloud.lyrics : local.lyrics,
+              coverImageUrl: cloud.coverImageUrl || local.coverImageUrl,
+              album: cloud.album !== undefined ? cloud.album : local.album,
+              tags: cloud.tags && cloud.tags.length > 0 ? cloud.tags : local.tags,
+              durationSec: cloud.durationSec > 0 ? cloud.durationSec : local.durationSec,
+              plays: Math.max(local.plays, cloud.plays),
+              hasCloudAudio: local.hasCloudAudio || cloud.hasCloudAudio,
+              ownerUid: local.ownerUid || cloud.ownerUid,
+            };
+          });
+
           const fresh = communityTracks
             .filter((ct) => !existingIds.has(ct.id))
             .map((ct) => ({
               ...ct,
               waveform: ct.waveform.length > 0 ? ct.waveform : generateWaveform(ct.id),
             }));
-          if (fresh.length === 0) return state;
-          return { tracks: [...fresh, ...state.tracks] };
+
+          return { tracks: [...fresh, ...updatedExisting] };
         }),
     }),
     {

@@ -153,6 +153,9 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const lastSyncedJsonRef = useRef<string>('');
   const cloudReadyRef = useRef(false);
+  const cloudTrackIdsRef = useRef<Set<string>>(new Set());
+  const backfilledTrackIdsRef = useRef<Set<string>>(new Set());
+  const [cloudTracksLoaded, setCloudTracksLoaded] = useState(false);
 
   const [darkMode, setDarkMode] = useState(true);
   const [lang, setLang] = useState<AppLang>('tr');
@@ -427,6 +430,8 @@ export default function App() {
       mergeCommunityComments(byTrack);
     });
     const unsubTracks = subscribeCommunityTracks((communityTracks) => {
+      cloudTrackIdsRef.current = new Set(communityTracks.map((t) => t.id));
+      setCloudTracksLoaded(true);
       mergeCommunityTracks(communityTracks);
     });
     const unsubCollab = subscribeCollabPosts((posts) => {
@@ -439,6 +444,26 @@ export default function App() {
       unsubCollab();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
+
+  // Daha önce yerel olarak yüklenmiş ama bulutta olmayan tüm şarkıları otomatik senkronize et
+  useEffect(() => {
+    if (!cloudUser || !cloudTracksLoaded) return;
+    const localUploaded = tracks.filter(
+      (t) =>
+        t.isUserUploaded &&
+        !cloudTrackIdsRef.current.has(t.id) &&
+        !backfilledTrackIdsRef.current.has(t.id)
+    );
+    if (localUploaded.length === 0) return;
+
+    (async () => {
+      for (const track of localUploaded) {
+        backfilledTrackIdsRef.current.add(track.id);
+        const blob = await getAudioBlob(track.id).catch(() => null);
+        await publishCommunityTrack(track, blob).catch(() => {});
+      }
+    })();
+  }, [cloudUser, cloudTracksLoaded, tracks]);
 
   // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
   useEffect(() => {
@@ -2193,6 +2218,12 @@ export default function App() {
         onToggleLike={toggleLike}
         onSpatialModeChange={setSpatialMode}
         onOpenStoryShare={(t) => setStoryTrack(t)}
+        onSaveSyncedLyrics={(trackId, syncedLyrics) => {
+          updateTrack(trackId, { lyrics: syncedLyrics });
+          if (cloudUser) {
+            updateCommunityTrack(trackId, { lyrics: syncedLyrics }).catch(() => {});
+          }
+        }}
         onOpenCarMode={() => {
           setNowPlayingOpen(false);
           setCarModeOpen(true);
