@@ -189,12 +189,18 @@ export interface ArtistProfileCustomization {
   bio?: string;
   avatarDataUrl?: string;
   ownerUid?: string;
+  instagram?: string;
+  youtube?: string;
+  website?: string;
 }
 
 export interface UserProfileData {
   displayName: string;
   bio: string;
   avatarDataUrl?: string;
+  instagram?: string;
+  youtube?: string;
+  website?: string;
 }
 
 interface MusicState {
@@ -461,6 +467,9 @@ export const useMusicStore = create<MusicState>()(
                   ...state.artistProfiles[artistKey],
                   bio: nextProfile.bio,
                   avatarDataUrl: nextProfile.avatarDataUrl,
+                  instagram: nextProfile.instagram,
+                  youtube: nextProfile.youtube,
+                  website: nextProfile.website,
                   ownerUid: ownerUid || state.artistProfiles[artistKey]?.ownerUid,
                 },
               }

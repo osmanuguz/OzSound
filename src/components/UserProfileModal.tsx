@@ -59,6 +59,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const defaultName = profile.displayName.trim() || user?.displayName || 'Sanatçı';
   const [name, setName] = useState(defaultName);
   const [bio, setBio] = useState(profile.bio || '');
+  const [instagram, setInstagram] = useState(profile.instagram || '');
+  const [youtube, setYoutube] = useState(profile.youtube || '');
+  const [website, setWebsite] = useState(profile.website || '');
   const [avatar, setAvatar] = useState<string | undefined>(
     profile.avatarDataUrl || user?.photoURL || undefined
   );
@@ -68,6 +71,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     if (!isOpen) return;
     setName(profile.displayName.trim() || user?.displayName || 'Sanatçı');
     setBio(profile.bio || '');
+    setInstagram(profile.instagram || '');
+    setYoutube(profile.youtube || '');
+    setWebsite(profile.website || '');
     setAvatar(profile.avatarDataUrl || user?.photoURL || undefined);
     setSaved(false);
   }, [isOpen, profile, user]);
@@ -95,6 +101,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     onSave({
       displayName: name.trim() || user.displayName || 'Sanatçı',
       bio: bio.trim(),
+      instagram: instagram.trim() || undefined,
+      youtube: youtube.trim() || undefined,
+      website: website.trim() || undefined,
       avatarDataUrl: avatar,
     });
     setSaved(true);
@@ -205,13 +214,52 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               Biyografi
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={240}
               placeholder="Kendinden veya müziğinden bahset..."
               className={inputCls}
             />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                Instagram
+              </label>
+              <input
+                type="text"
+                value={instagram}
+                onChange={(e) => setInstagram(e.target.value)}
+                placeholder="@kullanici"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                YouTube
+              </label>
+              <input
+                type="text"
+                value={youtube}
+                onChange={(e) => setYoutube(e.target.value)}
+                placeholder="youtube.com/@..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                Web Sitesi
+              </label>
+              <input
+                type="text"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://..."
+                className={inputCls}
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between pt-1">

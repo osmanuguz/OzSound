@@ -45,8 +45,25 @@ export interface OzSoundCloudPayload {
   followedArtists: string[];
   recentlyPlayedIds: string[];
   playlists: Playlist[];
-  artistProfiles?: Record<string, { bio?: string; avatarDataUrl?: string; ownerUid?: string }>;
-  myProfile?: { displayName?: string; bio?: string; avatarDataUrl?: string };
+  artistProfiles?: Record<
+    string,
+    {
+      bio?: string;
+      avatarDataUrl?: string;
+      ownerUid?: string;
+      instagram?: string;
+      youtube?: string;
+      website?: string;
+    }
+  >;
+  myProfile?: {
+    displayName?: string;
+    bio?: string;
+    avatarDataUrl?: string;
+    instagram?: string;
+    youtube?: string;
+    website?: string;
+  };
 }
 
 export async function signInWithGoogle(): Promise<User | null> {

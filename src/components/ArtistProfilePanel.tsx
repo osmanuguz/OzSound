@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Camera, Pencil, Play, UserCheck, UserPlus, X } from 'lucide-react';
+import { Camera, ExternalLink, Pencil, Play, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistProfileCustomization } from '../store/useMusicStore';
 
@@ -148,6 +148,52 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </span>
             </div>
             <p className="max-w-xl text-xs leading-relaxed text-neutral-500">{activeBio}</p>
+            {(customProfile?.instagram || customProfile?.youtube || customProfile?.website) && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {customProfile.instagram && (
+                  <a
+                    href={
+                      customProfile.instagram.startsWith('http')
+                        ? customProfile.instagram
+                        : `https://instagram.com/${customProfile.instagram.replace(/^@/, '')}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+                  >
+                    Instagram <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                {customProfile.youtube && (
+                  <a
+                    href={
+                      customProfile.youtube.startsWith('http')
+                        ? customProfile.youtube
+                        : `https://${customProfile.youtube}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+                  >
+                    YouTube <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                {customProfile.website && (
+                  <a
+                    href={
+                      customProfile.website.startsWith('http')
+                        ? customProfile.website
+                        : `https://${customProfile.website}`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+                  >
+                    Web <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap gap-4 pt-1 text-xs text-neutral-500">
               <span>
                 <strong className={darkMode ? 'text-neutral-200' : 'text-neutral-900'}>
