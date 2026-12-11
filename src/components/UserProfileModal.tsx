@@ -1,0 +1,238 @@
+import React, { useEffect, useState } from 'react';
+import { Camera, Check, User as UserIcon, X } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import type { UserProfileData } from '../store/useMusicStore';
+
+function compressAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Okunamadı'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Görsel hatası'));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+interface UserProfileModalProps {
+  isOpen: boolean;
+  darkMode: boolean;
+  user: User | null;
+  profile: UserProfileData;
+  stats: {
+    uploadedCount: number;
+    likedCount: number;
+    followingCount: number;
+    playlistCount: number;
+  };
+  onSave: (patch: Partial<UserProfileData>) => void;
+  onClose: () => void;
+}
+
+export const UserProfileModal: React.FC<UserProfileModalProps> = ({
+  isOpen,
+  darkMode,
+  user,
+  profile,
+  stats,
+  onSave,
+  onClose,
+}) => {
+  const defaultName = profile.displayName.trim() || user?.displayName || 'Sanatçı';
+  const [name, setName] = useState(defaultName);
+  const [bio, setBio] = useState(profile.bio || '');
+  const [avatar, setAvatar] = useState<string | undefined>(
+    profile.avatarDataUrl || user?.photoURL || undefined
+  );
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(profile.displayName.trim() || user?.displayName || 'Sanatçı');
+    setBio(profile.bio || '');
+    setAvatar(profile.avatarDataUrl || user?.photoURL || undefined);
+    setSaved(false);
+  }, [isOpen, profile, user]);
+
+  if (!isOpen || !user) return null;
+
+  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const inputCls = darkMode
+    ? 'w-full rounded border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 focus:border-[#ff5500] focus:outline-none'
+    : 'w-full rounded border border-neutral-300 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 focus:border-[#ff5500] focus:outline-none';
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await compressAvatar(file);
+      setAvatar(dataUrl);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      displayName: name.trim() || user.displayName || 'Sanatçı',
+      bio: bio.trim(),
+      avatarDataUrl: avatar,
+    });
+    setSaved(true);
+    window.setTimeout(() => {
+      setSaved(false);
+      onClose();
+    }, 650);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+      <div
+        className={`w-full max-w-md overflow-hidden rounded-lg border ${borderCls} ${
+          darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
+        }`}
+      >
+        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <UserIcon className="h-4 w-4 text-[#ff5500]" />
+            Profilim
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kapat"
+            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 p-5">
+          {/* Avatar + Hesap Bilgisi */}
+          <div className="flex items-center gap-4">
+            {avatar ? (
+              <img
+                src={avatar}
+                alt={name}
+                className="h-16 w-16 rounded-full border border-neutral-700 object-cover"
+              />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-neutral-800 text-lg font-bold text-white">
+                {name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="truncate text-xs text-neutral-500">{user.email}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
+                >
+                  <Camera className="h-3.5 w-3.5" /> Fotoğraf Değiştir
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoChange}
+                  />
+                </label>
+                {avatar && (
+                  <button
+                    type="button"
+                    onClick={() => setAvatar(undefined)}
+                    className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
+                  >
+                    Kaldır
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* İstatistikler */}
+          <div className={`grid grid-cols-4 gap-2 rounded border p-2.5 text-center ${borderCls}`}>
+            <div>
+              <div className="text-sm font-bold tabular-nums">{stats.uploadedCount}</div>
+              <div className="text-[10px] text-neutral-500">Parça</div>
+            </div>
+            <div>
+              <div className="text-sm font-bold tabular-nums">{stats.likedCount}</div>
+              <div className="text-[10px] text-neutral-500">Beğeni</div>
+            </div>
+            <div>
+              <div className="text-sm font-bold tabular-nums">{stats.followingCount}</div>
+              <div className="text-[10px] text-neutral-500">Takip</div>
+            </div>
+            <div>
+              <div className="text-sm font-bold tabular-nums">{stats.playlistCount}</div>
+              <div className="text-[10px] text-neutral-500">Liste</div>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              Görünen Ad / Sanatçı Adı
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={40}
+              className={inputCls}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              Biyografi
+            </label>
+            <textarea
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              maxLength={240}
+              placeholder="Kendinden veya müziğinden bahset..."
+              className={inputCls}
+            />
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] text-neutral-500">
+              Profilini yalnızca kendi hesabın düzenleyebilir.
+            </span>
+            <button
+              type="submit"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              {saved ? (
+                <>
+                  <Check className="h-3.5 w-3.5" /> Kaydedildi
+                </>
+              ) : (
+                'Kaydet'
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

@@ -188,6 +188,13 @@ const INITIAL_PLAYLISTS: Playlist[] = [
 export interface ArtistProfileCustomization {
   bio?: string;
   avatarDataUrl?: string;
+  ownerUid?: string;
+}
+
+export interface UserProfileData {
+  displayName: string;
+  bio: string;
+  avatarDataUrl?: string;
 }
 
 interface MusicState {
@@ -196,6 +203,7 @@ interface MusicState {
   followedArtists: string[];
   recentlyPlayedIds: string[];
   artistProfiles: Record<string, ArtistProfileCustomization>;
+  myProfile: UserProfileData;
   activeTrackId: string | null;
   isPlaying: boolean;
   shuffle: boolean;
@@ -219,12 +227,14 @@ interface MusicState {
   createPlaylist: (name: string) => void;
   toggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
   updateArtistProfile: (artist: string, patch: ArtistProfileCustomization) => void;
+  updateMyProfile: (patch: Partial<UserProfileData>, ownerUid?: string) => void;
   hydrateFromCloud: (payload: {
     likedTrackIds: string[];
     followedArtists: string[];
     recentlyPlayedIds: string[];
     playlists: Playlist[];
     artistProfiles?: Record<string, ArtistProfileCustomization>;
+    myProfile?: Partial<UserProfileData>;
   }) => void;
   mergeCommunityComments: (byTrack: Record<string, TrackComment[]>) => void;
   mergeCommunityTracks: (communityTracks: Track[]) => void;
@@ -238,6 +248,10 @@ export const useMusicStore = create<MusicState>()(
       followedArtists: ['Kuzey & Vera'],
       recentlyPlayedIds: [],
       artistProfiles: {},
+      myProfile: {
+        displayName: '',
+        bio: 'OzSound üzerinde müzik dinleyen ve paylaşan bağımsız sanatçı.',
+      },
       activeTrackId: INITIAL_TRACKS[0].id,
       isPlaying: false,
       shuffle: false,
@@ -388,6 +402,30 @@ export const useMusicStore = create<MusicState>()(
           },
         })),
 
+      updateMyProfile: (patch, ownerUid) =>
+        set((state) => {
+          const nextProfile: UserProfileData = {
+            ...state.myProfile,
+            ...patch,
+          };
+          const artistKey = nextProfile.displayName.trim();
+          const nextArtistProfiles = artistKey
+            ? {
+                ...state.artistProfiles,
+                [artistKey]: {
+                  ...state.artistProfiles[artistKey],
+                  bio: nextProfile.bio,
+                  avatarDataUrl: nextProfile.avatarDataUrl,
+                  ownerUid: ownerUid || state.artistProfiles[artistKey]?.ownerUid,
+                },
+              }
+            : state.artistProfiles;
+          return {
+            myProfile: nextProfile,
+            artistProfiles: nextArtistProfiles,
+          };
+        }),
+
       hydrateFromCloud: (payload) =>
         set((state) => ({
           followedArtists: payload.followedArtists,
@@ -397,6 +435,9 @@ export const useMusicStore = create<MusicState>()(
             payload.artistProfiles && Object.keys(payload.artistProfiles).length > 0
               ? { ...state.artistProfiles, ...payload.artistProfiles }
               : state.artistProfiles,
+          myProfile: payload.myProfile
+            ? { ...state.myProfile, ...payload.myProfile }
+            : state.myProfile,
           tracks: state.tracks.map((t) => ({
             ...t,
             likedByMe: payload.likedTrackIds.includes(t.id),
@@ -438,6 +479,7 @@ export const useMusicStore = create<MusicState>()(
         followedArtists: state.followedArtists,
         recentlyPlayedIds: state.recentlyPlayedIds,
         artistProfiles: state.artistProfiles,
+        myProfile: state.myProfile,
       }),
     }
   )

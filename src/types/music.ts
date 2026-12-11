@@ -51,6 +51,7 @@ export interface Track {
   createdAt: string;
   isUserUploaded?: boolean;
   hasCloudAudio?: boolean;
+  ownerUid?: string;
 }
 
 export interface Playlist {

@@ -43,7 +43,8 @@ export interface OzSoundCloudPayload {
   followedArtists: string[];
   recentlyPlayedIds: string[];
   playlists: Playlist[];
-  artistProfiles?: Record<string, { bio?: string; avatarDataUrl?: string }>;
+  artistProfiles?: Record<string, { bio?: string; avatarDataUrl?: string; ownerUid?: string }>;
+  myProfile?: { displayName?: string; bio?: string; avatarDataUrl?: string };
 }
 
 export async function signInWithGoogle(): Promise<User | null> {
@@ -92,6 +93,10 @@ export function subscribeCloudLibrary(
           raw.artistProfiles && typeof raw.artistProfiles === 'object'
             ? raw.artistProfiles
             : {},
+        myProfile:
+          raw.myProfile && typeof raw.myProfile === 'object'
+            ? raw.myProfile
+            : undefined,
       });
     },
     (error) => {
@@ -114,6 +119,7 @@ export async function saveCloudLibrary(
         recentlyPlayedIds: payload.recentlyPlayedIds,
         playlists: payload.playlists,
         artistProfiles: payload.artistProfiles || {},
+        myProfile: payload.myProfile || {},
         updatedAt: new Date().toISOString(),
       },
     },
@@ -205,6 +211,7 @@ export function subscribeCommunityTracks(
           createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
           isUserUploaded: true,
           hasCloudAudio: Boolean(d.hasCloudAudio),
+          ownerUid: d.uid ? String(d.uid) : undefined,
         });
       });
       onTracks(list);
@@ -306,6 +313,7 @@ export async function fetchCommunityTrackById(trackId: string): Promise<Track | 
       createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
       isUserUploaded: true,
       hasCloudAudio: Boolean(d.hasCloudAudio),
+      ownerUid: d.uid ? String(d.uid) : undefined,
     };
   } catch (err) {
     console.warn('Tekil topluluk parçası çekme uyarısı:', err);

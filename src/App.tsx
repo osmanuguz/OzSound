@@ -48,6 +48,7 @@ import { UploadTrackModal } from './components/UploadTrackModal';
 import { NowPlayingModal } from './components/NowPlayingModal';
 import { ArtistProfilePanel } from './components/ArtistProfilePanel';
 import { StoryShareModal } from './components/StoryShareModal';
+import { UserProfileModal } from './components/UserProfileModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -62,6 +63,7 @@ export default function App() {
     followedArtists,
     recentlyPlayedIds,
     artistProfiles,
+    myProfile,
     activeTrackId,
     isPlaying,
     shuffle,
@@ -85,6 +87,7 @@ export default function App() {
     createPlaylist,
     toggleTrackInPlaylist,
     updateArtistProfile,
+    updateMyProfile,
     hydrateFromCloud,
     mergeCommunityComments,
     mergeCommunityTracks,
@@ -102,6 +105,7 @@ export default function App() {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -312,6 +316,7 @@ export default function App() {
         recentlyPlayedIds: data.recentlyPlayedIds,
         playlists: data.playlists,
         artistProfiles: data.artistProfiles || {},
+        myProfile: data.myProfile || {},
       });
       lastSyncedJsonRef.current = serialized;
       cloudReadyRef.current = true;
@@ -340,6 +345,7 @@ export default function App() {
       recentlyPlayedIds,
       playlists,
       artistProfiles,
+      myProfile,
     };
     const serialized = JSON.stringify(payload);
     if (serialized === lastSyncedJsonRef.current) return;
@@ -356,7 +362,7 @@ export default function App() {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists, artistProfiles]);
+  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists, artistProfiles, myProfile]);
 
   const handleGoogleSignIn = async () => {
     setAuthBusy(true);
@@ -662,29 +668,33 @@ export default function App() {
 
             {cloudUser ? (
               <div className="flex items-center gap-1.5">
-                <span
-                  title={
-                    syncStatus === 'syncing'
-                      ? 'Buluta kaydediliyor...'
-                      : syncStatus === 'error'
-                        ? 'Bulut senkronizasyon hatası'
-                        : 'Bulut senkronizasyonu aktif'
-                  }
-                  className={`hidden items-center gap-1.5 rounded border px-2 py-1 text-xs sm:inline-flex ${borderCls}`}
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen(true)}
+                  title="Profilimi aç ve düzenle"
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs transition hover:border-[#ff5500] ${borderCls}`}
                 >
-                  <Cloud
-                    className={`h-3.5 w-3.5 ${
-                      syncStatus === 'syncing'
-                        ? 'animate-pulse text-[#ff5500]'
-                        : syncStatus === 'error'
-                          ? 'text-red-500'
-                          : 'text-emerald-500'
-                    }`}
-                  />
+                  {myProfile.avatarDataUrl ? (
+                    <img
+                      src={myProfile.avatarDataUrl}
+                      alt="Profil"
+                      className="h-4 w-4 rounded-full object-cover"
+                    />
+                  ) : (
+                    <Cloud
+                      className={`h-3.5 w-3.5 ${
+                        syncStatus === 'syncing'
+                          ? 'animate-pulse text-[#ff5500]'
+                          : syncStatus === 'error'
+                            ? 'text-red-500'
+                            : 'text-emerald-500'
+                      }`}
+                    />
+                  )}
                   <span className="max-w-[90px] truncate">
-                    {cloudUser.displayName?.split(' ')[0] || 'Hesap'}
+                    {(myProfile.displayName || cloudUser.displayName || 'Hesap').split(' ')[0]}
                   </span>
-                </span>
+                </button>
                 <button
                   type="button"
                   disabled={authBusy}
@@ -797,8 +807,23 @@ export default function App() {
                 tracks={tracks}
                 isFollowed={followedArtists.includes(selectedArtist)}
                 darkMode={darkMode}
+                canEdit={Boolean(
+                  cloudUser &&
+                    (artistProfiles[selectedArtist]?.ownerUid === cloudUser.uid ||
+                      (myProfile.displayName.trim() !== '' &&
+                        myProfile.displayName.trim().toLowerCase() ===
+                          selectedArtist.trim().toLowerCase()) ||
+                      (cloudUser.displayName &&
+                        cloudUser.displayName.trim().toLowerCase() ===
+                          selectedArtist.trim().toLowerCase()) ||
+                      tracks.some(
+                        (t) => t.artist === selectedArtist && t.ownerUid === cloudUser.uid
+                      ))
+                )}
                 customProfile={artistProfiles[selectedArtist]}
-                onSaveProfile={(patch) => updateArtistProfile(selectedArtist, patch)}
+                onSaveProfile={(patch) =>
+                  updateArtistProfile(selectedArtist, { ...patch, ownerUid: cloudUser?.uid })
+                }
                 onToggleFollow={() => toggleFollowArtist(selectedArtist)}
                 onPlayTrack={handleTrackPlayClick}
                 onClose={() => setSelectedArtist(null)}
@@ -1364,6 +1389,21 @@ export default function App() {
         track={storyTrack}
         darkMode={darkMode}
         onClose={() => setStoryTrack(null)}
+      />
+
+      <UserProfileModal
+        isOpen={profileOpen}
+        darkMode={darkMode}
+        user={cloudUser}
+        profile={myProfile}
+        stats={{
+          uploadedCount: studioStats.myTracks.length,
+          likedCount: likedTrackIds.length,
+          followingCount: followedArtists.length,
+          playlistCount: playlists.length,
+        }}
+        onSave={(patch) => updateMyProfile(patch, cloudUser?.uid)}
+        onClose={() => setProfileOpen(false)}
       />
 
       <PlayerBar

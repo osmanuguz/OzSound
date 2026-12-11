@@ -64,6 +64,7 @@ interface ArtistProfilePanelProps {
   tracks: Track[];
   isFollowed: boolean;
   darkMode: boolean;
+  canEdit: boolean;
   customProfile?: ArtistProfileCustomization;
   onSaveProfile: (patch: ArtistProfileCustomization) => void;
   onToggleFollow: () => void;
@@ -76,6 +77,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   tracks,
   isFollowed,
   darkMode,
+  canEdit,
   customProfile,
   onSaveProfile,
   onToggleFollow,
@@ -204,13 +206,15 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current`}
-          >
-            <Pencil className="h-3.5 w-3.5" /> Profili Düzenle
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current`}
+            >
+              <Pencil className="h-3.5 w-3.5" /> Profili Düzenle
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -222,7 +226,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
         </div>
       </div>
 
-      {editing && (
+      {canEdit && editing && (
         <div className={`mt-4 space-y-3 rounded-lg border p-4 ${borderCls}`}>
           <div className="flex flex-wrap items-center gap-4">
             {draftAvatar ? (
