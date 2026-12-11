@@ -98,6 +98,9 @@ export default function App() {
     updateTrack,
     deleteTrack,
     createPlaylist,
+    renamePlaylist,
+    deletePlaylist,
+    playPlaylist,
     toggleTrackInPlaylist,
     updateArtistProfile,
     updateMyProfile,
@@ -1392,8 +1395,66 @@ export default function App() {
                 const plTracks = tracks.filter((t) => pl.trackIds.includes(t.id));
                 return (
                   <div key={pl.id} className={`rounded-lg border p-4 ${cardCls}`}>
-                    <div className="font-semibold text-sm">{pl.name}</div>
-                    <div className="mb-3 text-xs text-neutral-500">{plTracks.length} parça</div>
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-sm">{pl.name}</div>
+                        <div className="text-xs text-neutral-500">{plTracks.length} parça</div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {plTracks.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCurrentTime(0);
+                              playPlaylist(pl.id);
+                            }}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                          >
+                            <Play className="h-3 w-3 fill-current" /> Tümünü Çal
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = `${window.location.origin}${window.location.pathname}?playlist=${encodeURIComponent(pl.id)}`;
+                            navigator.clipboard?.writeText(url).catch(() => {});
+                            setCopiedId(pl.id);
+                            setTimeout(() => setCopiedId(null), 1800);
+                          }}
+                          title="Listeyi paylaş"
+                          className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-current ${borderCls}`}
+                        >
+                          {copiedId === pl.id ? (
+                            <Check className="h-3.5 w-3.5 text-emerald-500" />
+                          ) : (
+                            <Share2 className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextName = window.prompt('Yeni liste adı:', pl.name);
+                            if (nextName) renamePlaylist(pl.id, nextName);
+                          }}
+                          title="Yeniden adlandır"
+                          className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-current ${borderCls}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`"${pl.name}" listesini silmek istediğine emin misin?`)) {
+                              deletePlaylist(pl.id);
+                            }
+                          }}
+                          title="Listeyi sil"
+                          className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-red-500 ${borderCls}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                     <div className="space-y-1.5">
                       {plTracks.map((t) => (
                         <div key={t.id} className="flex items-center justify-between text-xs">

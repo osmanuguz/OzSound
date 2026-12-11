@@ -240,6 +240,9 @@ interface MusicState {
   ) => void;
   deleteTrack: (id: string) => void;
   createPlaylist: (name: string) => void;
+  renamePlaylist: (playlistId: string, name: string) => void;
+  deletePlaylist: (playlistId: string) => void;
+  playPlaylist: (playlistId: string) => void;
   toggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
   updateArtistProfile: (artist: string, patch: ArtistProfileCustomization) => void;
   updateMyProfile: (patch: Partial<UserProfileData>, ownerUid?: string) => void;
@@ -426,6 +429,32 @@ export const useMusicStore = create<MusicState>()(
             ...state.playlists,
           ],
         }));
+      },
+
+      renamePlaylist: (playlistId, name) => {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        set((state) => ({
+          playlists: state.playlists.map((pl) =>
+            pl.id === playlistId ? { ...pl, name: trimmed } : pl
+          ),
+        }));
+      },
+
+      deletePlaylist: (playlistId) =>
+        set((state) => ({
+          playlists: state.playlists.filter((pl) => pl.id !== playlistId),
+        })),
+
+      playPlaylist: (playlistId) => {
+        const { playlists, tracks } = get();
+        const pl = playlists.find((p) => p.id === playlistId);
+        if (!pl) return;
+        const validIds = pl.trackIds.filter((id) => tracks.some((t) => t.id === id));
+        if (validIds.length === 0) return;
+        const [first, ...rest] = validIds;
+        set({ upNextIds: rest });
+        get().playTrack(first);
       },
 
       toggleTrackInPlaylist: (playlistId, trackId) =>
