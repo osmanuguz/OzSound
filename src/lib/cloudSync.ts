@@ -449,3 +449,109 @@ export async function deleteCollabPost(postId: string): Promise<void> {
   if (!auth.currentUser) return;
   await deleteDoc(doc(db, 'collab_posts', postId));
 }
+
+// --- Canlı Dinleme Odası (Listening Party) ---
+export interface CloudRoomMessage {
+  id: string;
+  author: string;
+  text: string;
+  time: string;
+}
+
+export interface CloudListeningRoom {
+  code: string;
+  hostUid: string;
+  hostName: string;
+  trackId: string;
+  trackTitle: string;
+  trackArtist: string;
+  isPlaying: boolean;
+  positionSec: number;
+  updatedAtMs: number;
+  messages: CloudRoomMessage[];
+}
+
+export async function createOrUpdateListeningRoom(payload: {
+  code: string;
+  hostName: string;
+  trackId: string;
+  trackTitle: string;
+  trackArtist: string;
+  isPlaying: boolean;
+  positionSec: number;
+}): Promise<void> {
+  if (!auth.currentUser) return;
+  await setDoc(
+    doc(db, 'listening_rooms', payload.code),
+    {
+      ...payload,
+      hostUid: auth.currentUser.uid,
+      updatedAtMs: Date.now(),
+    },
+    { merge: true }
+  );
+}
+
+export async function checkListeningRoomExists(code: string): Promise<boolean> {
+  const snap = await getDoc(doc(db, 'listening_rooms', code));
+  return snap.exists();
+}
+
+export function subscribeListeningRoom(
+  code: string,
+  cb: (room: CloudListeningRoom | null) => void
+): () => void {
+  return onSnapshot(
+    doc(db, 'listening_rooms', code),
+    (snap) => {
+      if (!snap.exists()) {
+        cb(null);
+        return;
+      }
+      const d = snap.data();
+      const rawMsgs = Array.isArray(d.messages) ? d.messages : [];
+      cb({
+        code: String(d.code || code),
+        hostUid: String(d.hostUid || ''),
+        hostName: String(d.hostName || 'Kurucu'),
+        trackId: String(d.trackId || ''),
+        trackTitle: String(d.trackTitle || ''),
+        trackArtist: String(d.trackArtist || ''),
+        isPlaying: Boolean(d.isPlaying),
+        positionSec: Number(d.positionSec || 0),
+        updatedAtMs: Number(d.updatedAtMs || Date.now()),
+        messages: rawMsgs.map((m: Record<string, unknown>) => ({
+          id: String(m.id || ''),
+          author: String(m.author || ''),
+          text: String(m.text || ''),
+          time: String(m.time || ''),
+        })),
+      });
+    },
+    (err) => console.warn('Dinleme odası uyarısı:', err)
+  );
+}
+
+export async function sendListeningRoomMessage(
+  code: string,
+  author: string,
+  text: string
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const ref = doc(db, 'listening_rooms', code);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const existing = Array.isArray(snap.data().messages) ? snap.data().messages : [];
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const next = [
+    ...existing.slice(-29),
+    {
+      id: `m-${Date.now()}`,
+      author: author.trim() || 'Dinleyici',
+      text: text.trim(),
+      time: hhmm,
+    },
+  ];
+  await setDoc(ref, { messages: next, updatedAtMs: Date.now() }, { merge: true });
+}

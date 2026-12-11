@@ -25,6 +25,7 @@ import {
   Play,
   Plus,
   QrCode,
+  Radio,
   Search,
   Settings,
   Share2,
@@ -41,7 +42,9 @@ import { UI_STRINGS, type AppLang } from './lib/i18n';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import {
+  checkListeningRoomExists,
   createCollabPost,
+  createOrUpdateListeningRoom,
   deleteCollabPost,
   deleteCommunityTrack,
   fetchCommunityAudio,
@@ -50,6 +53,7 @@ import {
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
+  sendListeningRoomMessage,
   signInWithGoogle,
   signOutUser,
   subscribeAuth,
@@ -57,6 +61,7 @@ import {
   subscribeCollabPosts,
   subscribeCommunityComments,
   subscribeCommunityTracks,
+  subscribeListeningRoom,
   updateCommunityTrack,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
@@ -69,6 +74,7 @@ import { EditTrackModal } from './components/EditTrackModal';
 import { QrShareModal } from './components/QrShareModal';
 import { CarModeModal } from './components/CarModeModal';
 import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
+import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -165,6 +171,10 @@ export default function App() {
   const [carModeOpen, setCarModeOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
+  const [activeRoom, setActiveRoom] = useState<ListeningRoomState | null>(null);
+  const lastRoomSyncTrackRef = useRef<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
@@ -418,6 +428,37 @@ export default function App() {
       unsubCollab();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
+
+  // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
+  useEffect(() => {
+    if (!activeRoomCode) {
+      setActiveRoom(null);
+      lastRoomSyncTrackRef.current = null;
+      return;
+    }
+    const unsub = subscribeListeningRoom(activeRoomCode, (room) => {
+      setActiveRoom(room);
+      if (!room) return;
+      const isHost = Boolean(cloudUser && room.hostUid === cloudUser.uid);
+      if (!isHost && room.trackId) {
+        if (lastRoomSyncTrackRef.current !== room.trackId && tracks.some((t) => t.id === room.trackId)) {
+          lastRoomSyncTrackRef.current = room.trackId;
+          playTrack(room.trackId);
+          setCurrentTime(room.positionSec);
+          window.setTimeout(() => handleSeek(room.positionSec), 400);
+          setIsPlaying(room.isPlaying);
+        } else if (room.trackId === activeTrackId) {
+          if (room.isPlaying !== isPlaying) {
+            setIsPlaying(room.isPlaying);
+          }
+          if (Math.abs(currentTime - room.positionSec) > 4) {
+            handleSeek(room.positionSec);
+          }
+        }
+      }
+    });
+    return () => unsub();
+  }, [activeRoomCode, cloudUser, tracks, activeTrackId, isPlaying, currentTime, playTrack, setIsPlaying]);
 
   useEffect(() => {
     if (!cloudUser) return;
@@ -901,6 +942,20 @@ export default function App() {
                 }`}
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setRoomModalOpen(true)}
+              title="Canlı Dinleme Odası (Listening Party)"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${
+                activeRoom
+                  ? 'border-[#ff5500] text-[#ff5500]'
+                  : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
+              }`}
+            >
+              <Radio className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : 'Oda'}</span>
+            </button>
 
             <button
               type="button"
@@ -2218,6 +2273,59 @@ export default function App() {
           await deleteCollabPost(id);
         }}
         onClose={() => setCollabOpen(false)}
+      />
+
+      <ListeningRoomModal
+        isOpen={roomModalOpen}
+        darkMode={darkMode}
+        room={activeRoom}
+        currentUserUid={cloudUser?.uid}
+        activeTrack={activeTrack}
+        currentTime={currentTime}
+        isPlaying={isPlaying}
+        onCreateRoom={async () => {
+          const track = activeTrack || tracks[0];
+          if (!track) return;
+          const code = `OZ-${1000 + Math.floor(Math.random() * 9000)}`;
+          await createOrUpdateListeningRoom({
+            code,
+            hostName: myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı',
+            trackId: track.id,
+            trackTitle: track.title,
+            trackArtist: track.artist,
+            isPlaying,
+            positionSec: Math.floor(currentTime),
+          });
+          setActiveRoomCode(code);
+        }}
+        onJoinRoom={async (code) => {
+          const exists = await checkListeningRoomExists(code);
+          if (!exists) return false;
+          setActiveRoomCode(code);
+          return true;
+        }}
+        onLeaveRoom={() => setActiveRoomCode(null)}
+        onSyncNow={async () => {
+          if (!activeRoomCode || !activeTrack) return;
+          await createOrUpdateListeningRoom({
+            code: activeRoomCode,
+            hostName: myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı',
+            trackId: activeTrack.id,
+            trackTitle: activeTrack.title,
+            trackArtist: activeTrack.artist,
+            isPlaying,
+            positionSec: Math.floor(currentTime),
+          });
+        }}
+        onSendMessage={async (text) => {
+          if (!activeRoomCode) return;
+          await sendListeningRoomMessage(
+            activeRoomCode,
+            myProfile.displayName || cloudUser?.displayName || 'Dinleyici',
+            text
+          );
+        }}
+        onClose={() => setRoomModalOpen(false)}
       />
 
       <PlayerBar
