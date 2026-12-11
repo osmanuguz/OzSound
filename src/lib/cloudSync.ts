@@ -16,10 +16,12 @@ import {
   getDoc,
   getDocs,
   getFirestore,
+  increment,
   onSnapshot,
   orderBy,
   query,
   setDoc,
+  updateDoc,
 } from 'firebase/firestore';
 import type { Playlist, Track, TrackComment } from '../types/music';
 
@@ -362,4 +364,11 @@ export async function updateCommunityTrack(
     },
     { merge: true }
   );
+}
+
+export async function incrementCommunityPlayCount(trackId: string): Promise<void> {
+  if (!auth.currentUser) return;
+  await updateDoc(doc(db, 'community_tracks', trackId), {
+    plays: increment(1),
+  });
 }

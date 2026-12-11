@@ -37,6 +37,7 @@ import {
   deleteCommunityTrack,
   fetchCommunityAudio,
   fetchCommunityTrackById,
+  incrementCommunityPlayCount,
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
@@ -552,6 +553,9 @@ export default function App() {
     } else {
       setCurrentTime(0);
       playTrack(track.id);
+      if (track.isUserUploaded && cloudUser) {
+        incrementCommunityPlayCount(track.id).catch(() => {});
+      }
     }
   };
 
@@ -1438,6 +1442,41 @@ export default function App() {
                 <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.myTracks.length}
                 </div>
+              </div>
+            </div>
+
+            <div className={`rounded-lg border p-4 ${cardCls}`}>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold">Dinlenme &amp; Etkileşim Grafiği</h2>
+                <span className="text-[11px] text-neutral-500">En çok dinlenen 6 parça</span>
+              </div>
+              <div className="space-y-3">
+                {(() => {
+                  const top = [...tracks].sort((a, b) => b.plays - a.plays).slice(0, 6);
+                  const maxPlays = Math.max(1, ...top.map((t) => t.plays));
+                  return top.map((t) => {
+                    const pct = Math.max(6, Math.round((t.plays / maxPlays) * 100));
+                    const rate = t.plays > 0 ? ((t.likes / t.plays) * 100).toFixed(1) : '0.0';
+                    return (
+                      <div key={t.id} className="space-y-1">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="truncate font-medium">
+                            {t.title} <span className="text-neutral-500">· {t.artist}</span>
+                          </span>
+                          <span className="shrink-0 tabular-nums text-neutral-500">
+                            {t.plays.toLocaleString('tr-TR')} dinlenme · %{rate} beğeni
+                          </span>
+                        </div>
+                        <div className={`h-2 w-full overflow-hidden rounded-full ${darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}>
+                          <div
+                            className="h-full rounded-full bg-[#ff5500] transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
 
