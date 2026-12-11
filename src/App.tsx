@@ -21,6 +21,7 @@ import {
   Play,
   Plus,
   Search,
+  Settings,
   Share2,
   Sun,
   Trash2,
@@ -123,6 +124,8 @@ export default function App() {
   const cloudReadyRef = useRef(false);
 
   const [darkMode, setDarkMode] = useState(true);
+  const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [tab, setTab] = useState<NavTab>('kesfet');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
@@ -516,10 +519,23 @@ export default function App() {
           audioCtxRef.current.resume().catch(() => {});
         }
         audio.src = srcUrl;
-        audio.volume = volume;
+        audio.volume = crossfadeEnabled ? 0.05 : volume;
         audio.playbackRate = playbackRate;
         audio.currentTime = 0;
-        audio.play().catch(() => {
+        audio.play().then(() => {
+          if (!crossfadeEnabled || cancelled) return;
+          let step = 0;
+          const totalSteps = 10;
+          const fadeTimer = window.setInterval(() => {
+            step += 1;
+            if (cancelled || !htmlAudioRef.current) {
+              window.clearInterval(fadeTimer);
+              return;
+            }
+            htmlAudioRef.current.volume = Math.min(volume, (volume * step) / totalSteps);
+            if (step >= totalSteps) window.clearInterval(fadeTimer);
+          }, 65);
+        }).catch(() => {
           // Tarayıcı otomatik oynatmayı engellerse duraklatılmış göster (tek dokunuşta başlasın)
           if (!cancelled) setIsPlaying(false);
         });
@@ -761,6 +777,62 @@ export default function App() {
                 <span className="hidden sm:inline">Giriş Yap</span>
               </button>
             )}
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((v) => !v)}
+                aria-label="Oynatıcı ayarları"
+                title="Oynatıcı ayarları"
+                className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+              {settingsOpen && (
+                <div
+                  className={`absolute right-0 mt-2 w-64 rounded-lg border p-3.5 shadow-lg z-40 ${
+                    darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white'
+                  }`}
+                >
+                  <div className="mb-2.5 text-xs font-semibold">Oynatıcı Ayarları</div>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 py-1.5 text-xs">
+                    <span>Yumuşak Geçiş (Fade-In)</span>
+                    <input
+                      type="checkbox"
+                      checked={crossfadeEnabled}
+                      onChange={(e) => setCrossfadeEnabled(e.target.checked)}
+                      className="accent-[#ff5500]"
+                    />
+                  </label>
+                  <div className="mt-2 border-t pt-2 border-neutral-800/60">
+                    <div className="mb-1.5 text-[11px] text-neutral-500">Varsayılan Ses Profili</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          ['standard', 'Stereo'],
+                          ['atmos_hrtf', '3D Atmos'],
+                          ['concert_hall', 'Konser'],
+                          ['bass_boost', 'Bas'],
+                        ] as [SpatialMode, string][]
+                      ).map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setSpatialMode(mode)}
+                          className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium ${
+                            spatialMode === mode
+                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                              : `${borderCls} text-neutral-400 hover:text-current`
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
