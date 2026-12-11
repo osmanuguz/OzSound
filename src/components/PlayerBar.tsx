@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Car,
   Headphones,
   Heart,
   Pause,
@@ -41,6 +42,7 @@ interface PlayerBarProps {
   onSleepTimerChange: (mins: number | null) => void;
   onToggleLike: (id: string) => void;
   onOpenNowPlaying: () => void;
+  onOpenCarMode?: () => void;
 }
 
 export function PlayerBar({
@@ -67,6 +69,7 @@ export function PlayerBar({
   onSleepTimerChange,
   onToggleLike,
   onOpenNowPlaying,
+  onOpenCarMode,
 }: PlayerBarProps) {
   if (!track) return null;
 
@@ -187,6 +190,21 @@ export function PlayerBar({
 
         {/* Hız, Uyku Zamanlayıcısı, Uzamsal Ses + Ses */}
         <div className="flex flex-wrap items-center justify-end gap-2 sm:w-auto">
+          {onOpenCarMode && (
+            <button
+              type="button"
+              onClick={onOpenCarMode}
+              title="Sürüş / Araba Modu"
+              aria-label="Sürüş Modu"
+              className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-1 text-[11px] font-medium ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]'
+                  : 'border-neutral-300 bg-neutral-50 text-neutral-700 hover:border-[#ff5500] hover:text-[#ff5500]'
+              }`}
+            >
+              <Car className="h-3.5 w-3.5" />
+            </button>
+          )}
           <select
             aria-label="Çalma hızı"
             value={String(playbackRate)}

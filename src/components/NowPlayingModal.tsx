@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Car,
   Check,
   ChevronDown,
   Heart,
@@ -36,6 +37,45 @@ interface NowPlayingModalProps {
   onToggleLike: (id: string) => void;
   onSpatialModeChange: (m: SpatialMode) => void;
   onOpenStoryShare: (track: Track) => void;
+  onOpenCarMode?: () => void;
+}
+
+interface TimedLyricLine {
+  timeSec: number;
+  text: string;
+}
+
+function parseTimedLyrics(raw: string | undefined, durationSec: number): TimedLyricLine[] {
+  if (!raw || !raw.trim()) return [];
+  const rawLines = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (rawLines.length === 0) return [];
+
+  const tsRegex = /^\[(\d{1,2}):(\d{2})(?:\.\d+)?\]\s*(.*)$/;
+  const hasAnyTimestamp = rawLines.some((l) => tsRegex.test(l));
+
+  if (hasAnyTimestamp) {
+    const parsed: TimedLyricLine[] = [];
+    let lastSec = 0;
+    for (const line of rawLines) {
+      const m = line.match(tsRegex);
+      if (m) {
+        lastSec = Number(m[1]) * 60 + Number(m[2]);
+        if (m[3].trim()) parsed.push({ timeSec: lastSec, text: m[3].trim() });
+      } else {
+        parsed.push({ timeSec: lastSec, text: line });
+      }
+    }
+    return parsed;
+  }
+
+  const step = Math.max(2, Math.floor(Math.max(durationSec, rawLines.length * 4) / rawLines.length));
+  return rawLines.map((text, idx) => ({
+    timeSec: Math.min(Math.max(durationSec - 1, 0), idx * step),
+    text,
+  }));
 }
 
 export function NowPlayingModal({
@@ -58,10 +98,25 @@ export function NowPlayingModal({
   onToggleLike,
   onSpatialModeChange,
   onOpenStoryShare,
+  onOpenCarMode,
 }: NowPlayingModalProps) {
   const [copiedTimeLink, setCopiedTimeLink] = useState(false);
 
+  const timedLines = useMemo(
+    () => parseTimedLyrics(track?.lyrics, track?.durationSec || 180),
+    [track?.lyrics, track?.durationSec],
+  );
+
   if (!isOpen || !track) return null;
+
+  let activeLyricIdx = -1;
+  for (let i = 0; i < timedLines.length; i++) {
+    if (currentTime >= timedLines[i].timeSec) {
+      activeLyricIdx = i;
+    } else {
+      break;
+    }
+  }
 
   const progress = currentTime / Math.max(track.durationSec, 1);
 
@@ -88,6 +143,15 @@ export function NowPlayingModal({
           Şu An Çalıyor · {track.genre}
         </span>
         <div className="flex items-center gap-2">
+          {onOpenCarMode && (
+            <button
+              type="button"
+              onClick={onOpenCarMode}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
+            >
+              <Car className="h-3.5 w-3.5" /> Sürüş Modu
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onOpenStoryShare(track)}
@@ -273,17 +337,41 @@ export function NowPlayingModal({
               : 'border-neutral-200 bg-neutral-50'
           }`}
         >
-          <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Şarkı Sözleri &amp; Hikaye
+          <h3 className="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-neutral-500">
+            <span>Zamanlı Şarkı Sözleri</span>
+            {timedLines.length > 0 && (
+              <span className="text-[10px] font-normal normal-case">
+                Satıra tıklayıp o ana sarın
+              </span>
+            )}
           </h3>
           {track.description && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
-          <div className="flex-1 overflow-y-auto">
-            {track.lyrics ? (
-              <pre className="whitespace-pre-wrap font-sans text-lg leading-9 font-medium">
-                {track.lyrics}
-              </pre>
+          <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
+            {timedLines.length > 0 ? (
+              timedLines.map((line, idx) => {
+                const isActive = idx === activeLyricIdx;
+                return (
+                  <button
+                    key={`${line.timeSec}-${idx}`}
+                    type="button"
+                    onClick={() => onSeek(line.timeSec)}
+                    className={`flex w-full cursor-pointer items-baseline gap-3 rounded px-2.5 py-1.5 text-left transition ${
+                      isActive
+                        ? 'border-l-2 border-[#ff5500] bg-[#ff5500]/10 font-semibold text-[#ff5500]'
+                        : darkMode
+                          ? 'text-neutral-300 hover:bg-neutral-800/60 hover:text-white'
+                          : 'text-neutral-700 hover:bg-neutral-200/70 hover:text-black'
+                    }`}
+                  >
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-60">
+                      {formatTime(line.timeSec)}
+                    </span>
+                    <span className="text-base leading-snug">{line.text}</span>
+                  </button>
+                );
+              })
             ) : (
               <p className="text-sm text-neutral-500">
                 Bu enstrümantal veya demo parça için şarkı sözü girilmemiş.

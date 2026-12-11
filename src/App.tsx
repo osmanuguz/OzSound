@@ -61,6 +61,7 @@ import { StoryShareModal } from './components/StoryShareModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { EditTrackModal } from './components/EditTrackModal';
 import { QrShareModal } from './components/QrShareModal';
+import { CarModeModal } from './components/CarModeModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -154,6 +155,7 @@ export default function App() {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
+  const [carModeOpen, setCarModeOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
@@ -1997,6 +1999,28 @@ export default function App() {
         onToggleLike={toggleLike}
         onSpatialModeChange={setSpatialMode}
         onOpenStoryShare={(t) => setStoryTrack(t)}
+        onOpenCarMode={() => {
+          setNowPlayingOpen(false);
+          setCarModeOpen(true);
+        }}
+      />
+
+      <CarModeModal
+        isOpen={carModeOpen}
+        track={activeTrack}
+        isPlaying={isPlaying}
+        currentTime={currentTime}
+        onClose={() => setCarModeOpen(false)}
+        onTogglePlay={togglePlayPause}
+        onPrev={() => {
+          setCurrentTime(0);
+          playPrev();
+        }}
+        onNext={() => {
+          setCurrentTime(0);
+          playNext();
+        }}
+        onToggleLike={toggleLike}
       />
 
       <StoryShareModal
@@ -2093,6 +2117,7 @@ export default function App() {
         onSleepTimerChange={setSleepMinutesLeft}
         onToggleLike={toggleLike}
         onOpenNowPlaying={() => setNowPlayingOpen(true)}
+        onOpenCarMode={() => setCarModeOpen(true)}
       />
     </div>
   );
