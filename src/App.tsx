@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Handshake,
   Heart,
+  HelpCircle,
   Instagram,
   ListMusic,
   ListOrdered,
@@ -75,6 +76,7 @@ import { QrShareModal } from './components/QrShareModal';
 import { CarModeModal } from './components/CarModeModal';
 import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
 import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
+import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -172,6 +174,15 @@ export default function App() {
   const [collabOpen, setCollabOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState<boolean>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('embed') === '1' || params.get('track')) return false;
+      return window.localStorage.getItem('ozsound-intro-seen-v1') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<ListeningRoomState | null>(null);
   const lastRoomSyncTrackRef = useRef<string | null>(null);
@@ -942,6 +953,16 @@ export default function App() {
                 }`}
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIntroOpen(true)}
+              aria-label="OzSound Tanıtım"
+              title="OzSound Tanıtım"
+              className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
 
             <button
               type="button"
@@ -2273,6 +2294,19 @@ export default function App() {
           await deleteCollabPost(id);
         }}
         onClose={() => setCollabOpen(false)}
+      />
+
+      <WelcomeIntroModal
+        isOpen={introOpen}
+        darkMode={darkMode}
+        onFinish={() => {
+          try {
+            window.localStorage.setItem('ozsound-intro-seen-v1', '1');
+          } catch {
+            // Sessizce geç
+          }
+          setIntroOpen(false);
+        }}
       />
 
       <ListeningRoomModal
