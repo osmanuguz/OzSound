@@ -17,6 +17,7 @@ import {
   getDocs,
   getFirestore,
   increment,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -390,4 +391,61 @@ export async function incrementCommunityPlayCount(trackId: string): Promise<void
   await updateDoc(doc(db, 'community_tracks', trackId), {
     plays: increment(1),
   });
+}
+
+// --- Müzisyen İş Birliği Panosu (Collab) ---
+export interface CloudCollabPost {
+  id: string;
+  title: string;
+  role: 'Vokal' | 'Beat / Prodüksiyon' | 'Söz Yazarı' | 'Enstrüman';
+  genre: string;
+  description: string;
+  contact: string;
+  authorName: string;
+  uid: string;
+  createdAt: string;
+}
+
+export function subscribeCollabPosts(cb: (posts: CloudCollabPost[]) => void): () => void {
+  const q = query(collection(db, 'collab_posts'), orderBy('createdAtMs', 'desc'), limit(40));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: CloudCollabPost[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        list.push({
+          id: docSnap.id,
+          title: String(d.title || ''),
+          role: (d.role as CloudCollabPost['role']) || 'Vokal',
+          genre: String(d.genre || 'Indie / Alternatif'),
+          description: String(d.description || ''),
+          contact: String(d.contact || ''),
+          authorName: String(d.authorName || 'Bağımsız Sanatçı'),
+          uid: String(d.uid || ''),
+          createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
+        });
+      });
+      cb(list);
+    },
+    (err) => console.warn('Collab dinleme uyarısı:', err)
+  );
+}
+
+export async function createCollabPost(
+  post: Omit<CloudCollabPost, 'id' | 'uid' | 'createdAt'>
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const id = `collab-${Date.now()}`;
+  await setDoc(doc(db, 'collab_posts', id), {
+    ...post,
+    uid: auth.currentUser.uid,
+    createdAt: new Date().toISOString().slice(0, 10),
+    createdAtMs: Date.now(),
+  });
+}
+
+export async function deleteCollabPost(postId: string): Promise<void> {
+  if (!auth.currentUser) return;
+  await deleteDoc(doc(db, 'collab_posts', postId));
 }

@@ -10,6 +10,7 @@ import {
   Compass,
   Download,
   ExternalLink,
+  Handshake,
   Heart,
   Instagram,
   ListMusic,
@@ -40,6 +41,8 @@ import { UI_STRINGS, type AppLang } from './lib/i18n';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import {
+  createCollabPost,
+  deleteCollabPost,
   deleteCommunityTrack,
   fetchCommunityAudio,
   fetchCommunityTrackById,
@@ -51,6 +54,7 @@ import {
   signOutUser,
   subscribeAuth,
   subscribeCloudLibrary,
+  subscribeCollabPosts,
   subscribeCommunityComments,
   subscribeCommunityTracks,
   updateCommunityTrack,
@@ -64,6 +68,7 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { EditTrackModal } from './components/EditTrackModal';
 import { QrShareModal } from './components/QrShareModal';
 import { CarModeModal } from './components/CarModeModal';
+import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -158,6 +163,8 @@ export default function App() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [carModeOpen, setCarModeOpen] = useState(false);
+  const [collabOpen, setCollabOpen] = useState(false);
+  const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
@@ -401,10 +408,14 @@ export default function App() {
     const unsubTracks = subscribeCommunityTracks((communityTracks) => {
       mergeCommunityTracks(communityTracks);
     });
+    const unsubCollab = subscribeCollabPosts((posts) => {
+      setCollabPosts(posts);
+    });
     return () => {
       unsubAuth();
       unsubComments();
       unsubTracks();
+      unsubCollab();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
 
@@ -890,6 +901,16 @@ export default function App() {
                 }`}
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setCollabOpen(true)}
+              title="Müzisyen İş Birliği Panosu (Collab)"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+            >
+              <Handshake className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Collab</span>
+            </button>
 
             <button
               type="button"
@@ -2182,6 +2203,21 @@ export default function App() {
         target={qrTarget}
         darkMode={darkMode}
         onClose={() => setQrTarget(null)}
+      />
+
+      <CollabBoardModal
+        isOpen={collabOpen}
+        darkMode={darkMode}
+        posts={collabPosts}
+        currentUserUid={cloudUser?.uid}
+        currentUserName={myProfile.displayName || cloudUser?.displayName || undefined}
+        onCreatePost={async (post) => {
+          await createCollabPost(post);
+        }}
+        onDeletePost={async (id) => {
+          await deleteCollabPost(id);
+        }}
+        onClose={() => setCollabOpen(false)}
       />
 
       <PlayerBar
