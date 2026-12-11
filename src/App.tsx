@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { formatTime, useMusicStore } from './store/useMusicStore';
+import { UI_STRINGS, type AppLang } from './lib/i18n';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import {
@@ -127,6 +128,8 @@ export default function App() {
   const cloudReadyRef = useRef(false);
 
   const [darkMode, setDarkMode] = useState(true);
+  const [lang, setLang] = useState<AppLang>('tr');
+  const t = UI_STRINGS[lang];
   const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -725,11 +728,11 @@ export default function App() {
             <nav className="hidden items-center gap-5 text-sm md:flex">
               {(
                 [
-                  ['kesfet', 'Keşfet'],
-                  ['kutuphane', 'Kütüphane'],
-                  ['kuyruk', 'Kuyruk'],
-                  ['listeler', 'Listeler'],
-                  ['studyo', 'Stüdyo'],
+                  ['kesfet', t.discover],
+                  ['kutuphane', t.library],
+                  ['kuyruk', t.queue],
+                  ['listeler', t.playlists],
+                  ['studyo', t.studio],
                 ] as [NavTab, string][]
               ).map(([key, label]) => (
                 <button
@@ -758,7 +761,7 @@ export default function App() {
                   setSearchQuery(e.target.value);
                   if (tab !== 'kesfet') setTab('kesfet');
                 }}
-                placeholder="Şarkı veya sanatçı ara..."
+                placeholder={t.searchPlaceholder}
                 className={`w-full rounded border py-1.5 pl-8 pr-3 text-xs focus:outline-none ${
                   darkMode
                     ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-600'
@@ -772,7 +775,7 @@ export default function App() {
               onClick={() => setUploadOpen(true)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
             >
-              <Upload className="h-3.5 w-3.5" /> Yükle
+              <Upload className="h-3.5 w-3.5" /> {t.upload}
             </button>
 
             {cloudUser ? (
@@ -947,6 +950,15 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
+              title="Dil değiştir / Switch language"
+              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
+            >
+              {lang.toUpperCase()}
+            </button>
 
             <button
               type="button"
