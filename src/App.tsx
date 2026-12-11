@@ -1887,12 +1887,37 @@ export default function App() {
         darkMode={darkMode}
         user={cloudUser}
         profile={myProfile}
-        stats={{
-          uploadedCount: studioStats.myTracks.length,
-          likedCount: likedTrackIds.length,
-          followingCount: followedArtists.length,
-          playlistCount: playlists.length,
-        }}
+        stats={(() => {
+          const sample =
+            recentlyPlayedIds.length > 0
+              ? recentlyPlayedIds
+                  .map((id) => tracks.find((t) => t.id === id))
+                  .filter((t): t is Track => Boolean(t))
+              : tracks.filter((t) => t.likedByMe).length > 0
+                ? tracks.filter((t) => t.likedByMe)
+                : tracks.slice(0, 3);
+          const genreCount: Record<string, number> = {};
+          const artistCount: Record<string, number> = {};
+          let totalSec = 0;
+          for (const t of sample) {
+            genreCount[t.genre] = (genreCount[t.genre] || 0) + 1;
+            artistCount[t.artist] = (artistCount[t.artist] || 0) + 1;
+            totalSec += t.durationSec;
+          }
+          const topGenre =
+            Object.entries(genreCount).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Indie / Alternatif';
+          const topArtist =
+            Object.entries(artistCount).sort((a, b) => b[1] - a[1])[0]?.[0] || 'SoundHelix';
+          return {
+            uploadedCount: studioStats.myTracks.length,
+            likedCount: likedTrackIds.length,
+            followingCount: followedArtists.length,
+            playlistCount: playlists.length,
+            topGenre,
+            topArtist,
+            listeningMinutes: Math.max(1, Math.round(totalSec / 60)),
+          };
+        })()}
         onSave={(patch) => updateMyProfile(patch, cloudUser?.uid)}
         onClose={() => setProfileOpen(false)}
       />

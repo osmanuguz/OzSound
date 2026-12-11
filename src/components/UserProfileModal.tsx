@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Check, User as UserIcon, X } from 'lucide-react';
+import { Camera, Check, Share2, User as UserIcon, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { UserProfileData } from '../store/useMusicStore';
 
@@ -42,6 +42,9 @@ interface UserProfileModalProps {
     likedCount: number;
     followingCount: number;
     playlistCount: number;
+    topGenre: string;
+    topArtist: string;
+    listeningMinutes: number;
   };
   onSave: (patch: Partial<UserProfileData>) => void;
   onClose: () => void;
@@ -66,6 +69,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     profile.avatarDataUrl || user?.photoURL || undefined
   );
   const [saved, setSaved] = useState(false);
+  const [wrappedCopied, setWrappedCopied] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -193,6 +197,49 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.playlistCount}</div>
               <div className="text-[10px] text-neutral-500">Liste</div>
+            </div>
+          </div>
+
+          {/* OzSound Dinleme Özeti (Wrapped) */}
+          <div className={`rounded-lg border p-3.5 ${borderCls} ${darkMode ? 'bg-neutral-900/60' : 'bg-neutral-50'}`}>
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5500]">
+                OzSound Dinleme Özeti
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://osmanuguz.github.io/OzSound/`;
+                  navigator.clipboard?.writeText(summary).catch(() => {});
+                  setWrappedCopied(true);
+                  window.setTimeout(() => setWrappedCopied(false), 2000);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-neutral-400 hover:text-[#ff5500]"
+              >
+                {wrappedCopied ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-500" /> Kopyalandı
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-3 w-3" /> Özeti Paylaş
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <div className="text-[10px] text-neutral-500">Favori Tür</div>
+                <div className="truncate font-semibold">{stats.topGenre}</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-neutral-500">Top Sanatçı</div>
+                <div className="truncate font-semibold">{stats.topArtist}</div>
+              </div>
+              <div>
+                <div className="text-[10px] text-neutral-500">Tahmini Süre</div>
+                <div className="font-semibold tabular-nums">{stats.listeningMinutes} dk</div>
+              </div>
             </div>
           </div>
 
