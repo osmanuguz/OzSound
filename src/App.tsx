@@ -192,6 +192,17 @@ export default function App() {
     }
   }, [tracks, playTrack, mergeCommunityTracks]);
 
+  // Mobil tarayıcıda ekran kapanınca / arka plana geçince AudioContext'i canlı tut
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (isPlaying && audioCtxRef.current?.state === 'suspended') {
+        audioCtxRef.current.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [isPlaying]);
+
   // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -609,7 +620,11 @@ export default function App() {
               }}
               className="flex cursor-pointer items-center gap-2 text-base font-bold tracking-tight"
             >
-              <span className="h-2.5 w-2.5 rounded-full bg-[#ff5500]" />
+              <img
+                src="./ozsound-icon.png"
+                alt="OzSound"
+                className="h-7 w-7 rounded-md object-cover"
+              />
               <span>OzSound</span>
             </button>
 

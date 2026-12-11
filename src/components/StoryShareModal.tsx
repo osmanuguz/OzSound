@@ -392,9 +392,10 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
             >
               {/* Üst Marka */}
               <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: palette.accent }}
+                <img
+                  src="./ozsound-icon.png"
+                  alt="OzSound"
+                  className="h-4 w-4 rounded-xs object-cover"
                 />
                 OzSound
               </div>
