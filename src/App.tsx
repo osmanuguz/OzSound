@@ -114,6 +114,7 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [tab, setTab] = useState<NavTab>('kesfet');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
+  const [onlyFollowing, setOnlyFollowing] = useState(false);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
@@ -156,6 +157,7 @@ export default function App() {
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = tracks.filter((t) => {
+      if (onlyFollowing && !followedArtists.includes(t.artist)) return false;
       if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (
@@ -171,7 +173,7 @@ export default function App() {
     if (sortBy === 'plays') return [...list].sort((a, b) => b.plays - a.plays);
     if (sortBy === 'likes') return [...list].sort((a, b) => b.likes - a.likes);
     return list;
-  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy]);
+  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists]);
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
@@ -809,6 +811,17 @@ export default function App() {
                 ))}
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOnlyFollowing((v) => !v)}
+                  className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-medium transition ${
+                    onlyFollowing
+                      ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                      : `${borderCls} text-neutral-500 hover:text-current`
+                  }`}
+                >
+                  Takip Ettiklerim ({followedArtists.length})
+                </button>
                 <select
                   aria-label="Sıralama"
                   value={sortBy}
