@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Bell,
   Check,
   Cloud,
   Compass,
@@ -126,6 +127,8 @@ export default function App() {
   const [darkMode, setDarkMode] = useState(true);
   const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [tab, setTab] = useState<NavTab>('kesfet');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
@@ -647,6 +650,24 @@ export default function App() {
     return { totalPlays, totalLikes, myTracks };
   }, [tracks]);
 
+  const notifications = useMemo(() => {
+    const items: { id: string; trackId: string; trackTitle: string; author: string; text: string; createdAt: string }[] = [];
+    for (const t of tracks) {
+      for (const c of t.comments) {
+        items.push({
+          id: `${t.id}-${c.id}`,
+          trackId: t.id,
+          trackTitle: t.title,
+          author: c.author,
+          text: c.text,
+          createdAt: c.createdAt,
+        });
+      }
+    }
+    return items.slice(0, 12);
+  }, [tracks]);
+  const unreadNotifs = Math.max(0, notifications.length - seenNotifCount);
+
   const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
   const surfaceCls = darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-[#fafafa] text-neutral-900';
   const cardCls = darkMode ? 'border-neutral-800 bg-neutral-900/50' : 'border-neutral-200 bg-white';
@@ -781,7 +802,72 @@ export default function App() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setSettingsOpen((v) => !v)}
+                onClick={() => {
+                  setNotifOpen((v) => !v);
+                  setSettingsOpen(false);
+                  setSeenNotifCount(notifications.length);
+                }}
+                aria-label="Bildirimler"
+                title="Bildirimler"
+                className={`relative cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotifs > 0 && (
+                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#ff5500]" />
+                )}
+              </button>
+              {notifOpen && (
+                <div
+                  className={`absolute right-0 z-40 mt-2 w-72 rounded-lg border p-3 shadow-lg ${
+                    darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white'
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+                    <span>Bildirimler</span>
+                    <span className="text-[11px] font-normal text-neutral-500">
+                      {notifications.length} etkinlik
+                    </span>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="py-3 text-xs text-neutral-500">Henüz yeni bildirim yok.</p>
+                  ) : (
+                    <div className="max-h-64 space-y-1.5 overflow-y-auto">
+                      {notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            setTab('kesfet');
+                            setDetailTrackId(n.trackId);
+                            setNotifOpen(false);
+                          }}
+                          className={`w-full cursor-pointer rounded border p-2 text-left text-xs transition hover:border-[#ff5500] ${borderCls}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-semibold">{n.author}</span>
+                            <span className="shrink-0 text-[10px] text-neutral-500">
+                              {n.createdAt}
+                            </span>
+                          </div>
+                          <div className="truncate text-[11px] text-[#ff5500]">{n.trackTitle}</div>
+                          <p className="mt-0.5 line-clamp-2 text-[11px] text-neutral-400">
+                            {n.text}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen((v) => !v);
+                  setNotifOpen(false);
+                }}
                 aria-label="Oynatıcı ayarları"
                 title="Oynatıcı ayarları"
                 className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
