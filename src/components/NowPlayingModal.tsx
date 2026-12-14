@@ -17,7 +17,6 @@ import {
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
-import { WaveformBars } from './WaveformBars';
 import type { SpatialMode } from './PlayerBar';
 import {
   formatLrcTag,
@@ -264,16 +263,27 @@ export function NowPlayingModal({
           </div>
 
           <div className="space-y-2">
-            <WaveformBars
-              bars={track.waveform}
-              progressRatio={progress}
-              isActive={true}
-              darkMode={darkMode}
-              durationSec={track.durationSec}
-              comments={track.comments}
-              height={52}
-              onSeek={(ratio) => onSeek(Math.round(ratio * track.durationSec))}
-            />
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Şarkı ilerleme"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(track.durationSec, 1)}
+              aria-valuenow={Math.floor(currentTime)}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                onSeek(Math.round(ratio * track.durationSec));
+              }}
+              className={`group relative h-2.5 w-full cursor-pointer overflow-hidden rounded-full ${
+                darkMode ? 'bg-neutral-800' : 'bg-neutral-200'
+              }`}
+            >
+              <div
+                className="h-full rounded-full bg-[#ff5500] transition-all duration-150"
+                style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
+              />
+            </div>
             <div className="flex justify-between text-xs tabular-nums text-neutral-500">
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(track.durationSec)}</span>
