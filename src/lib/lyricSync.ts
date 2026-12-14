@@ -5,12 +5,19 @@ export function hasTimedLyrics(lyrics?: string, durationSec?: number): boolean {
   if (!lyrics) return false;
   const matches = Array.from(lyrics.matchAll(/^\s*\[(\d{1,2}):(\d{2}(?:\.\d+)?)\]/gm));
   if (matches.length === 0) return false;
-  if (durationSec && durationSec > 10) {
-    // Eğer herhangi bir zaman damgası şarkı süresini aşıyorsa eski bozuk eşitlemedir — yenilenmeli
-    for (const m of matches) {
-      const sec = Number(m[1]) * 60 + Number(m[2]);
-      if (sec > durationSec + 2) return false;
-    }
+  const secs: number[] = [];
+  for (const m of matches) {
+    const sec = Number(m[1]) * 60 + Number(m[2]);
+    if (durationSec && durationSec > 10 && sec > durationSec + 2) return false;
+    secs.push(sec);
+  }
+  // 3 veya daha fazla satır aynı saniyeye sıkışmışsa eski bozuk eşitlemedir — yenilenmeli
+  const counts = new Map<number, number>();
+  for (const s of secs) {
+    const rounded = Math.round(s);
+    const next = (counts.get(rounded) || 0) + 1;
+    if (next >= 3) return false;
+    counts.set(rounded, next);
   }
   return true;
 }

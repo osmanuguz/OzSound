@@ -222,7 +222,7 @@ export function subscribeCommunityTracks(
           durationSec: Number(d.durationSec || 180),
           plays: Number(d.plays || 1),
           likes: Number(d.likes || 0),
-          audioType: d.hasCloudAudio ? 'uploaded' : 'static',
+          audioType: d.hasCloudAudio || Number(d.chunkCount || 0) > 0 ? 'uploaded' : 'static',
           audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
           lyrics: d.lyrics ? String(d.lyrics) : undefined,
           album: d.album ? String(d.album) : undefined,
@@ -232,7 +232,7 @@ export function subscribeCommunityTracks(
           comments: [],
           createdAt: String(d.createdAt || new Date().toISOString().slice(0, 10)),
           isUserUploaded: true,
-          hasCloudAudio: Boolean(d.hasCloudAudio),
+          hasCloudAudio: Boolean(d.hasCloudAudio) || Number(d.chunkCount || 0) > 0,
           ownerUid: d.uid ? String(d.uid) : undefined,
         });
       });
