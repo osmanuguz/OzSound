@@ -22,12 +22,27 @@ describe('OzSound Müzik Platformu', () => {
   });
 
   it('beğeni ve yorum ekleme işlemlerini günceller', () => {
-    const firstId = useMusicStore.getState().tracks[0].id;
-    const beforeLikes = useMusicStore.getState().tracks[0].likes;
-    useMusicStore.getState().toggleLike(firstId);
-    expect(useMusicStore.getState().tracks[0].likes).toBe(beforeLikes + 1);
+    const testId = 'test-track-1';
+    useMusicStore.getState().publishTrack({
+      id: testId,
+      title: 'Test Şarkı',
+      artist: 'Osman Uğuz',
+      genre: 'Akustik',
+      coverGradient: 'bg-neutral-800',
+      durationSec: 150,
+      plays: 1,
+      likes: 0,
+      audioType: 'synth',
+      waveform: [0.3, 0.6, 0.4],
+      comments: [],
+      createdAt: '2026-12-14',
+      isUserUploaded: true,
+    });
+    const beforeLikes = useMusicStore.getState().tracks.find((t) => t.id === testId)!.likes;
+    useMusicStore.getState().toggleLike(testId);
+    expect(useMusicStore.getState().tracks.find((t) => t.id === testId)!.likes).toBe(beforeLikes + 1);
 
-    useMusicStore.getState().addComment(firstId, 'Osman', 'Harika mix!', 30);
-    expect(useMusicStore.getState().tracks[0].comments[0].text).toBe('Harika mix!');
+    useMusicStore.getState().addComment(testId, 'Osman', 'Harika mix!', 30);
+    expect(useMusicStore.getState().tracks.find((t) => t.id === testId)!.comments[0].text).toBe('Harika mix!');
   });
 });
