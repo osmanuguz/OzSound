@@ -19,6 +19,13 @@ import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
 import { WaveformBars } from './WaveformBars';
 import type { SpatialMode } from './PlayerBar';
+import {
+  formatLrcTag,
+  getActiveLyricIndex,
+  parseRawTimedLyrics,
+  parseTimedLyricsWithInterludes,
+  type TimedLyricLine,
+} from '../lib/timedLyrics';
 
 interface NowPlayingModalProps {
   isOpen: boolean;
@@ -44,60 +51,6 @@ interface NowPlayingModalProps {
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
   isAutoSyncingLyrics?: boolean;
-}
-
-interface TimedLyricLine {
-  timeSec: number;
-  text: string;
-}
-
-function formatLrcTag(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const mm = String(Math.floor(s / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return `[${mm}:${ss}]`;
-}
-
-function parseTimedLyrics(raw: string | undefined, durationSec: number): TimedLyricLine[] {
-  if (!raw || !raw.trim()) return [];
-  const rawLines = raw
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (rawLines.length === 0) return [];
-
-  const tsRegex = /^\[(\d{1,2}):(\d{2})(?:\.\d+)?\]\s*(.*)$/;
-  const hasAnyTimestamp = rawLines.some((l) => tsRegex.test(l));
-
-  if (hasAnyTimestamp) {
-    const parsed: TimedLyricLine[] = [];
-    let lastSec = 0;
-    for (const line of rawLines) {
-      const m = line.match(tsRegex);
-      if (m) {
-        lastSec = Number(m[1]) * 60 + Number(m[2]);
-        if (m[3].trim()) parsed.push({ timeSec: lastSec, text: m[3].trim() });
-      } else {
-        parsed.push({ timeSec: lastSec, text: line });
-      }
-    }
-    return parsed;
-  }
-
-  // Intro/outro payı ve satır uzunluğuna göre akıllı ağırlıklı dağıtım
-  const totalDur = Math.max(durationSec, rawLines.length * 3);
-  const introSec = Math.min(12, Math.floor(totalDur * 0.06));
-  const outroSec = Math.min(10, Math.floor(totalDur * 0.05));
-  const usableDur = Math.max(rawLines.length * 2, totalDur - introSec - outroSec);
-  const weights = rawLines.map((l) => Math.max(8, l.length));
-  const totalWeight = weights.reduce((a, b) => a + b, 0);
-
-  let acc = introSec;
-  return rawLines.map((text, idx) => {
-    const lineSec = Math.min(Math.max(durationSec - 1, 0), Math.round(acc));
-    acc += (weights[idx] / totalWeight) * usableDur;
-    return { timeSec: lineSec, text };
-  });
 }
 
 export function NowPlayingModal({
@@ -132,12 +85,17 @@ export function NowPlayingModal({
   const [syncSaved, setSyncSaved] = useState(false);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
-  const parsedLines = useMemo(
-    () => parseTimedLyrics(track?.lyrics, track?.durationSec || 180),
+  const parsedRawLines = useMemo(
+    () => parseRawTimedLyrics(track?.lyrics, track?.durationSec || 180),
     [track?.lyrics, track?.durationSec],
   );
 
-  const timedLines = syncMode ? draftLines : parsedLines;
+  const parsedDisplayLines = useMemo(
+    () => parseTimedLyricsWithInterludes(track?.lyrics, track?.durationSec || 180),
+    [track?.lyrics, track?.durationSec],
+  );
+
+  const timedLines = syncMode ? draftLines : parsedDisplayLines;
 
   useEffect(() => {
     setSyncMode(false);
@@ -146,14 +104,7 @@ export function NowPlayingModal({
     setSyncSaved(false);
   }, [track?.id]);
 
-  let activeLyricIdx = -1;
-  for (let i = 0; i < timedLines.length; i++) {
-    if (currentTime >= timedLines[i].timeSec) {
-      activeLyricIdx = i;
-    } else {
-      break;
-    }
-  }
+  const activeLyricIdx = getActiveLyricIndex(timedLines, currentTime);
 
   useEffect(() => {
     if (!isOpen || syncMode) return;
@@ -164,7 +115,7 @@ export function NowPlayingModal({
   const s = UI_STRINGS[lang];
 
   const enterSyncMode = () => {
-    setDraftLines(parsedLines.map((l) => ({ ...l })));
+    setDraftLines(parsedRawLines.map((l) => ({ ...l })));
     setStampCursor(0);
     setSyncSaved(false);
     setSyncMode(true);
@@ -250,26 +201,49 @@ export function NowPlayingModal({
 
       {/* Ana İçerik */}
       <div className="mx-auto my-auto grid w-full max-w-4xl grid-cols-1 items-center gap-10 py-8 md:grid-cols-2">
-        {/* Sol: Büyük Kapak + Kontroller */}
+        {/* Sol: Ambiyanslı Büyük Kapak + Kontroller */}
         <div className="space-y-6">
-          <div className="aspect-square w-full max-w-sm overflow-hidden rounded-lg border border-neutral-800/70">
-            {track.coverImageUrl ? (
-              <img
-                src={track.coverImageUrl}
-                alt={track.title}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div
-                className={`flex h-full w-full items-center justify-center text-5xl font-bold ${
-                  darkMode
-                    ? 'bg-neutral-900 text-neutral-400'
-                    : 'bg-neutral-100 text-neutral-500'
-                }`}
-              >
-                {track.title.slice(0, 2).toUpperCase()}
-              </div>
-            )}
+          <div className="relative mx-auto w-full max-w-sm">
+            {/* Albüm kapağı ambiyans ışığı */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-5 -z-0 overflow-hidden rounded-3xl opacity-55 blur-3xl transition-opacity duration-700"
+            >
+              {track.coverImageUrl ? (
+                <img
+                  src={track.coverImageUrl}
+                  alt=""
+                  className="h-full w-full scale-125 object-cover saturate-150"
+                />
+              ) : (
+                <div
+                  className="h-full w-full"
+                  style={{
+                    background:
+                      'radial-gradient(circle at 35% 35%, rgba(255,85,0,0.45), rgba(38,38,38,0.15) 70%)',
+                  }}
+                />
+              )}
+            </div>
+            <div className="relative z-10 aspect-square w-full overflow-hidden rounded-xl border border-white/10 shadow-2xl">
+              {track.coverImageUrl ? (
+                <img
+                  src={track.coverImageUrl}
+                  alt={track.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div
+                  className={`flex h-full w-full items-center justify-center text-5xl font-bold ${
+                    darkMode
+                      ? 'bg-neutral-900 text-neutral-400'
+                      : 'bg-neutral-100 text-neutral-500'
+                  }`}
+                >
+                  {track.title.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex items-start justify-between gap-4">
@@ -496,28 +470,104 @@ export function NowPlayingModal({
           {track.description && !syncMode && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
-          <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
+          <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
                 const isActive = syncMode ? idx === stampCursor : idx === activeLyricIdx;
+                const isPast = !syncMode && activeLyricIdx >= 0 && idx < activeLyricIdx;
+                const lineProgress = isActive
+                  ? Math.min(
+                      1,
+                      Math.max(
+                        0,
+                        (currentTime - line.timeSec) / Math.max(0.4, line.endSec - line.timeSec)
+                      )
+                    )
+                  : isPast
+                    ? 1
+                    : 0;
+
+                if (line.isInterlude && !syncMode) {
+                  return (
+                    <button
+                      key={`interlude-${idx}`}
+                      ref={isActive ? activeLineRef : undefined}
+                      type="button"
+                      onClick={() => onSeek(line.timeSec)}
+                      className="flex w-full cursor-pointer items-center gap-2 px-2 py-2.5 text-left"
+                    >
+                      {[0, 1, 2].map((dot) => {
+                        const dotActive = isActive && lineProgress >= dot / 3;
+                        return (
+                          <span
+                            key={dot}
+                            className={`inline-block h-2.5 w-2.5 rounded-full transition-all duration-300 ${
+                              darkMode ? 'bg-white' : 'bg-neutral-900'
+                            }`}
+                            style={{
+                              opacity: isActive ? (dotActive ? 0.95 : 0.25) : 0.18,
+                              transform: dotActive
+                                ? 'translateY(-3px) scale(1.15)'
+                                : 'translateY(0) scale(1)',
+                            }}
+                          />
+                        );
+                      })}
+                    </button>
+                  );
+                }
+
                 return (
                   <button
                     key={`${idx}-${line.text.slice(0, 12)}`}
                     ref={isActive && !syncMode ? activeLineRef : undefined}
                     type="button"
                     onClick={() => (syncMode ? stampLineAt(idx) : onSeek(line.timeSec))}
-                    className={`flex w-full cursor-pointer items-baseline gap-3 rounded px-2.5 py-1.5 text-left transition ${
-                      isActive
+                    className={`flex w-full cursor-pointer items-baseline gap-3 rounded-lg px-2.5 py-2 text-left transition-all duration-300 ${
+                      syncMode && isActive
                         ? 'border-l-2 border-[#ff5500] bg-[#ff5500]/10 font-semibold text-[#ff5500]'
-                        : darkMode
-                          ? 'text-neutral-300 hover:bg-neutral-800/60 hover:text-white'
-                          : 'text-neutral-700 hover:bg-neutral-200/70 hover:text-black'
+                        : isActive
+                          ? darkMode
+                            ? 'text-white'
+                            : 'text-neutral-950'
+                          : darkMode
+                            ? 'text-neutral-300 hover:text-white'
+                            : 'text-neutral-700 hover:text-black'
                     }`}
                   >
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-60">
-                      {formatTime(line.timeSec)}
-                    </span>
-                    <span className="text-base leading-snug">{line.text}</span>
+                    {syncMode && (
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums opacity-65">
+                        {formatTime(line.timeSec)}
+                      </span>
+                    )}
+                    {isActive && !syncMode ? (
+                      <span className="text-xl font-bold leading-snug tracking-tight">
+                        {Array.from(line.text).map((ch, ci, arr) => {
+                          const ratio = ci / Math.max(arr.length, 1);
+                          const lit = lineProgress >= ratio;
+                          return (
+                            <span
+                              key={ci}
+                              className="inline-block transition-all duration-200"
+                              style={{
+                                opacity: lit ? 1 : 0.32,
+                                transform: lit ? 'translateY(-2.5px)' : 'translateY(0)',
+                                whiteSpace: ch === ' ' ? 'pre' : 'normal',
+                              }}
+                            >
+                              {ch}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : (
+                      <span
+                        className="text-lg font-semibold leading-snug transition-opacity duration-300"
+                        style={{ opacity: syncMode ? 0.85 : isPast ? 0.35 : 0.42 }}
+                      >
+                        {line.text}
+                      </span>
+                    )}
                   </button>
                 );
               })

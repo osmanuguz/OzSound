@@ -650,6 +650,17 @@ export default function App() {
     });
   }, [eqGains]);
 
+  // Şu An Çalıyor veya Sürüş Modu açıkken harf harf Apple Music söz akışı için 100ms hassas zamanlayıcı
+  useEffect(() => {
+    if (!isPlaying || (!nowPlayingOpen && !carModeOpen)) return;
+    const id = window.setInterval(() => {
+      if (htmlAudioRef.current && !htmlAudioRef.current.paused) {
+        setCurrentTime(htmlAudioRef.current.currentTime);
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [isPlaying, nowPlayingOpen, carModeOpen]);
+
   // Oynatma motoru
   useEffect(() => {
     let cancelled = false;
