@@ -265,30 +265,40 @@ function base64ToBlob(b64: string, mime = 'audio/mpeg'): Blob {
   return new Blob([bytes], { type: mime });
 }
 
-export async function publishCommunityTrack(track: Track, audioBlob?: Blob | null): Promise<void> {
-  if (!auth.currentUser) return;
-  let hasCloudAudio = false;
-  let chunkCount = 0;
-
-  // 12 MB altı MP3/WAV dosyalarını 500 KB'lık Firestore parçaları olarak buluta yükle
-  if (audioBlob && audioBlob.size > 0 && audioBlob.size <= 12 * 1024 * 1024) {
-    try {
-      const b64 = await blobToBase64(audioBlob);
-      const chunkSize = 500_000;
-      chunkCount = Math.ceil(b64.length / chunkSize);
-      for (let i = 0; i < chunkCount; i++) {
-        const chunkData = b64.slice(i * chunkSize, (i + 1) * chunkSize);
-        await setDoc(doc(db, 'community_tracks', track.id, 'audio_chunks', String(i).padStart(4, '0')), {
-          index: i,
-          data: chunkData,
-          mime: audioBlob.type || 'audio/mpeg',
-        });
-      }
-      hasCloudAudio = true;
-    } catch (err) {
-      console.warn('Bulut ses yükleme uyarısı:', err);
-    }
+export async function uploadCommunityAudioChunks(
+  trackId: string,
+  audioBlob?: Blob | null
+): Promise<{ hasCloudAudio: boolean; chunkCount: number }> {
+  if (!auth.currentUser || !audioBlob || audioBlob.size <= 0 || audioBlob.size > 12 * 1024 * 1024) {
+    return { hasCloudAudio: false, chunkCount: 0 };
   }
+  try {
+    const b64 = await blobToBase64(audioBlob);
+    const chunkSize = 500_000;
+    const chunkCount = Math.ceil(b64.length / chunkSize);
+    for (let i = 0; i < chunkCount; i++) {
+      const chunkData = b64.slice(i * chunkSize, (i + 1) * chunkSize);
+      await setDoc(doc(db, 'community_tracks', trackId, 'audio_chunks', String(i).padStart(4, '0')), {
+        index: i,
+        data: chunkData,
+        mime: audioBlob.type || 'audio/mpeg',
+      });
+    }
+    return { hasCloudAudio: true, chunkCount };
+  } catch (err) {
+    console.warn('Bulut ses yükleme uyarısı:', err);
+    return { hasCloudAudio: false, chunkCount: 0 };
+  }
+}
+
+export async function publishCommunityTrack(
+  track: Track,
+  audioBlob?: Blob | null,
+  preUploaded?: { hasCloudAudio: boolean; chunkCount: number }
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const { hasCloudAudio, chunkCount } =
+    preUploaded ?? (await uploadCommunityAudioChunks(track.id, audioBlob));
 
   await setDoc(doc(db, 'community_tracks', track.id), {
     title: track.title,

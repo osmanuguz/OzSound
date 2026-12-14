@@ -22,11 +22,15 @@ export function hasTimedLyrics(lyrics?: string, durationSec?: number): boolean {
   return true;
 }
 
-export async function requestGeminiLyricSync(trackId: string, lyrics?: string): Promise<string> {
+export async function requestGeminiLyricSync(
+  trackId: string,
+  lyrics?: string,
+  durationSec?: number
+): Promise<string> {
   const res = await fetch(LYRICS_SYNC_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ trackId, lyrics }),
+    body: JSON.stringify({ trackId, lyrics, durationSec }),
   });
   const json = (await res.json().catch(() => ({}))) as { lrc?: string; error?: string };
   if (!res.ok || !json.lrc) {

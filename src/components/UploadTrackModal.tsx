@@ -10,7 +10,7 @@ interface UploadTrackModalProps {
   isOpen: boolean;
   darkMode: boolean;
   onClose: () => void;
-  onPublished: (track: Track) => void;
+  onPublished: (track: Track, onStatus: (status: string) => void) => Promise<void> | void;
 }
 
 const GENRES = TRACK_GENRE_LIST;
@@ -26,6 +26,7 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
   const [coverDataUrl, setCoverDataUrl] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [prepStatus, setPrepStatus] = useState<string>('');
 
   if (!isOpen) return null;
 
@@ -92,29 +93,33 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
 
     setErrors({});
     setSubmitting(true);
+    setPrepStatus('Hazırlık başlatılıyor...');
     try {
       const id = `usr-${Date.now()}`;
       if (audioFile) await saveAudioBlob(id, audioFile);
 
-      onPublished({
-        id,
-        title: parsed.data.title,
-        artist: parsed.data.artist,
-        genre: parsed.data.genre,
-        description: parsed.data.description,
-        lyrics: parsed.data.lyrics,
-        coverGradient: COVER_GRADIENTS[Math.floor(Math.random() * COVER_GRADIENTS.length)],
-        coverImageUrl: coverDataUrl || undefined,
-        durationSec: audioFile ? audioDuration : 165,
-        plays: 1,
-        likes: 0,
-        audioType: audioFile ? 'uploaded' : 'synth',
-        synthPreset: audioFile ? undefined : 'indie',
-        waveform: generateWaveform(parsed.data.title + id),
-        comments: [],
-        createdAt: new Date().toISOString().slice(0, 10),
-        isUserUploaded: true,
-      });
+      await onPublished(
+        {
+          id,
+          title: parsed.data.title,
+          artist: parsed.data.artist,
+          genre: parsed.data.genre,
+          description: parsed.data.description,
+          lyrics: parsed.data.lyrics,
+          coverGradient: COVER_GRADIENTS[Math.floor(Math.random() * COVER_GRADIENTS.length)],
+          coverImageUrl: coverDataUrl || undefined,
+          durationSec: audioFile ? audioDuration : 165,
+          plays: 1,
+          likes: 0,
+          audioType: audioFile ? 'uploaded' : 'synth',
+          synthPreset: audioFile ? undefined : 'indie',
+          waveform: generateWaveform(parsed.data.title + id),
+          comments: [],
+          createdAt: new Date().toISOString().slice(0, 10),
+          isUserUploaded: true,
+        },
+        (msg) => setPrepStatus(msg)
+      );
 
       setTitle('');
       setArtist('');
@@ -122,7 +127,12 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
       setLyrics('');
       setAudioFile(null);
       setCoverDataUrl('');
+      setPrepStatus('');
       onClose();
+    } catch (err) {
+      setErrors({
+        form: err instanceof Error ? err.message : 'Hazırlık sırasında bir hata oluştu. Tekrar deneyin.',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -134,7 +144,9 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
       aria-modal="true"
       aria-labelledby="upload-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
     >
       <div
         className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border p-6 ${
@@ -153,9 +165,10 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
           </div>
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer rounded p-1 text-neutral-500 hover:text-current"
+            className="cursor-pointer rounded p-1 text-neutral-500 hover:text-current disabled:opacity-40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -268,11 +281,23 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
             />
           </div>
 
+          {submitting && prepStatus && (
+            <div className="rounded-lg border border-[#ff5500]/40 bg-[#ff5500]/10 px-3.5 py-2.5 text-xs font-medium text-[#ff5500]">
+              {prepStatus}
+            </div>
+          )}
+          {errors.form && (
+            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs text-red-400">
+              {errors.form}
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
+              disabled={submitting}
               onClick={onClose}
-              className="cursor-pointer rounded border border-neutral-700 px-4 py-2 text-xs font-medium text-neutral-400 hover:text-current"
+              className="cursor-pointer rounded border border-neutral-700 px-4 py-2 text-xs font-medium text-neutral-400 hover:text-current disabled:opacity-40"
             >
               Vazgeç
             </button>
@@ -281,7 +306,7 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
               disabled={submitting}
               className="cursor-pointer rounded bg-[#ff5500] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
-              {submitting ? 'Yayınlanıyor...' : 'Yayınla'}
+              {submitting ? 'Hazırlanıyor...' : 'Yayınla'}
             </button>
           </div>
         </form>

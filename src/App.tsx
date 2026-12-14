@@ -65,6 +65,7 @@ import {
   subscribeCommunityTracks,
   subscribeListeningRoom,
   updateCommunityTrack,
+  uploadCommunityAudioChunks,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
@@ -2226,25 +2227,30 @@ export default function App() {
         isOpen={uploadOpen}
         darkMode={darkMode}
         onClose={() => setUploadOpen(false)}
-        onPublished={async (track) => {
-          setCurrentTime(0);
-          publishTrack(track);
+        onPublished={async (track, onStatus) => {
+          let finalTrack: Track = track;
           if (cloudUser) {
+            onStatus('1/3 · Ses dosyası buluta hazırlanıyor...');
             const blob = await getAudioBlob(track.id).catch(() => null);
-            try {
-              await publishCommunityTrack(track, blob);
-              if (track.lyrics && track.lyrics.trim() && !hasTimedLyrics(track.lyrics)) {
-                requestGeminiLyricSync(track.id, track.lyrics)
-                  .then((lrc) => {
-                    updateTrack(track.id, { lyrics: lrc });
-                    updateCommunityTrack(track.id, { lyrics: lrc }).catch(() => {});
-                  })
-                  .catch(() => {});
-              }
-            } catch {
-              // Sessizce geç
+            const pre = await uploadCommunityAudioChunks(track.id, blob);
+            finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio };
+
+            if (track.lyrics && track.lyrics.trim() && !hasTimedLyrics(track.lyrics, track.durationSec)) {
+              onStatus('2/3 · Gemini şarkıyı dinleyip sözleri senkronize ediyor (~45 sn)...');
+              const syncedLrc = await requestGeminiLyricSync(
+                track.id,
+                track.lyrics,
+                track.durationSec
+              );
+              finalTrack = { ...finalTrack, lyrics: syncedLrc };
+              autoSyncedLyricIdsRef.current.add(track.id);
             }
+
+            onStatus('3/3 · Senkronize parça yayınlanıyor...');
+            await publishCommunityTrack(finalTrack, null, pre);
           }
+          setCurrentTime(0);
+          publishTrack(finalTrack);
         }}
       />
 
