@@ -42,6 +42,7 @@ import { formatTime, useMusicStore } from './store/useMusicStore';
 import { UI_STRINGS, type AppLang } from './lib/i18n';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
+import { hasTimedLyrics, requestGeminiLyricSync } from './lib/lyricSync';
 import {
   checkListeningRoomExists,
   createCollabPost,
@@ -2177,7 +2178,19 @@ export default function App() {
           publishTrack(track);
           if (cloudUser) {
             const blob = await getAudioBlob(track.id).catch(() => null);
-            publishCommunityTrack(track, blob).catch(() => {});
+            try {
+              await publishCommunityTrack(track, blob);
+              if (track.lyrics && track.lyrics.trim() && !hasTimedLyrics(track.lyrics)) {
+                requestGeminiLyricSync(track.id, track.lyrics)
+                  .then((lrc) => {
+                    updateTrack(track.id, { lyrics: lrc });
+                    updateCommunityTrack(track.id, { lyrics: lrc }).catch(() => {});
+                  })
+                  .catch(() => {});
+              }
+            } catch {
+              // Sessizce geç
+            }
           }
         }}
       />
@@ -2222,6 +2235,14 @@ export default function App() {
           updateTrack(trackId, { lyrics: syncedLyrics });
           if (cloudUser) {
             updateCommunityTrack(trackId, { lyrics: syncedLyrics }).catch(() => {});
+          }
+        }}
+        onAutoSyncLyrics={async (trackId) => {
+          const target = tracks.find((t) => t.id === trackId);
+          const lrc = await requestGeminiLyricSync(trackId, target?.lyrics);
+          updateTrack(trackId, { lyrics: lrc });
+          if (cloudUser) {
+            await updateCommunityTrack(trackId, { lyrics: lrc }).catch(() => {});
           }
         }}
         onOpenCarMode={() => {
