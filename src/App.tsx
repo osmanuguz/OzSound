@@ -221,6 +221,7 @@ export default function App() {
 
   const synthRef = useRef<SynthTrackPlayer | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
+  const loadedAudioTrackIdRef = useRef<string | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const spatialNodesRef = useRef<{
     panner: PannerNode;
@@ -476,7 +477,7 @@ export default function App() {
         t.isUserUploaded &&
         t.lyrics &&
         t.lyrics.trim().length > 0 &&
-        !hasTimedLyrics(t.lyrics) &&
+        !hasTimedLyrics(t.lyrics, t.durationSec) &&
         !autoSyncedLyricIdsRef.current.has(t.id)
     );
     if (pending.length === 0) return;
@@ -740,10 +741,14 @@ export default function App() {
         if (audioCtxRef.current?.state === 'suspended') {
           audioCtxRef.current.resume().catch(() => {});
         }
-        audio.src = srcUrl;
+        const isSameTrackLoaded = loadedAudioTrackIdRef.current === activeTrack.id && audio.src;
+        if (!isSameTrackLoaded) {
+          audio.src = srcUrl;
+          audio.currentTime = 0;
+          loadedAudioTrackIdRef.current = activeTrack.id;
+        }
         audio.volume = crossfadeEnabled ? 0.05 : volume;
         audio.playbackRate = playbackRate;
-        audio.currentTime = 0;
         audio.play().then(() => {
           if (!crossfadeEnabled || cancelled) return;
           let step = 0;
