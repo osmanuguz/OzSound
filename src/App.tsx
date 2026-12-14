@@ -1030,7 +1030,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setRoomModalOpen(true)}
-              title="Canlı Dinleme Odası (Listening Party)"
+              title={lang === 'en' ? 'Listening Room (Listening Party)' : 'Canlı Dinleme Odası (Listening Party)'}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${
                 activeRoom
                   ? 'border-[#ff5500] text-[#ff5500]'
@@ -1038,7 +1038,7 @@ export default function App() {
               }`}
             >
               <Radio className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : 'Oda'}</span>
+              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : t.room}</span>
             </button>
 
             <button
@@ -1107,7 +1107,7 @@ export default function App() {
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current disabled:opacity-50`}
               >
                 <LogIn className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Giriş Yap</span>
+                <span className="hidden sm:inline">{t.signIn}</span>
               </button>
             )}
 
@@ -1135,13 +1135,13 @@ export default function App() {
                   }`}
                 >
                   <div className="mb-2 flex items-center justify-between text-xs font-semibold">
-                    <span>Bildirimler</span>
+                    <span>{t.notifications}</span>
                     <span className="text-[11px] font-normal text-neutral-500">
-                      {notifications.length} etkinlik
+                      {notifications.length} {t.activities}
                     </span>
                   </div>
                   {notifications.length === 0 ? (
-                    <p className="py-3 text-xs text-neutral-500">Henüz yeni bildirim yok.</p>
+                    <p className="py-3 text-xs text-neutral-500">{t.noNotifications}</p>
                   ) : (
                     <div className="max-h-64 space-y-1.5 overflow-y-auto">
                       {notifications.map((n) => (
@@ -1192,9 +1192,9 @@ export default function App() {
                     darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white'
                   }`}
                 >
-                  <div className="mb-2.5 text-xs font-semibold">Oynatıcı Ayarları</div>
+                  <div className="mb-2.5 text-xs font-semibold">{t.playerSettings}</div>
                   <label className="flex cursor-pointer items-center justify-between gap-2 py-1.5 text-xs">
-                    <span>Yumuşak Geçiş (Fade-In)</span>
+                    <span>{t.fadeIn}</span>
                     <input
                       type="checkbox"
                       checked={crossfadeEnabled}
@@ -1203,14 +1203,14 @@ export default function App() {
                     />
                   </label>
                   <div className="mt-2 border-t pt-2 border-neutral-800/60">
-                    <div className="mb-1.5 text-[11px] text-neutral-500">Varsayılan Ses Profili</div>
+                    <div className="mb-1.5 text-[11px] text-neutral-500">{t.defaultAudioProfile}</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {(
                         [
-                          ['standard', 'Stereo'],
-                          ['atmos_hrtf', '3D Atmos'],
-                          ['concert_hall', 'Konser'],
-                          ['bass_boost', 'Bas'],
+                          ['standard', t.stereo],
+                          ['atmos_hrtf', t.atmos],
+                          ['concert', t.concert],
+                          ['bass_boost', t.bass],
                         ] as [SpatialMode, string][]
                       ).map(([mode, label]) => (
                         <button
@@ -1566,7 +1566,7 @@ export default function App() {
                             className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
-                            Sözler &amp; Yorum ({track.comments.length})
+                            {lang === 'en' ? 'Lyrics & Comments' : 'Sözler & Yorum'} ({track.comments.length})
                           </button>
 
                           {playlists[0] && (
@@ -1576,7 +1576,7 @@ export default function App() {
                               className="inline-flex cursor-pointer items-center gap-1 hover:text-current"
                             >
                               <ListMusic className="h-3.5 w-3.5" />
-                              {playlists[0].trackIds.includes(track.id) ? 'Listede' : 'Listeye Ekle'}
+                              {playlists[0].trackIds.includes(track.id) ? t.inPlaylist : t.addToPlaylist}
                             </button>
                           )}
 
@@ -1588,7 +1588,7 @@ export default function App() {
                             }`}
                           >
                             <ListPlus className="h-3.5 w-3.5" />
-                            {upNextIds.includes(track.id) ? 'Sırada' : 'Sıradaki'}
+                            {upNextIds.includes(track.id) ? t.queued : t.upNext}
                           </button>
 
                           <button
@@ -1598,11 +1598,11 @@ export default function App() {
                           >
                             {copiedId === track.id ? (
                               <>
-                                <Check className="h-3.5 w-3.5 text-emerald-500" /> Kopyalandı
+                                <Check className="h-3.5 w-3.5 text-emerald-500" /> {t.copiedCap}
                               </>
                             ) : (
                               <>
-                                <Share2 className="h-3.5 w-3.5" /> Paylaş
+                                <Share2 className="h-3.5 w-3.5" /> {t.share}
                               </>
                             )}
                           </button>
@@ -2235,6 +2235,7 @@ export default function App() {
       <NowPlayingModal
         isOpen={nowPlayingOpen}
         darkMode={darkMode}
+        lang={lang}
         track={activeTrack}
         isPlaying={isPlaying}
         currentTime={currentTime}
@@ -2283,6 +2284,7 @@ export default function App() {
 
       <CarModeModal
         isOpen={carModeOpen}
+        lang={lang}
         track={activeTrack}
         isPlaying={isPlaying}
         currentTime={currentTime}
@@ -2450,6 +2452,7 @@ export default function App() {
         shuffle={shuffle}
         repeatOne={repeatOne}
         darkMode={darkMode}
+        lang={lang}
         currentTime={currentTime}
         duration={activeTrack?.durationSec || 180}
         volume={volume}

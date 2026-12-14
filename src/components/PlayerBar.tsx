@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
+import { UI_STRINGS, type AppLang } from '../lib/i18n';
 
 export type SpatialMode = 'standard' | 'atmos_hrtf' | 'concert' | 'bass_boost';
 
@@ -24,6 +25,7 @@ interface PlayerBarProps {
   shuffle: boolean;
   repeatOne: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   currentTime: number;
   duration: number;
   volume: number;
@@ -51,6 +53,7 @@ export function PlayerBar({
   shuffle,
   repeatOne,
   darkMode,
+  lang = 'tr',
   currentTime,
   duration,
   volume,
@@ -72,6 +75,7 @@ export function PlayerBar({
   onOpenCarMode,
 }: PlayerBarProps) {
   if (!track) return null;
+  const s = UI_STRINGS[lang];
 
   return (
     <footer
@@ -194,8 +198,8 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onOpenCarMode}
-              title="Sürüş / Araba Modu"
-              aria-label="Sürüş Modu"
+              title={s.carMode}
+              aria-label={s.carMode}
               className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-1 text-[11px] font-medium ${
                 darkMode
                   ? 'border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]'
@@ -206,7 +210,7 @@ export function PlayerBar({
             </button>
           )}
           <select
-            aria-label="Çalma hızı"
+            aria-label={lang === 'en' ? 'Playback speed' : 'Çalma hızı'}
             value={String(playbackRate)}
             onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
             className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
@@ -225,7 +229,7 @@ export function PlayerBar({
               className={`h-3.5 w-3.5 ${sleepMinutesLeft ? 'text-[#ff5500]' : 'text-neutral-500'}`}
             />
             <select
-              aria-label="Uyku zamanlayıcısı"
+              aria-label={lang === 'en' ? 'Sleep timer' : 'Uyku zamanlayıcısı'}
               value={sleepMinutesLeft === null ? '' : String(sleepMinutesLeft)}
               onChange={(e) =>
                 onSleepTimerChange(e.target.value ? Number(e.target.value) : null)
@@ -236,10 +240,10 @@ export function PlayerBar({
                   : 'border-neutral-300 bg-neutral-50 text-neutral-800'
               }`}
             >
-              <option value="">Uyku: Kapalı</option>
-              <option value="15">15 dk</option>
-              <option value="30">30 dk</option>
-              <option value="60">60 dk</option>
+              <option value="">{s.sleepOff}</option>
+              <option value="15">{s.min15}</option>
+              <option value="30">{s.min30}</option>
+              <option value="60">{s.min60}</option>
             </select>
           </div>
 
@@ -248,7 +252,7 @@ export function PlayerBar({
               className={`h-3.5 w-3.5 ${spatialMode !== 'standard' ? 'text-[#ff5500]' : 'text-neutral-500'}`}
             />
             <select
-              aria-label="Ses profili"
+              aria-label={lang === 'en' ? 'Sound profile' : 'Ses profili'}
               value={spatialMode}
               onChange={(e) => onSpatialModeChange(e.target.value as SpatialMode)}
               className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
@@ -257,10 +261,10 @@ export function PlayerBar({
                   : 'border-neutral-300 bg-neutral-50 text-neutral-800'
               }`}
             >
-              <option value="standard">Stereo</option>
-              <option value="atmos_hrtf">3D Atmos</option>
-              <option value="concert">Konser</option>
-              <option value="bass_boost">Bas</option>
+              <option value="standard">{s.stereo}</option>
+              <option value="atmos_hrtf">{s.atmos}</option>
+              <option value="concert">{s.concert}</option>
+              <option value="bass_boost">{s.bass}</option>
             </select>
           </div>
 

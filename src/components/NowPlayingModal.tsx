@@ -16,12 +16,14 @@ import {
 } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
+import { UI_STRINGS, type AppLang } from '../lib/i18n';
 import { WaveformBars } from './WaveformBars';
 import type { SpatialMode } from './PlayerBar';
 
 interface NowPlayingModalProps {
   isOpen: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   track: Track | null;
   isPlaying: boolean;
   currentTime: number;
@@ -101,6 +103,7 @@ function parseTimedLyrics(raw: string | undefined, durationSec: number): TimedLy
 export function NowPlayingModal({
   isOpen,
   darkMode,
+  lang = 'tr',
   track,
   isPlaying,
   currentTime,
@@ -158,6 +161,7 @@ export function NowPlayingModal({
   }, [activeLyricIdx, isOpen, syncMode]);
 
   if (!isOpen || !track) return null;
+  const s = UI_STRINGS[lang];
 
   const enterSyncMode = () => {
     setDraftLines(parsedLines.map((l) => ({ ...l })));
@@ -214,7 +218,7 @@ export function NowPlayingModal({
       {/* Üst Kapatma */}
       <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
         <span className="text-xs font-medium uppercase tracking-widest text-neutral-500">
-          Şu An Çalıyor · {track.genre}
+          {s.nowPlaying} · {track.genre}
         </span>
         <div className="flex items-center gap-2">
           {onOpenCarMode && (
@@ -223,7 +227,7 @@ export function NowPlayingModal({
               onClick={onOpenCarMode}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
             >
-              <Car className="h-3.5 w-3.5" /> Sürüş Modu
+              <Car className="h-3.5 w-3.5" /> {s.carMode}
             </button>
           )}
           <button
@@ -231,15 +235,15 @@ export function NowPlayingModal({
             onClick={() => onOpenStoryShare(track)}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
           >
-            <Instagram className="h-3.5 w-3.5" /> Story Paylaş
+            <Instagram className="h-3.5 w-3.5" /> {s.shareStory}
           </button>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tam ekranı kapat"
+            aria-label={s.close}
             className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 hover:text-current"
           >
-            <ChevronDown className="h-4 w-4" /> Kapat
+            <ChevronDown className="h-4 w-4" /> {s.close}
           </button>
         </div>
       </div>
@@ -340,10 +344,10 @@ export function NowPlayingModal({
                   : 'border-neutral-300 bg-neutral-50 text-neutral-800'
               }`}
             >
-              <option value="standard">Stereo</option>
+              <option value="standard">{s.stereo}</option>
               <option value="atmos_hrtf">3D Atmos (HRTF)</option>
-              <option value="concert">Konser Salonu</option>
-              <option value="bass_boost">Bas Boost</option>
+              <option value="concert">{s.concertHall}</option>
+              <option value="bass_boost">{s.bassBoost}</option>
             </select>
           </div>
 
@@ -360,7 +364,7 @@ export function NowPlayingModal({
                 }`}
               >
                 <Repeat className="h-3 w-3" />
-                {loopA !== null ? `A: ${formatTime(loopA)}` : 'A Noktası'}
+                {loopA !== null ? `A: ${formatTime(loopA)}` : s.pointA}
               </button>
               <button
                 type="button"
@@ -372,7 +376,7 @@ export function NowPlayingModal({
                     : 'border-neutral-800 text-neutral-400 hover:text-current'
                 }`}
               >
-                {loopB !== null ? `B: ${formatTime(loopB)}` : 'B Noktası'}
+                {loopB !== null ? `B: ${formatTime(loopB)}` : s.pointB}
               </button>
               {(loopA !== null || loopB !== null) && (
                 <button
@@ -380,7 +384,7 @@ export function NowPlayingModal({
                   onClick={onClearLoop}
                   className="cursor-pointer px-1.5 py-1 text-[11px] text-neutral-500 hover:text-red-500"
                 >
-                  Temizle
+                  {s.clear}
                 </button>
               )}
             </div>
@@ -392,11 +396,14 @@ export function NowPlayingModal({
             >
               {copiedTimeLink ? (
                 <>
-                  <Check className="h-3 w-3 text-emerald-500" /> {formatTime(currentTime)} kopyalandı
+                  <Check className="h-3 w-3 text-emerald-500" /> {formatTime(currentTime)} {s.copied}
                 </>
               ) : (
                 <>
-                  <Link2 className="h-3 w-3" /> {formatTime(currentTime)} anından paylaş
+                  <Link2 className="h-3 w-3" />{' '}
+                  {lang === 'en'
+                    ? `${s.shareFrom} ${formatTime(currentTime)}`
+                    : `${formatTime(currentTime)} ${s.shareFrom}`}
                 </>
               )}
             </button>
@@ -413,18 +420,18 @@ export function NowPlayingModal({
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Zamanlı Şarkı Sözleri
+              {s.timedLyrics}
             </h3>
             {timedLines.length > 0 && (
               <div className="flex items-center gap-1.5">
                 {syncSaved && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-500">
-                    <Check className="h-3 w-3" /> Senkronize edildi
+                    <Check className="h-3 w-3" /> {s.synced}
                   </span>
                 )}
                 {isAutoSyncingLyrics && !syncMode && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#ff5500]">
-                    <Clock className="h-3 w-3 animate-pulse" /> Otomatik eşitleniyor...
+                    <Clock className="h-3 w-3 animate-pulse" /> {s.autoSyncing}
                   </span>
                 )}
                 {onSaveSyncedLyrics && !syncMode && (
@@ -433,7 +440,7 @@ export function NowPlayingModal({
                     onClick={enterSyncMode}
                     className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-700 px-2 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
                   >
-                    <Clock className="h-3 w-3" /> Elle İnce Ayar
+                    <Clock className="h-3 w-3" /> {s.fineTune}
                   </button>
                 )}
                 {syncMode && (
@@ -457,14 +464,14 @@ export function NowPlayingModal({
                       onClick={saveSyncedLyrics}
                       className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-2 py-0.5 text-[11px] font-semibold text-white hover:opacity-90"
                     >
-                      <Save className="h-3 w-3" /> Kaydet
+                      <Save className="h-3 w-3" /> {s.save}
                     </button>
                     <button
                       type="button"
                       onClick={() => setSyncMode(false)}
                       className="cursor-pointer px-1 text-[11px] text-neutral-500 hover:text-current"
                     >
-                      İptal
+                      {s.cancel}
                     </button>
                   </>
                 )}
@@ -474,7 +481,7 @@ export function NowPlayingModal({
           {syncMode && timedLines.length > 0 && (
             <div className="mb-3 flex items-center justify-between gap-2 rounded border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-2 text-xs">
               <span className="truncate text-neutral-200">
-                Sıradaki satır #{stampCursor + 1}:{' '}
+                {s.nextLine} #{stampCursor + 1}:{' '}
                 <strong className="text-[#ff5500]">{timedLines[stampCursor]?.text}</strong>
               </span>
               <button
@@ -482,7 +489,7 @@ export function NowPlayingModal({
                 onClick={() => stampLineAt(stampCursor)}
                 className="shrink-0 cursor-pointer rounded bg-[#ff5500] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
               >
-                Şimdi Damgala ({formatTime(currentTime)})
+                {s.stampNow} ({formatTime(currentTime)})
               </button>
             </div>
           )}
@@ -515,9 +522,7 @@ export function NowPlayingModal({
                 );
               })
             ) : (
-              <p className="text-sm text-neutral-500">
-                Bu enstrümantal veya demo parça için şarkı sözü girilmemiş.
-              </p>
+              <p className="text-sm text-neutral-500">{s.noLyrics}</p>
             )}
           </div>
         </div>

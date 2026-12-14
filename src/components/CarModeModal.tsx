@@ -2,9 +2,11 @@ import React from 'react';
 import { Car, Heart, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
+import { UI_STRINGS, type AppLang } from '../lib/i18n';
 
 interface CarModeModalProps {
   isOpen: boolean;
+  lang?: AppLang;
   track: Track | null;
   isPlaying: boolean;
   currentTime: number;
@@ -17,6 +19,7 @@ interface CarModeModalProps {
 
 export function CarModeModal({
   isOpen,
+  lang = 'tr',
   track,
   isPlaying,
   currentTime,
@@ -27,6 +30,7 @@ export function CarModeModal({
   onToggleLike,
 }: CarModeModalProps) {
   if (!isOpen || !track) return null;
+  const s = UI_STRINGS[lang];
 
   const total = Math.max(track.durationSec, 1);
   const pct = Math.min(100, Math.max(0, (currentTime / total) * 100));
@@ -42,14 +46,14 @@ export function CarModeModal({
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between">
         <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#ff5500]">
           <Car className="h-4 w-4" />
-          Sürüş Modu
+          {s.carMode}
         </div>
         <button
           type="button"
           onClick={onClose}
           className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-700 px-4 py-2.5 text-sm font-semibold text-neutral-200 hover:border-white hover:text-white"
         >
-          <X className="h-5 w-5" /> Çıkış
+          <X className="h-5 w-5" /> {s.exit}
         </button>
       </div>
 
@@ -118,7 +122,7 @@ export function CarModeModal({
           }`}
         >
           <Heart className={`h-5 w-5 ${track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''}`} />
-          {track.likedByMe ? 'Beğenildi' : 'Beğen'}
+          {track.likedByMe ? s.liked : s.like}
         </button>
       </div>
     </div>
