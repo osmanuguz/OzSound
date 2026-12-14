@@ -541,21 +541,20 @@ export function NowPlayingModal({
                       </span>
                     )}
                     {isActive && !syncMode ? (
-                      <span className="text-xl font-bold leading-snug tracking-tight">
-                        {Array.from(line.text).map((ch, ci, arr) => {
-                          const ratio = ci / Math.max(arr.length, 1);
+                      <span className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xl font-bold leading-snug tracking-tight">
+                        {line.text.split(/\s+/).filter(Boolean).map((word, wi, arr) => {
+                          const ratio = wi / Math.max(arr.length, 1);
                           const lit = lineProgress >= ratio;
                           return (
                             <span
-                              key={ci}
+                              key={`${wi}-${word}`}
                               className="inline-block transition-all duration-200"
                               style={{
                                 opacity: lit ? 1 : 0.32,
                                 transform: lit ? 'translateY(-2.5px)' : 'translateY(0)',
-                                whiteSpace: ch === ' ' ? 'pre' : 'normal',
                               }}
                             >
-                              {ch}
+                              {word}
                             </span>
                           );
                         })}

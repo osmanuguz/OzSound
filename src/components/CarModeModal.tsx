@@ -101,21 +101,20 @@ export function CarModeModal({
                 })}
               </div>
             ) : (
-              <p className="text-xl font-bold leading-snug tracking-tight sm:text-2xl">
-                {Array.from(activeLine.text).map((ch, ci, arr) => {
-                  const ratio = ci / Math.max(arr.length, 1);
+              <p className="flex flex-wrap justify-center gap-x-2 gap-y-1 text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+                {activeLine.text.split(/\s+/).filter(Boolean).map((word, wi, arr) => {
+                  const ratio = wi / Math.max(arr.length, 1);
                   const lit = lineProgress >= ratio;
                   return (
                     <span
-                      key={ci}
+                      key={`${wi}-${word}`}
                       className="inline-block transition-all duration-200"
                       style={{
                         opacity: lit ? 1 : 0.35,
-                        transform: lit ? 'translateY(-2px)' : 'translateY(0)',
-                        whiteSpace: ch === ' ' ? 'pre' : 'normal',
+                        transform: lit ? 'translateY(-2.5px)' : 'translateY(0)',
                       }}
                     >
-                      {ch}
+                      {word}
                     </span>
                   );
                 })}
