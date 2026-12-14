@@ -156,6 +156,8 @@ export default function App() {
   const cloudReadyRef = useRef(false);
   const cloudTrackIdsRef = useRef<Set<string>>(new Set());
   const backfilledTrackIdsRef = useRef<Set<string>>(new Set());
+  const autoSyncedLyricIdsRef = useRef<Set<string>>(new Set());
+  const [syncingLyricTrackId, setSyncingLyricTrackId] = useState<string | null>(null);
   const [cloudTracksLoaded, setCloudTracksLoaded] = useState(false);
 
   const [darkMode, setDarkMode] = useState(true);
@@ -465,6 +467,41 @@ export default function App() {
       }
     })();
   }, [cloudUser, cloudTracksLoaded, tracks]);
+
+  // Sözü olup zamanlanmamış tüm şarkıları kullanıcıya sormadan arka planda Gemini ile otomatik eşitle
+  useEffect(() => {
+    if (!cloudUser || !cloudTracksLoaded) return;
+    const pending = tracks.filter(
+      (t) =>
+        t.isUserUploaded &&
+        t.lyrics &&
+        t.lyrics.trim().length > 0 &&
+        !hasTimedLyrics(t.lyrics) &&
+        !autoSyncedLyricIdsRef.current.has(t.id)
+    );
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      for (const track of pending) {
+        if (cancelled) break;
+        autoSyncedLyricIdsRef.current.add(track.id);
+        setSyncingLyricTrackId(track.id);
+        try {
+          const lrc = await requestGeminiLyricSync(track.id, track.lyrics);
+          updateTrack(track.id, { lyrics: lrc });
+          await updateCommunityTrack(track.id, { lyrics: lrc }).catch(() => {});
+        } catch {
+          // Sessizce geç, sonraki açılışta tekrar denenebilir
+        } finally {
+          setSyncingLyricTrackId((curr) => (curr === track.id ? null : curr));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser, cloudTracksLoaded, tracks, updateTrack]);
 
   // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
   useEffect(() => {
@@ -2237,14 +2274,7 @@ export default function App() {
             updateCommunityTrack(trackId, { lyrics: syncedLyrics }).catch(() => {});
           }
         }}
-        onAutoSyncLyrics={async (trackId) => {
-          const target = tracks.find((t) => t.id === trackId);
-          const lrc = await requestGeminiLyricSync(trackId, target?.lyrics);
-          updateTrack(trackId, { lyrics: lrc });
-          if (cloudUser) {
-            await updateCommunityTrack(trackId, { lyrics: lrc }).catch(() => {});
-          }
-        }}
+        isAutoSyncingLyrics={Boolean(activeTrack && syncingLyricTrackId === activeTrack.id)}
         onOpenCarMode={() => {
           setNowPlayingOpen(false);
           setCarModeOpen(true);

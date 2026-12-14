@@ -41,7 +41,7 @@ interface NowPlayingModalProps {
   onOpenStoryShare: (track: Track) => void;
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
-  onAutoSyncLyrics?: (trackId: string) => Promise<void>;
+  isAutoSyncingLyrics?: boolean;
 }
 
 interface TimedLyricLine {
@@ -120,11 +120,9 @@ export function NowPlayingModal({
   onOpenStoryShare,
   onOpenCarMode,
   onSaveSyncedLyrics,
-  onAutoSyncLyrics,
+  isAutoSyncingLyrics,
 }: NowPlayingModalProps) {
   const [copiedTimeLink, setCopiedTimeLink] = useState(false);
-  const [autoSyncBusy, setAutoSyncBusy] = useState(false);
-  const [autoSyncError, setAutoSyncError] = useState<string | null>(null);
   const [syncMode, setSyncMode] = useState(false);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
   const [stampCursor, setStampCursor] = useState(0);
@@ -424,28 +422,10 @@ export function NowPlayingModal({
                     <Check className="h-3 w-3" /> Senkronize edildi
                   </span>
                 )}
-                {onAutoSyncLyrics && !syncMode && (
-                  <button
-                    type="button"
-                    disabled={autoSyncBusy}
-                    onClick={async () => {
-                      setAutoSyncBusy(true);
-                      setAutoSyncError(null);
-                      try {
-                        await onAutoSyncLyrics(track.id);
-                        setSyncSaved(true);
-                        window.setTimeout(() => setSyncSaved(false), 2500);
-                      } catch (err) {
-                        setAutoSyncError(err instanceof Error ? err.message : 'Eşitleme başarısız');
-                      } finally {
-                        setAutoSyncBusy(false);
-                      }
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-2 py-0.5 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
-                  >
-                    <Clock className="h-3 w-3" />
-                    {autoSyncBusy ? 'Gemini dinliyor (~1 dk)...' : 'Gemini ile Eşitle'}
-                  </button>
+                {isAutoSyncingLyrics && !syncMode && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#ff5500]">
+                    <Clock className="h-3 w-3 animate-pulse" /> Otomatik eşitleniyor...
+                  </span>
                 )}
                 {onSaveSyncedLyrics && !syncMode && (
                   <button
@@ -453,7 +433,7 @@ export function NowPlayingModal({
                     onClick={enterSyncMode}
                     className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-700 px-2 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
                   >
-                    <Clock className="h-3 w-3" /> Elle Eşitle
+                    <Clock className="h-3 w-3" /> Elle İnce Ayar
                   </button>
                 )}
                 {syncMode && (
@@ -491,11 +471,6 @@ export function NowPlayingModal({
               </div>
             )}
           </div>
-          {autoSyncError && (
-            <div className="mb-3 rounded border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-[11px] text-red-400">
-              {autoSyncError}
-            </div>
-          )}
           {syncMode && timedLines.length > 0 && (
             <div className="mb-3 flex items-center justify-between gap-2 rounded border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-2 text-xs">
               <span className="truncate text-neutral-200">
