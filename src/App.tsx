@@ -2320,6 +2320,7 @@ export default function App() {
           setCurrentTime(0);
           playNext();
         }}
+        onSeek={handleSeek}
         onToggleLike={toggleLike}
       />
 
