@@ -5,6 +5,7 @@ import {
   Heart,
   Pause,
   Play,
+  Radio,
   Repeat1,
   Shuffle,
   SkipBack,
@@ -24,6 +25,7 @@ interface PlayerBarProps {
   isPlaying: boolean;
   shuffle: boolean;
   repeatOne: boolean;
+  radioMode?: boolean;
   darkMode: boolean;
   lang?: AppLang;
   currentTime: number;
@@ -35,6 +37,7 @@ interface PlayerBarProps {
   onTogglePlay: () => void;
   onToggleShuffle: () => void;
   onToggleRepeatOne: () => void;
+  onToggleRadioMode?: () => void;
   onPrev: () => void;
   onNext: () => void;
   onSeek: (sec: number) => void;
@@ -52,6 +55,7 @@ export function PlayerBar({
   isPlaying,
   shuffle,
   repeatOne,
+  radioMode = true,
   darkMode,
   lang = 'tr',
   currentTime,
@@ -63,6 +67,7 @@ export function PlayerBar({
   onTogglePlay,
   onToggleShuffle,
   onToggleRepeatOne,
+  onToggleRadioMode,
   onPrev,
   onNext,
   onSeek,
@@ -175,6 +180,23 @@ export function PlayerBar({
             >
               <Repeat1 className="h-3.5 w-3.5" />
             </button>
+            {onToggleRadioMode && (
+              <button
+                type="button"
+                onClick={onToggleRadioMode}
+                title={
+                  lang === 'en'
+                    ? 'Similar Tracks Radio (Auto-Flow)'
+                    : 'Benzer Şarkılar Radyosu (Otomatik Akış)'
+                }
+                aria-label="Benzer şarkılar radyosu"
+                className={`cursor-pointer ${
+                  radioMode ? 'text-[#ff5500]' : 'text-neutral-500 hover:text-neutral-300'
+                }`}
+              >
+                <Radio className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="flex w-full max-w-md items-center gap-2 text-[11px] tabular-nums text-neutral-500">

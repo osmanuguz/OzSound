@@ -118,6 +118,7 @@ export default function App() {
     isPlaying,
     shuffle,
     repeatOne,
+    radioMode,
     selectedGenre,
     searchQuery,
     setSelectedGenre,
@@ -127,6 +128,7 @@ export default function App() {
     togglePlayPause,
     toggleShuffle,
     toggleRepeatOne,
+    toggleRadioMode,
     playNext,
     playPrev,
     addToUpNext,
@@ -2538,6 +2540,7 @@ export default function App() {
         isPlaying={isPlaying}
         shuffle={shuffle}
         repeatOne={repeatOne}
+        radioMode={radioMode}
         darkMode={darkMode}
         lang={lang}
         currentTime={currentTime}
@@ -2549,6 +2552,7 @@ export default function App() {
         onTogglePlay={togglePlayPause}
         onToggleShuffle={toggleShuffle}
         onToggleRepeatOne={toggleRepeatOne}
+        onToggleRadioMode={toggleRadioMode}
         onPrev={() => {
           setCurrentTime(0);
           playPrev();

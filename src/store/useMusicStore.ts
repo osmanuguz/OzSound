@@ -63,6 +63,7 @@ interface MusicState {
   isPlaying: boolean;
   shuffle: boolean;
   repeatOne: boolean;
+  radioMode: boolean;
   selectedGenre: TrackGenre;
   searchQuery: string;
   setSelectedGenre: (g: TrackGenre) => void;
@@ -72,6 +73,7 @@ interface MusicState {
   togglePlayPause: () => void;
   toggleShuffle: () => void;
   toggleRepeatOne: () => void;
+  toggleRadioMode: () => void;
   playNext: () => void;
   playPrev: () => void;
   addToUpNext: (id: string) => void;
@@ -126,6 +128,7 @@ export const useMusicStore = create<MusicState>()(
       isPlaying: false,
       shuffle: false,
       repeatOne: false,
+      radioMode: true,
       selectedGenre: 'Tümü',
       searchQuery: '',
 
@@ -149,9 +152,11 @@ export const useMusicStore = create<MusicState>()(
       togglePlayPause: () => set((state) => ({ isPlaying: !state.isPlaying })),
       toggleShuffle: () => set((state) => ({ shuffle: !state.shuffle })),
       toggleRepeatOne: () => set((state) => ({ repeatOne: !state.repeatOne })),
+      toggleRadioMode: () => set((state) => ({ radioMode: !state.radioMode })),
 
       playNext: () => {
-        const { tracks, activeTrackId, shuffle, repeatOne, upNextIds } = get();
+        const { tracks, activeTrackId, shuffle, repeatOne, radioMode, upNextIds, recentlyPlayedIds } =
+          get();
         if (tracks.length === 0) return;
         if (repeatOne && activeTrackId) {
           get().playTrack(activeTrackId);
@@ -170,6 +175,30 @@ export const useMusicStore = create<MusicState>()(
           const pick = others[Math.floor(Math.random() * others.length)];
           get().playTrack(pick.id);
           return;
+        }
+        if (radioMode && tracks.length > 1 && activeTrackId) {
+          const current = tracks.find((t) => t.id === activeTrackId);
+          if (current) {
+            const currentTags = new Set((current.tags || []).map((tag) => tag.toLowerCase()));
+            const recentSet = new Set(recentlyPlayedIds.slice(0, 3));
+            const candidates = tracks
+              .filter((t) => t.id !== activeTrackId)
+              .map((t) => {
+                let score = 0;
+                if (t.genre === current.genre) score += 3;
+                if (t.artist === current.artist) score += 1;
+                for (const tag of t.tags || []) {
+                  if (currentTags.has(tag.toLowerCase())) score += 2;
+                }
+                if (!recentSet.has(t.id)) score += 2;
+                return { track: t, score };
+              })
+              .sort((a, b) => b.score - a.score);
+            if (candidates.length > 0 && candidates[0].score > 2) {
+              get().playTrack(candidates[0].track.id);
+              return;
+            }
+          }
         }
         const idx = tracks.findIndex((t) => t.id === activeTrackId);
         const next = tracks[(idx + 1) % tracks.length];
