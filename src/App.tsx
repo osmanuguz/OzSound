@@ -232,6 +232,7 @@ export default function App() {
     bass: BiquadFilterNode;
     treble: BiquadFilterNode;
     eqNodes: BiquadFilterNode[];
+    analyser: AnalyserNode;
   } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -746,8 +747,12 @@ export default function App() {
               prev = f;
             }
             prev.connect(panner);
-            panner.connect(ctx.destination);
-            spatialNodesRef.current = { panner, bass, treble, eqNodes };
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.8;
+            panner.connect(analyser);
+            analyser.connect(ctx.destination);
+            spatialNodesRef.current = { panner, bass, treble, eqNodes, analyser };
           } catch {}
         }
 
@@ -2354,6 +2359,7 @@ export default function App() {
           }
         }}
         isAutoSyncingLyrics={Boolean(activeTrack && syncingLyricTrackId === activeTrack.id)}
+        analyser={spatialNodesRef.current?.analyser || null}
         onOpenCarMode={() => {
           setNowPlayingOpen(false);
           setCarModeOpen(true);

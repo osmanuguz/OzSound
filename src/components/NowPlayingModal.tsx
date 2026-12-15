@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   Car,
   Check,
   ChevronDown,
@@ -20,6 +21,7 @@ import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
 import type { SpatialMode } from './PlayerBar';
 import { LyricQuoteModal } from './LyricQuoteModal';
+import { AudioSpectrum } from './AudioSpectrum';
 import {
   formatLrcTag,
   getActiveLyricIndex,
@@ -52,6 +54,7 @@ interface NowPlayingModalProps {
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
   isAutoSyncingLyrics?: boolean;
+  analyser?: AnalyserNode | null;
 }
 
 export function NowPlayingModal({
@@ -78,8 +81,10 @@ export function NowPlayingModal({
   onOpenCarMode,
   onSaveSyncedLyrics,
   isAutoSyncingLyrics,
+  analyser = null,
 }: NowPlayingModalProps) {
   const [copiedTimeLink, setCopiedTimeLink] = useState(false);
+  const [showSpectrum, setShowSpectrum] = useState(true);
   const [syncMode, setSyncMode] = useState(false);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
   const [stampCursor, setStampCursor] = useState(0);
@@ -174,6 +179,17 @@ export function NowPlayingModal({
           {s.nowPlaying} · {track.genre}
         </span>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSpectrum((v) => !v)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs ${
+              showSpectrum
+                ? 'border-[#ff5500] text-[#ff5500]'
+                : 'border-neutral-800 text-neutral-400 hover:text-current'
+            }`}
+          >
+            <Activity className="h-3.5 w-3.5" /> {lang === 'en' ? 'Spectrum' : 'Spektrum'}
+          </button>
           {onOpenCarMode && (
             <button
               type="button"
@@ -291,6 +307,11 @@ export function NowPlayingModal({
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(track.durationSec)}</span>
             </div>
+            {showSpectrum && (
+              <div className="pt-1">
+                <AudioSpectrum analyser={analyser} isPlaying={isPlaying} darkMode={darkMode} />
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-between">
