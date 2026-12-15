@@ -29,6 +29,12 @@ export interface TrackComment {
   createdAt: string;
 }
 
+export interface TrackReaction {
+  id: string;
+  emoji: string;
+  timestampSec: number;
+}
+
 export interface Track {
   id: string;
   title: string;
@@ -48,6 +54,7 @@ export interface Track {
   description?: string;
   waveform: number[];
   comments: TrackComment[];
+  reactions?: TrackReaction[];
   createdAt: string;
   isUserUploaded?: boolean;
   hasCloudAudio?: boolean;

@@ -53,6 +53,7 @@ interface NowPlayingModalProps {
   onOpenStoryShare: (track: Track) => void;
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
+  onAddReaction?: (trackId: string, emoji: string, timestampSec: number) => void;
   isAutoSyncingLyrics?: boolean;
   analyser?: AnalyserNode | null;
 }
@@ -80,6 +81,7 @@ export function NowPlayingModal({
   onOpenStoryShare,
   onOpenCarMode,
   onSaveSyncedLyrics,
+  onAddReaction,
   isAutoSyncingLyrics,
   analyser = null,
 }: NowPlayingModalProps) {
@@ -310,6 +312,48 @@ export function NowPlayingModal({
             {showSpectrum && (
               <div className="pt-1">
                 <AudioSpectrum analyser={analyser} isPlaying={isPlaying} darkMode={darkMode} />
+              </div>
+            )}
+
+            {/* Anlık saniye tepkileri */}
+            {onAddReaction && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  {(['🔥', '❤️', '🎧', '👏'] as const).map((emoji) => {
+                    const count = (track.reactions || []).filter((r) => r.emoji === emoji).length;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => onAddReaction(track.id, emoji, Math.floor(currentTime))}
+                        title={`${formatTime(currentTime)} anına ${emoji} bırak`}
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition hover:border-[#ff5500] active:scale-95 ${
+                          darkMode
+                            ? 'border-neutral-800 bg-neutral-900/70 text-neutral-300'
+                            : 'border-neutral-200 bg-neutral-100 text-neutral-700'
+                        }`}
+                      >
+                        <span>{emoji}</span>
+                        {count > 0 && (
+                          <span className="text-[10px] tabular-nums text-neutral-500">{count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {(() => {
+                  const nearby = (track.reactions || []).filter(
+                    (r) => Math.abs(r.timestampSec - currentTime) <= 2.2
+                  );
+                  if (nearby.length === 0) return null;
+                  const recentEmojis = Array.from(new Set(nearby.map((r) => r.emoji))).slice(0, 4);
+                  return (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#ff5500]">
+                      <span>{recentEmojis.join(' ')}</span>
+                      <span className="tabular-nums">{nearby.length}</span>
+                    </span>
+                  );
+                })()}
               </div>
             )}
           </div>

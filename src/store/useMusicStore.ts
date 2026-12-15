@@ -81,6 +81,7 @@ interface MusicState {
   toggleLike: (id: string) => void;
   toggleFollowArtist: (artist: string) => void;
   addComment: (trackId: string, author: string, text: string, timestampSec?: number) => void;
+  addReaction: (trackId: string, emoji: string, timestampSec: number) => void;
   publishTrack: (track: Track) => void;
   updateTrack: (
     id: string,
@@ -241,6 +242,25 @@ export const useMusicStore = create<MusicState>()(
                     },
                     ...t.comments,
                   ],
+                }
+              : t
+          ),
+        })),
+
+      addReaction: (trackId, emoji, timestampSec) =>
+        set((state) => ({
+          tracks: state.tracks.map((t) =>
+            t.id === trackId
+              ? {
+                  ...t,
+                  reactions: [
+                    ...(t.reactions || []),
+                    {
+                      id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                      emoji,
+                      timestampSec: Math.max(0, Math.floor(timestampSec)),
+                    },
+                  ].slice(-120),
                 }
               : t
           ),

@@ -136,6 +136,7 @@ export default function App() {
     toggleLike,
     toggleFollowArtist,
     addComment,
+    addReaction,
     publishTrack,
     updateTrack,
     deleteTrack,
@@ -2358,6 +2359,7 @@ export default function App() {
             updateCommunityTrack(trackId, { lyrics: syncedLyrics }).catch(() => {});
           }
         }}
+        onAddReaction={addReaction}
         isAutoSyncingLyrics={Boolean(activeTrack && syncingLyricTrackId === activeTrack.id)}
         analyser={spatialNodesRef.current?.analyser || null}
         onOpenCarMode={() => {
