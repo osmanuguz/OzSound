@@ -32,6 +32,7 @@ import {
   Share2,
   Sun,
   Trash2,
+  TrendingUp,
   Upload,
   UserCheck,
   UserPlus,
@@ -80,6 +81,7 @@ import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal
 import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
+import { ChartsPanel } from './components/ChartsPanel';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -103,7 +105,7 @@ const MOOD_MIXES: { id: string; label: string; genres: string[] }[] = [
   { id: 'sakin', label: 'Sakin Akustik', genres: ['Akustik', 'Anadolu Rock', 'Caz / Blues', 'Türk Halk Müziği'] },
 ];
 
-type NavTab = 'kesfet' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
+type NavTab = 'kesfet' | 'trendler' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
 
 export default function App() {
   const {
@@ -1014,6 +1016,7 @@ export default function App() {
               {(
                 [
                   ['kesfet', t.discover],
+                  ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
                   ['kutuphane', t.library],
                   ['kuyruk', t.queue],
                   ['listeler', t.playlists],
@@ -1355,6 +1358,7 @@ export default function App() {
           {(
             [
               ['kesfet', 'Keşfet', Compass],
+              ['trendler', 'Trendler', TrendingUp],
               ['kutuphane', 'Kütüphane', Heart],
               ['kuyruk', 'Kuyruk', ListOrdered],
               ['listeler', 'Listeler', ListMusic],
@@ -1375,6 +1379,33 @@ export default function App() {
             </button>
           ))}
         </div>
+
+        {/* 1B. HAFTALIK TOP 10 & TRENDLER */}
+        {tab === 'trendler' && (
+          <ChartsPanel
+            tracks={tracks}
+            activeTrackId={activeTrackId}
+            isPlaying={isPlaying}
+            darkMode={darkMode}
+            lang={lang}
+            onPlayTrack={(id) => {
+              const found = tracks.find((tr) => tr.id === id);
+              if (found) handleTrackPlayClick(found);
+            }}
+            onTogglePlayPause={togglePlayPause}
+            onPlayQueue={(ids) => {
+              if (ids.length === 0) return;
+              ids.slice(1).forEach((id) => addToUpNext(id));
+              const first = tracks.find((tr) => tr.id === ids[0]);
+              if (first) handleTrackPlayClick(first);
+            }}
+            onToggleLike={toggleLike}
+            onSelectArtist={(artist) => {
+              setSelectedArtist(artist);
+              setTab('kesfet');
+            }}
+          />
+        )}
 
         {/* 1. KEŞFET */}
         {tab === 'kesfet' && (
