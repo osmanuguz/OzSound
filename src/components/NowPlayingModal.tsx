@@ -8,6 +8,7 @@ import {
   Heart,
   Instagram,
   Link2,
+  Mic2,
   Pause,
   Play,
   Quote,
@@ -56,6 +57,8 @@ interface NowPlayingModalProps {
   onAddReaction?: (trackId: string, emoji: string, timestampSec: number) => void;
   isAutoSyncingLyrics?: boolean;
   analyser?: AnalyserNode | null;
+  karaokeMode?: boolean;
+  onToggleKaraoke?: () => void;
 }
 
 export function NowPlayingModal({
@@ -84,6 +87,8 @@ export function NowPlayingModal({
   onAddReaction,
   isAutoSyncingLyrics,
   analyser = null,
+  karaokeMode = false,
+  onToggleKaraoke,
 }: NowPlayingModalProps) {
   const [copiedTimeLink, setCopiedTimeLink] = useState(false);
   const [showSpectrum, setShowSpectrum] = useState(true);
@@ -181,6 +186,24 @@ export function NowPlayingModal({
           {s.nowPlaying} · {track.genre}
         </span>
         <div className="flex items-center gap-2">
+          {onToggleKaraoke && (
+            <button
+              type="button"
+              onClick={onToggleKaraoke}
+              title={
+                lang === 'en'
+                  ? 'Karaoke Mode (Vocal Reduction)'
+                  : 'Karaoke Modu (Vokal Azaltma)'
+              }
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs ${
+                karaokeMode
+                  ? 'border-[#ff5500] bg-[#ff5500]/10 font-semibold text-[#ff5500]'
+                  : 'border-neutral-800 text-neutral-400 hover:text-current'
+              }`}
+            >
+              <Mic2 className="h-3.5 w-3.5" /> Karaoke
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowSpectrum((v) => !v)}

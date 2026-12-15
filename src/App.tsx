@@ -185,6 +185,7 @@ export default function App() {
   const [artistSetupOpen, setArtistSetupOpen] = useState(false);
   const [pendingUploadAfterSetup, setPendingUploadAfterSetup] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
+  const [karaokeMode, setKaraokeMode] = useState(false);
   const [carModeOpen, setCarModeOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
@@ -238,6 +239,8 @@ export default function App() {
     treble: BiquadFilterNode;
     eqNodes: BiquadFilterNode[];
     analyser: AnalyserNode;
+    dryGain: GainNode;
+    karaokeGain: GainNode;
   } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -688,6 +691,15 @@ export default function App() {
     });
   }, [eqGains]);
 
+  // Karaoke (vokal azaltma) filtresi canlı geçiş
+  useEffect(() => {
+    const nodes = spatialNodesRef.current;
+    if (!nodes || !audioCtxRef.current) return;
+    const now = audioCtxRef.current.currentTime;
+    nodes.dryGain.gain.setTargetAtTime(karaokeMode ? 0 : 1, now, 0.08);
+    nodes.karaokeGain.gain.setTargetAtTime(karaokeMode ? 1 : 0, now, 0.08);
+  }, [karaokeMode]);
+
   // Şu An Çalıyor veya Sürüş Modu açıkken harf harf Apple Music söz akışı için 100ms hassas zamanlayıcı
   useEffect(() => {
     if (!isPlaying || (!nowPlayingOpen && !carModeOpen)) return;
@@ -761,7 +773,30 @@ export default function App() {
               f.gain.value = eqGains[idx] ?? 0;
               return f;
             });
-            src.connect(bass);
+            const dryGain = ctx.createGain();
+            dryGain.gain.value = karaokeMode ? 0 : 1;
+            const karaokeGain = ctx.createGain();
+            karaokeGain.gain.value = karaokeMode ? 1 : 0;
+
+            // Stereo orta kanal (vokal) azaltma + bas koruma
+            const splitter = ctx.createChannelSplitter(2);
+            const invertRight = ctx.createGain();
+            invertRight.gain.value = -1;
+            const bassKeep = ctx.createBiquadFilter();
+            bassKeep.type = 'lowpass';
+            bassKeep.frequency.value = 210;
+
+            src.connect(dryGain);
+            dryGain.connect(bass);
+
+            src.connect(splitter);
+            splitter.connect(karaokeGain, 0);
+            splitter.connect(invertRight, 1);
+            invertRight.connect(karaokeGain);
+            src.connect(bassKeep);
+            bassKeep.connect(karaokeGain);
+            karaokeGain.connect(bass);
+
             bass.connect(treble);
             let prev: AudioNode = treble;
             for (const f of eqNodes) {
@@ -774,7 +809,7 @@ export default function App() {
             analyser.smoothingTimeConstant = 0.8;
             panner.connect(analyser);
             analyser.connect(ctx.destination);
-            spatialNodesRef.current = { panner, bass, treble, eqNodes, analyser };
+            spatialNodesRef.current = { panner, bass, treble, eqNodes, analyser, dryGain, karaokeGain };
           } catch {}
         }
 
@@ -2423,6 +2458,8 @@ export default function App() {
         onAddReaction={addReaction}
         isAutoSyncingLyrics={Boolean(activeTrack && syncingLyricTrackId === activeTrack.id)}
         analyser={spatialNodesRef.current?.analyser || null}
+        karaokeMode={karaokeMode}
+        onToggleKaraoke={() => setKaraokeMode((v) => !v)}
         onOpenCarMode={() => {
           setNowPlayingOpen(false);
           setCarModeOpen(true);
