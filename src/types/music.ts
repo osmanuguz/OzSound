@@ -50,6 +50,9 @@ export interface Track {
   audioUrl?: string;
   synthPreset?: SynthPreset;
   bpm?: number;
+  musicalKey?: string;
+  chords?: string;
+  story?: string;
   lyrics?: string;
   description?: string;
   waveform: number[];

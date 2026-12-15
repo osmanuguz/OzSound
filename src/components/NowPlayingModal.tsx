@@ -403,6 +403,41 @@ export function NowPlayingModal({
             </select>
           </div>
 
+          {/* Şarkının Hikayesi & Akor / BPM Notları */}
+          {(track.story || track.musicalKey || track.bpm || track.chords) && (
+            <div
+              className={`rounded-lg border p-3 text-xs space-y-2 ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-900/50 text-neutral-300'
+                  : 'border-neutral-200 bg-neutral-50 text-neutral-700'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#ff5500]">
+                  {lang === 'en' ? 'Behind the Track' : 'Şarkının Hikayesi & Notlar'}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {track.musicalKey && (
+                    <span className="rounded border border-neutral-700/60 px-1.5 py-0.5 text-[10px] font-semibold">
+                      Ton: {track.musicalKey}
+                    </span>
+                  )}
+                  {track.bpm && (
+                    <span className="rounded border border-neutral-700/60 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+                      {track.bpm} BPM
+                    </span>
+                  )}
+                  {track.chords && (
+                    <span className="rounded border border-[#ff5500]/40 bg-[#ff5500]/10 px-1.5 py-0.5 font-mono text-[10px] text-[#ff5500]">
+                      {track.chords}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {track.story && <p className="leading-relaxed text-neutral-400">{track.story}</p>}
+            </div>
+          )}
+
           {/* A-B Bölüm Tekrarı & Saniyeden Paylaş */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-1.5">

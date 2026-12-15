@@ -88,7 +88,21 @@ interface MusicState {
   updateTrack: (
     id: string,
     patch: Partial<
-      Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl' | 'album' | 'tags'>
+      Pick<
+        Track,
+        | 'title'
+        | 'artist'
+        | 'genre'
+        | 'description'
+        | 'lyrics'
+        | 'coverImageUrl'
+        | 'album'
+        | 'tags'
+        | 'story'
+        | 'musicalKey'
+        | 'bpm'
+        | 'chords'
+      >
     >
   ) => void;
   deleteTrack: (id: string) => void;

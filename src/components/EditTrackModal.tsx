@@ -9,7 +9,21 @@ interface EditTrackModalProps {
   onSave: (
     id: string,
     patch: Partial<
-      Pick<Track, 'title' | 'artist' | 'genre' | 'description' | 'lyrics' | 'coverImageUrl' | 'album' | 'tags'>
+      Pick<
+        Track,
+        | 'title'
+        | 'artist'
+        | 'genre'
+        | 'description'
+        | 'lyrics'
+        | 'coverImageUrl'
+        | 'album'
+        | 'tags'
+        | 'story'
+        | 'musicalKey'
+        | 'bpm'
+        | 'chords'
+      >
     >
   ) => void;
 }
@@ -26,6 +40,10 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
   const [description, setDescription] = useState('');
   const [album, setAlbum] = useState('');
   const [tagsText, setTagsText] = useState('');
+  const [story, setStory] = useState('');
+  const [musicalKey, setMusicalKey] = useState('');
+  const [bpmText, setBpmText] = useState('');
+  const [chords, setChords] = useState('');
   const [lyrics, setLyrics] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(undefined);
 
@@ -37,6 +55,10 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
     setDescription(track.description || '');
     setAlbum(track.album || '');
     setTagsText((track.tags || []).join(', '));
+    setStory(track.story || '');
+    setMusicalKey(track.musicalKey || '');
+    setBpmText(track.bpm ? String(track.bpm) : '');
+    setChords(track.chords || '');
     setLyrics(track.lyrics || '');
     setCoverImageUrl(track.coverImageUrl);
   }, [track]);
@@ -94,6 +116,7 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
       .map((s) => s.trim().replace(/^#/, ''))
       .filter(Boolean)
       .slice(0, 6);
+    const parsedBpm = Number(bpmText);
     onSave(track.id, {
       title: title.trim(),
       artist: artist.trim(),
@@ -101,6 +124,10 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
       description: description.trim(),
       album: album.trim() || undefined,
       tags: parsedTags,
+      story: story.trim() || undefined,
+      musicalKey: musicalKey.trim() || undefined,
+      bpm: Number.isFinite(parsedBpm) && parsedBpm > 0 ? Math.round(parsedBpm) : undefined,
+      chords: chords.trim() || undefined,
       lyrics: lyrics.trim() || undefined,
       coverImageUrl,
     });
@@ -242,6 +269,61 @@ export const EditTrackModal: React.FC<EditTrackModalProps> = ({
                 className={inputCls}
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Ton (Key)
+              </label>
+              <input
+                type="text"
+                value={musicalKey}
+                onChange={(e) => setMusicalKey(e.target.value)}
+                placeholder="Örn: Am, F#m"
+                maxLength={16}
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">BPM</label>
+              <input
+                type="number"
+                min={40}
+                max={240}
+                value={bpmText}
+                onChange={(e) => setBpmText(e.target.value)}
+                placeholder="Örn: 118"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Akorlar
+              </label>
+              <input
+                type="text"
+                value={chords}
+                onChange={(e) => setChords(e.target.value)}
+                placeholder="Am - F - C - G"
+                maxLength={80}
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              Şarkının Hikayesi (Behind the Track)
+            </label>
+            <textarea
+              rows={2}
+              value={story}
+              onChange={(e) => setStory(e.target.value)}
+              maxLength={400}
+              placeholder="Bu şarkıyı nasıl yazdın veya kaydederken neler yaşandı?"
+              className={inputCls}
+            />
           </div>
 
           <div>
