@@ -558,10 +558,17 @@ export default function App() {
     });
     const readyTimer = window.setTimeout(() => {
       cloudReadyRef.current = true;
-      if (!useMusicStore.getState().myProfile.displayName?.trim()) {
+      const alreadyDone = (() => {
+        try {
+          return window.localStorage.getItem('ozsound-artist-setup-done') === '1';
+        } catch {
+          return false;
+        }
+      })();
+      if (!alreadyDone && !useMusicStore.getState().myProfile.displayName?.trim()) {
         setArtistSetupOpen(true);
       }
-    }, 1200);
+    }, 1500);
     return () => {
       window.clearTimeout(readyTimer);
       unsub();
@@ -2247,6 +2254,11 @@ export default function App() {
         defaultName={myProfile.displayName || cloudUser?.displayName || ''}
         onSave={(artistName, bio) => {
           updateMyProfile({ displayName: artistName, bio }, cloudUser?.uid);
+          try {
+            window.localStorage.setItem('ozsound-artist-setup-done', '1');
+          } catch {
+            // Sessizce geç
+          }
           setArtistSetupOpen(false);
           if (pendingUploadAfterSetup) {
             setPendingUploadAfterSetup(false);

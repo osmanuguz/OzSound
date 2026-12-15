@@ -367,7 +367,13 @@ export const useMusicStore = create<MusicState>()(
               ? { ...state.artistProfiles, ...payload.artistProfiles }
               : state.artistProfiles,
           myProfile: payload.myProfile
-            ? { ...state.myProfile, ...payload.myProfile }
+            ? {
+                ...state.myProfile,
+                ...payload.myProfile,
+                displayName:
+                  payload.myProfile.displayName?.trim() || state.myProfile.displayName || '',
+                bio: payload.myProfile.bio?.trim() || state.myProfile.bio,
+              }
             : state.myProfile,
           tracks: state.tracks.map((t) => ({
             ...t,
