@@ -2288,8 +2288,8 @@ export default function App() {
             if (pre.hasCloudAudio && (!hasManualLyrics || !hasTimedLyrics(track.lyrics, track.durationSec))) {
               onStatus(
                 hasManualLyrics
-                  ? '2/3 · Gemini şarkıyı dinleyip sözleri senkronize ediyor (~20 sn)...'
-                  : '2/3 · Gemini şarkıyı dinleyip sözleri çıkarıyor ve senkronize ediyor (~20 sn)...'
+                  ? '2/3 · Yapay Zeka (Whisper) sözleri senkronize ediyor (~5 sn)...'
+                  : '2/3 · Yapay Zeka (Whisper) sözleri çıkarıyor ve senkronize ediyor (~5 sn)...'
               );
               const syncedLrc = await requestGeminiLyricSync(
                 track.id,

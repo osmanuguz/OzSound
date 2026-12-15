@@ -281,13 +281,13 @@ export function UploadTrackModal({
 
           <div>
             <label className="mb-1 block text-xs text-neutral-500">
-              Şarkı Sözleri (Boş bırakırsan Gemini otomatik çıkarır)
+              Şarkı Sözleri (Boş bırakırsan Yapay Zeka otomatik çıkarır)
             </label>
             <textarea
               rows={3}
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
-              placeholder="İsteğe bağlı — boş bırakırsan Gemini şarkıyı dinleyip sözleri kendisi çıkarır ve zamanlar..."
+              placeholder="İsteğe bağlı — boş bırakırsan Whisper AI şarkıyı dinleyip sözleri kendisi çıkarır ve zamanlar..."
               className={inputCls}
             />
           </div>
