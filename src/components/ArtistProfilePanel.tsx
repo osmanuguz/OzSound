@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, ExternalLink, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, Check, Copy, ExternalLink, HeartHandshake, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 
@@ -118,6 +118,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
+  const [draftIban, setDraftIban] = useState(customProfile?.supportIban || '');
+  const [draftSupportLink, setDraftSupportLink] = useState(customProfile?.supportLink || '');
+  const [copiedIban, setCopiedIban] = useState(false);
   const [addingEvent, setAddingEvent] = useState(false);
   const [eventDate, setEventDate] = useState('');
   const [eventCity, setEventCity] = useState('');
@@ -128,6 +131,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     setEditing(false);
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
     setDraftAvatar(customProfile?.avatarDataUrl);
+    setDraftIban(customProfile?.supportIban || '');
+    setDraftSupportLink(customProfile?.supportLink || '');
   }, [artist, customProfile, meta.bio]);
 
   const cardCls = darkMode
@@ -356,6 +361,41 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             />
           </div>
 
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Destek IBAN / Papara No (İsteğe bağlı)
+              </label>
+              <input
+                type="text"
+                value={draftIban}
+                onChange={(e) => setDraftIban(e.target.value)}
+                placeholder="TR00 0000 ... veya Papara No"
+                className={`w-full rounded border px-3 py-1.5 text-xs focus:border-[#ff5500] focus:outline-none ${
+                  darkMode
+                    ? 'border-neutral-800 bg-neutral-950 text-neutral-100'
+                    : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+                }`}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+                Destek Linki (BuyMeACoffee / Patreon vb.)
+              </label>
+              <input
+                type="text"
+                value={draftSupportLink}
+                onChange={(e) => setDraftSupportLink(e.target.value)}
+                placeholder="https://buymeacoffee.com/..."
+                className={`w-full rounded border px-3 py-1.5 text-xs focus:border-[#ff5500] focus:outline-none ${
+                  darkMode
+                    ? 'border-neutral-800 bg-neutral-950 text-neutral-100'
+                    : 'border-neutral-300 bg-neutral-50 text-neutral-900'
+                }`}
+              />
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -367,13 +407,71 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             <button
               type="button"
               onClick={() => {
-                onSaveProfile({ bio: draftBio.trim(), avatarDataUrl: draftAvatar });
+                onSaveProfile({
+                  bio: draftBio.trim(),
+                  avatarDataUrl: draftAvatar,
+                  supportIban: draftIban.trim() || undefined,
+                  supportLink: draftSupportLink.trim() || undefined,
+                });
                 setEditing(false);
               }}
               className="cursor-pointer rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
             >
               Kaydet
             </button>
+          </div>
+        </div>
+      )}
+
+      {(customProfile?.supportIban || customProfile?.supportLink) && (
+        <div className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#ff5500]/35 bg-[#ff5500]/5 p-3.5`}>
+          <div className="flex items-center gap-2.5">
+            <HeartHandshake className="h-4 w-4 shrink-0 text-[#ff5500]" />
+            <div>
+              <div className="text-xs font-semibold">Sanatçıya Destek Ol</div>
+              {customProfile.supportIban && (
+                <div className="font-mono text-[11px] text-neutral-400">
+                  {customProfile.supportIban}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {customProfile.supportIban && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(customProfile.supportIban!).catch(() => {});
+                  setCopiedIban(true);
+                  window.setTimeout(() => setCopiedIban(false), 2000);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+              >
+                {copiedIban ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-500" /> Kopyalandı
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" /> IBAN / No Kopyala
+                  </>
+                )}
+              </button>
+            )}
+            {customProfile.supportLink && (
+              <a
+                href={
+                  customProfile.supportLink.startsWith('http')
+                    ? customProfile.supportLink
+                    : `https://${customProfile.supportLink}`
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded bg-[#ff5500] px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+              >
+                Destek Linki <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
           </div>
         </div>
       )}
