@@ -9,15 +9,21 @@ import { TRACK_GENRE_LIST, type Track } from '../types/music';
 interface UploadTrackModalProps {
   isOpen: boolean;
   darkMode: boolean;
+  artistName: string;
   onClose: () => void;
   onPublished: (track: Track, onStatus: (status: string) => void) => Promise<void> | void;
 }
 
 const GENRES = TRACK_GENRE_LIST;
 
-export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: UploadTrackModalProps) {
+export function UploadTrackModal({
+  isOpen,
+  darkMode,
+  artistName,
+  onClose,
+  onPublished,
+}: UploadTrackModalProps) {
   const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
   const [genre, setGenre] = useState<(typeof GENRES)[number]>('Indie / Alternatif');
   const [description, setDescription] = useState('');
   const [lyrics, setLyrics] = useState('');
@@ -81,7 +87,14 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = publishTrackSchema.safeParse({ title, artist, genre, description, lyrics });
+    const effectiveArtist = artistName.trim() || 'Bağımsız Sanatçı';
+    const parsed = publishTrackSchema.safeParse({
+      title,
+      artist: effectiveArtist,
+      genre,
+      description,
+      lyrics,
+    });
     if (!parsed.success) {
       const nextErr: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
@@ -122,7 +135,6 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
       );
 
       setTitle('');
-      setArtist('');
       setDescription('');
       setLyrics('');
       setAudioFile(null);
@@ -201,30 +213,27 @@ export function UploadTrackModal({ isOpen, darkMode, onClose, onPublished }: Upl
             )}
           </label>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs text-neutral-500">Şarkı Adı</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Örn: İstanbul Yağmuru"
-                className={inputCls}
-              />
-              {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
-            </div>
+          <div
+            className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${
+              darkMode
+                ? 'border-neutral-800 bg-neutral-950 text-neutral-300'
+                : 'border-neutral-200 bg-neutral-50 text-neutral-700'
+            }`}
+          >
+            <span className="text-neutral-500">Sanatçı Hesabı</span>
+            <span className="font-semibold text-[#ff5500]">{artistName || 'Bağımsız Sanatçı'}</span>
+          </div>
 
-            <div>
-              <label className="mb-1 block text-xs text-neutral-500">Sanatçı</label>
-              <input
-                type="text"
-                value={artist}
-                onChange={(e) => setArtist(e.target.value)}
-                placeholder="Örn: Osman Uğuz"
-                className={inputCls}
-              />
-              {errors.artist && <p className="mt-1 text-xs text-red-500">{errors.artist}</p>}
-            </div>
+          <div>
+            <label className="mb-1 block text-xs text-neutral-500">Şarkı Adı</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Örn: İstanbul Yağmuru"
+              className={inputCls}
+            />
+            {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

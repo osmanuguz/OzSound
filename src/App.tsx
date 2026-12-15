@@ -79,6 +79,7 @@ import { CarModeModal } from './components/CarModeModal';
 import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
 import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
+import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -176,6 +177,8 @@ export default function App() {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [artistSetupOpen, setArtistSetupOpen] = useState(false);
+  const [pendingUploadAfterSetup, setPendingUploadAfterSetup] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [carModeOpen, setCarModeOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
@@ -555,6 +558,9 @@ export default function App() {
     });
     const readyTimer = window.setTimeout(() => {
       cloudReadyRef.current = true;
+      if (!useMusicStore.getState().myProfile.displayName?.trim()) {
+        setArtistSetupOpen(true);
+      }
     }, 1200);
     return () => {
       window.clearTimeout(readyTimer);
@@ -1070,7 +1076,19 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setUploadOpen(true)}
+              onClick={() => {
+                if (!cloudUser) {
+                  setPendingUploadAfterSetup(true);
+                  handleGoogleSignIn();
+                  return;
+                }
+                if (!myProfile.displayName?.trim()) {
+                  setPendingUploadAfterSetup(true);
+                  setArtistSetupOpen(true);
+                  return;
+                }
+                setUploadOpen(true);
+              }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
             >
               <Upload className="h-3.5 w-3.5" /> {t.upload}
@@ -2223,9 +2241,28 @@ export default function App() {
         )}
       </main>
 
+      <ArtistSetupModal
+        isOpen={artistSetupOpen}
+        darkMode={darkMode}
+        defaultName={myProfile.displayName || cloudUser?.displayName || ''}
+        onSave={(artistName, bio) => {
+          updateMyProfile({ displayName: artistName, bio }, cloudUser?.uid);
+          setArtistSetupOpen(false);
+          if (pendingUploadAfterSetup) {
+            setPendingUploadAfterSetup(false);
+            setUploadOpen(true);
+          }
+        }}
+        onClose={() => {
+          setArtistSetupOpen(false);
+          setPendingUploadAfterSetup(false);
+        }}
+      />
+
       <UploadTrackModal
         isOpen={uploadOpen}
         darkMode={darkMode}
+        artistName={myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı'}
         onClose={() => setUploadOpen(false)}
         onPublished={async (track, onStatus) => {
           let finalTrack: Track = track;
