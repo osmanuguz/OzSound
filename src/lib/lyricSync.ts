@@ -33,7 +33,7 @@ export async function requestGeminiLyricSync(
     body: JSON.stringify({ trackId, lyrics, durationSec }),
   });
   const json = (await res.json().catch(() => ({}))) as { lrc?: string; error?: string };
-  if (!res.ok || !json.lrc) {
+  if (!res.ok || typeof json.lrc !== 'string') {
     throw new Error(json.error || `Senkronizasyon başarısız (${res.status})`);
   }
   return json.lrc;

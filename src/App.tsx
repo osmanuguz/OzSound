@@ -2235,14 +2235,21 @@ export default function App() {
             const pre = await uploadCommunityAudioChunks(track.id, blob);
             finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio };
 
-            if (track.lyrics && track.lyrics.trim() && !hasTimedLyrics(track.lyrics, track.durationSec)) {
-              onStatus('2/3 · Gemini şarkıyı dinleyip sözleri senkronize ediyor (~45 sn)...');
+            const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
+            if (pre.hasCloudAudio && (!hasManualLyrics || !hasTimedLyrics(track.lyrics, track.durationSec))) {
+              onStatus(
+                hasManualLyrics
+                  ? '2/3 · Gemini şarkıyı dinleyip sözleri senkronize ediyor (~20 sn)...'
+                  : '2/3 · Gemini şarkıyı dinleyip sözleri çıkarıyor ve senkronize ediyor (~20 sn)...'
+              );
               const syncedLrc = await requestGeminiLyricSync(
                 track.id,
-                track.lyrics,
+                hasManualLyrics ? track.lyrics : undefined,
                 track.durationSec
               );
-              finalTrack = { ...finalTrack, lyrics: syncedLrc };
+              if (syncedLrc.trim()) {
+                finalTrack = { ...finalTrack, lyrics: syncedLrc };
+              }
               autoSyncedLyricIdsRef.current.add(track.id);
             }
 
