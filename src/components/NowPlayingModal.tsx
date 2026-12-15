@@ -9,6 +9,7 @@ import {
   Link2,
   Pause,
   Play,
+  Quote,
   Repeat,
   Save,
   SkipBack,
@@ -18,6 +19,7 @@ import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
 import type { SpatialMode } from './PlayerBar';
+import { LyricQuoteModal } from './LyricQuoteModal';
 import {
   formatLrcTag,
   getActiveLyricIndex,
@@ -82,6 +84,7 @@ export function NowPlayingModal({
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
   const [stampCursor, setStampCursor] = useState(0);
   const [syncSaved, setSyncSaved] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   const parsedRawLines = useMemo(
@@ -418,6 +421,15 @@ export function NowPlayingModal({
                     <Clock className="h-3 w-3 animate-pulse" /> {s.autoSyncing}
                   </span>
                 )}
+                {parsedRawLines.length > 0 && !syncMode && (
+                  <button
+                    type="button"
+                    onClick={() => setQuoteOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-neutral-700 px-2 py-0.5 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
+                  >
+                    <Quote className="h-3 w-3" /> {lang === 'en' ? 'Quote Card' : 'Söz Kartı'}
+                  </button>
+                )}
                 {onSaveSyncedLyrics && !syncMode && (
                   <button
                     type="button"
@@ -586,6 +598,13 @@ export function NowPlayingModal({
           </div>
         </div>
       </div>
+
+      <LyricQuoteModal
+        isOpen={quoteOpen}
+        darkMode={darkMode}
+        track={track}
+        onClose={() => setQuoteOpen(false)}
+      />
     </div>
   );
 }
