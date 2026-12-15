@@ -251,6 +251,19 @@ export default function App() {
     [tracks, detailTrackId]
   );
 
+  const findMatchingLyricLine = (lyrics: string | undefined, rawQuery: string): string | null => {
+    const q = rawQuery.trim().toLowerCase();
+    if (!lyrics || q.length < 2) return null;
+    const lines = lyrics.split(/\r?\n/);
+    for (const rawLine of lines) {
+      const clean = rawLine.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim();
+      if (clean && clean.toLowerCase().includes(q)) {
+        return clean;
+      }
+    }
+    return null;
+  };
+
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = tracks.filter((t) => {
@@ -258,13 +271,17 @@ export default function App() {
       if (selectedTag && !(t.tags || []).includes(selectedTag)) return false;
       if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
-      if (
-        q &&
-        !t.title.toLowerCase().includes(q) &&
-        !t.artist.toLowerCase().includes(q) &&
-        !t.genre.toLowerCase().includes(q)
-      ) {
-        return false;
+      if (q) {
+        const cleanLyrics = (t.lyrics || '')
+          .replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, ' ')
+          .toLowerCase();
+        const matches =
+          t.title.toLowerCase().includes(q) ||
+          t.artist.toLowerCase().includes(q) ||
+          t.genre.toLowerCase().includes(q) ||
+          (t.tags || []).some((tg) => tg.toLowerCase().includes(q)) ||
+          cleanLyrics.includes(q);
+        if (!matches) return false;
       }
       return true;
     });
@@ -1611,6 +1628,17 @@ export default function App() {
                             {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')} dinlenme
                           </span>
                         </div>
+
+                        {(() => {
+                          const matchedLyric = findMatchingLyricLine(track.lyrics, searchQuery);
+                          if (!matchedLyric) return null;
+                          return (
+                            <div className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#ff5500]/30 bg-[#ff5500]/10 px-2 py-0.5 text-[11px] text-[#ff5500]">
+                              <span>♪</span>
+                              <span className="truncate italic">"{matchedLyric}"</span>
+                            </div>
+                          );
+                        })()}
 
                         <WaveformBars
                           bars={track.waveform}
