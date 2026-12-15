@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Check, Share2, User as UserIcon, X } from 'lucide-react';
+import { Camera, Check, Download, Share2, User as UserIcon, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { UserProfileData } from '../store/useMusicStore';
 
@@ -206,26 +206,122 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5500]">
                 OzSound Dinleme Özeti
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://osmanuguz.github.io/OzSound/`;
-                  navigator.clipboard?.writeText(summary).catch(() => {});
-                  setWrappedCopied(true);
-                  window.setTimeout(() => setWrappedCopied(false), 2000);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-neutral-400 hover:text-[#ff5500]"
-              >
-                {wrappedCopied ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-500" /> Kopyalandı
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="h-3 w-3" /> Özeti Paylaş
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1080;
+                    canvas.height = 1350;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) return;
+
+                    // Arka plan
+                    ctx.fillStyle = '#0c0c0c';
+                    ctx.fillRect(0, 0, 1080, 1350);
+
+                    // Çerçeve
+                    ctx.strokeStyle = '#262626';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(48, 48, 984, 1254);
+
+                    // Üst turuncu çizgi
+                    ctx.fillStyle = '#ff5500';
+                    ctx.fillRect(96, 112, 96, 8);
+
+                    // Başlık
+                    ctx.fillStyle = '#ff5500';
+                    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+                    ctx.fillText('OZSOUND DİNLEME ÖZETİ', 96, 175);
+
+                    ctx.fillStyle = '#fafafa';
+                    ctx.font = '800 68px system-ui, -apple-system, sans-serif';
+                    ctx.fillText((name || 'OzSound Dinleyici').slice(0, 22), 96, 265);
+
+                    ctx.fillStyle = '#8a8a8a';
+                    ctx.font = '400 28px system-ui, -apple-system, sans-serif';
+                    ctx.fillText('Bağımsız Müzik Yolculuğum', 96, 318);
+
+                    // Ana 2 kart: Favori Tür & Top Sanatçı
+                    const drawCard = (x: number, y: number, w: number, h: number, label: string, value: string) => {
+                      ctx.fillStyle = '#141414';
+                      ctx.fillRect(x, y, w, h);
+                      ctx.strokeStyle = '#262626';
+                      ctx.lineWidth = 2;
+                      ctx.strokeRect(x, y, w, h);
+                      ctx.fillStyle = '#8a8a8a';
+                      ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+                      ctx.fillText(label.toUpperCase(), x + 32, y + 54);
+                      ctx.fillStyle = '#fafafa';
+                      ctx.font = '700 42px system-ui, -apple-system, sans-serif';
+                      ctx.fillText(value.slice(0, 24), x + 32, y + 118);
+                    };
+
+                    drawCard(96, 390, 888, 160, 'Favori Tür', stats.topGenre);
+                    drawCard(96, 580, 888, 160, 'En Çok Dinlenen Sanatçı', stats.topArtist);
+
+                    // 4 küçük istatistik
+                    const miniStats = [
+                      { label: 'DİNLEME', value: `${stats.listeningMinutes} dk` },
+                      { label: 'BEĞENİ', value: `${stats.likedCount}` },
+                      { label: 'PARÇA', value: `${stats.uploadedCount}` },
+                      { label: 'TAKİP', value: `${stats.followingCount}` },
+                    ];
+                    miniStats.forEach((item, idx) => {
+                      const col = idx % 2;
+                      const row = Math.floor(idx / 2);
+                      const x = 96 + col * 456;
+                      const y = 780 + row * 176;
+                      ctx.fillStyle = '#141414';
+                      ctx.fillRect(x, y, 432, 152);
+                      ctx.strokeStyle = '#262626';
+                      ctx.strokeRect(x, y, 432, 152);
+                      ctx.fillStyle = '#8a8a8a';
+                      ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+                      ctx.fillText(item.label, x + 28, y + 52);
+                      ctx.fillStyle = idx === 0 ? '#ff5500' : '#fafafa';
+                      ctx.font = '800 50px system-ui, -apple-system, sans-serif';
+                      ctx.fillText(item.value, x + 28, y + 118);
+                    });
+
+                    // Alt bilgi
+                    ctx.fillStyle = '#ff5500';
+                    ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+                    ctx.fillText('OzSound', 96, 1235);
+                    ctx.fillStyle = '#737373';
+                    ctx.font = '400 24px system-ui, -apple-system, sans-serif';
+                    ctx.fillText('osmanuguz.github.io/OzSound', 250, 1235);
+
+                    const a = document.createElement('a');
+                    a.download = `ozsound-ozet-${(name || 'profil').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+                    a.href = canvas.toDataURL('image/png');
+                    a.click();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#ff5500] hover:underline"
+                >
+                  <Download className="h-3 w-3" /> PNG Kart
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://osmanuguz.github.io/OzSound/`;
+                    navigator.clipboard?.writeText(summary).catch(() => {});
+                    setWrappedCopied(true);
+                    window.setTimeout(() => setWrappedCopied(false), 2000);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-neutral-400 hover:text-[#ff5500]"
+                >
+                  {wrappedCopied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-500" /> Kopyalandı
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-3 w-3" /> Özeti Paylaş
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div>
