@@ -133,25 +133,6 @@ export function NowPlayingModal({
     }
   }, [isOpen]);
 
-  if (!isOpen || !track) return null;
-  const s = UI_STRINGS[lang];
-
-  const enterSyncMode = () => {
-    setDraftLines(parsedRawLines.map((l) => ({ ...l })));
-    setStampCursor(0);
-    setSyncSaved(false);
-    setSyncMode(true);
-  };
-
-  const shiftAllDraftLines = (deltaSec: number) => {
-    setDraftLines((prev) =>
-      prev.map((l) => ({
-        ...l,
-        timeSec: Math.max(0, Math.min(Math.max(track.durationSec - 1, 0), l.timeSec + deltaSec)),
-      }))
-    );
-  };
-
   const stampLineAt = (idx: number) => {
     const sec = Math.max(0, Math.round(currentTime * 10) / 10);
     setDraftLines((prev) => prev.map((l, i) => (i === idx ? { ...l, timeSec: sec } : l)));
@@ -171,6 +152,25 @@ export function NowPlayingModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, syncMode, stampCursor, currentTime, draftLines.length]);
+
+  if (!isOpen || !track) return null;
+  const s = UI_STRINGS[lang];
+
+  const enterSyncMode = () => {
+    setDraftLines(parsedRawLines.map((l) => ({ ...l })));
+    setStampCursor(0);
+    setSyncSaved(false);
+    setSyncMode(true);
+  };
+
+  const shiftAllDraftLines = (deltaSec: number) => {
+    setDraftLines((prev) =>
+      prev.map((l) => ({
+        ...l,
+        timeSec: Math.max(0, Math.min(Math.max(track.durationSec - 1, 0), l.timeSec + deltaSec)),
+      }))
+    );
+  };
 
   const saveSyncedLyrics = () => {
     if (!onSaveSyncedLyrics || draftLines.length === 0) return;
