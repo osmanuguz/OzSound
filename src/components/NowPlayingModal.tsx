@@ -289,7 +289,10 @@ export function NowPlayingModal({
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_10px_rgba(255,85,0,0.9)]" />
             <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 sm:text-xs">
-              {s.nowPlaying} · <span className="text-neutral-200">{track.genre}</span>
+              {s.nowPlaying} ·{' '}
+              <span className={darkMode ? 'text-neutral-200' : 'text-neutral-800'}>
+                {track.genre}
+              </span>
             </span>
           </div>
           <button
@@ -304,14 +307,14 @@ export function NowPlayingModal({
       </div>
 
       {/* Ana İçerik */}
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-3 py-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-10">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-3 pt-6 pb-10 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:gap-10 lg:pt-10">
         {/* Sol: Ambiyanslı Büyük Kapak + Cam Kontroller */}
         <div className="space-y-5 lg:col-span-5">
           <div className="relative mx-auto w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[350px]">
             {/* Albüm kapağı ambiyans ışığı */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-7 -z-0 overflow-hidden rounded-[2rem] opacity-70 blur-3xl transition-opacity duration-700"
+              className="pointer-events-none absolute -inset-4 -z-0 overflow-hidden rounded-[2rem] opacity-65 blur-3xl transition-opacity duration-700"
             >
               {track.coverImageUrl ? (
                 <img

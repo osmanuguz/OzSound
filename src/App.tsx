@@ -222,6 +222,7 @@ export default function App() {
   const [pwaPrompt, setPwaPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Track | null>(null);
+  const [deletePlaylistTarget, setDeletePlaylistTarget] = useState<{ id: string; name: string } | null>(null);
 
   const handleInstallAppClick = async () => {
     setSettingsOpen(false);
@@ -1427,11 +1428,13 @@ export default function App() {
               : 'border-neutral-200/80 bg-white/75 text-neutral-900 shadow-md backdrop-blur-2xl'
           }`}
         >
-          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-3 xl:gap-5">
             <button
               type="button"
               onClick={() => handleNavigateTab('kesfet')}
-              className="flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight sm:gap-2.5 sm:border-r sm:border-white/10 sm:pr-4"
+              className={`flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight sm:gap-2.5 sm:border-r sm:pr-4 ${
+                darkMode ? 'sm:border-white/10' : 'sm:border-neutral-200'
+              }`}
             >
               <img
                 src="./ozsound-icon.png"
@@ -1441,7 +1444,7 @@ export default function App() {
               <span className="text-base font-extrabold tracking-tight sm:text-lg">OzSound</span>
             </button>
 
-            <nav className="hidden items-center gap-5 text-sm lg:flex">
+            <nav className="hidden items-center gap-3.5 text-sm lg:flex xl:gap-5">
               {(
                 [
                   ['kesfet', t.discover],
@@ -1457,7 +1460,9 @@ export default function App() {
                   className={`relative cursor-pointer py-1 whitespace-nowrap transition ${
                     tab === key
                       ? 'font-semibold text-[#ff5500]'
-                      : 'text-neutral-300/80 hover:text-current'
+                      : darkMode
+                        ? 'text-neutral-300/80 hover:text-white'
+                        : 'text-neutral-600 hover:text-neutral-950'
                   }`}
                 >
                   {label}
@@ -1475,7 +1480,11 @@ export default function App() {
                 type="button"
                 onClick={() => setRoomModalOpen(true)}
                 className={`cursor-pointer whitespace-nowrap py-1 transition ${
-                  activeRoom ? 'font-semibold text-[#ff5500]' : 'text-neutral-400 hover:text-current'
+                  activeRoom
+                    ? 'font-semibold text-[#ff5500]'
+                    : darkMode
+                      ? 'text-neutral-400 hover:text-white'
+                      : 'text-neutral-600 hover:text-neutral-950'
                 }`}
               >
                 {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
@@ -1483,8 +1492,8 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="flex items-center justify-end gap-2 sm:gap-3">
-            <div className="relative hidden w-64 md:block lg:w-72">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-2.5">
+            <div className="relative hidden min-w-0 flex-1 max-w-[16rem] md:block lg:max-w-[13.5rem] xl:max-w-[17.5rem]">
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
               <input
                 type="search"
@@ -1560,7 +1569,13 @@ export default function App() {
                 type="button"
                 disabled={authBusy}
                 onClick={handleGoogleSignIn}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium ${borderCls} text-neutral-300 hover:border-[#ff5500] hover:text-white disabled:opacity-50`}
+                aria-label={t.signIn}
+                title={t.signIn}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${
+                  darkMode
+                    ? `${borderCls} text-neutral-300 hover:border-[#ff5500] hover:text-white`
+                    : `${borderCls} text-neutral-700 hover:border-[#ff5500] hover:text-neutral-950`
+                }`}
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t.signIn}</span>
@@ -1751,10 +1766,16 @@ export default function App() {
                     <span className="text-[10px] font-medium opacity-80">iOS · PC · Android</span>
                   </button>
 
-                  <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                  <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                     {t.playerSettings}
                   </div>
-                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
+                  <label
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                      darkMode
+                        ? 'border-white/10 bg-white/[0.03] text-neutral-100'
+                        : 'border-neutral-200 bg-neutral-50 text-neutral-800'
+                    }`}
+                  >
                     <span>{t.fadeIn}</span>
                     <input
                       type="checkbox"
@@ -1763,7 +1784,7 @@ export default function App() {
                       className="accent-[#ff5500]"
                     />
                   </label>
-                  <div className="mt-3 border-t border-white/10 pt-3">
+                  <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
                     <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {t.defaultAudioProfile}
                     </div>
@@ -1783,7 +1804,9 @@ export default function App() {
                           className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                             spatialMode === mode
                               ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_2px_12px_rgba(255,85,0,0.4)]'
-                              : 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
+                              : darkMode
+                                ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
+                                : 'border-neutral-200 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
                           }`}
                         >
                           {label}
@@ -1791,7 +1814,7 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <div className="mt-3 border-t border-white/10 pt-3">
+                  <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
                     <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
                     </div>
@@ -1812,7 +1835,9 @@ export default function App() {
                           className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
                             activeEqPreset === presetName
                               ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                              : 'border-white/10 bg-white/[0.04] text-neutral-400 hover:border-[#ff5500]/50 hover:text-white'
+                              : darkMode
+                                ? 'border-white/10 bg-white/[0.04] text-neutral-400 hover:border-[#ff5500]/50 hover:text-white'
+                                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:border-[#ff5500]/60 hover:text-neutral-950'
                           }`}
                         >
                           {presetLabel}
@@ -1823,7 +1848,7 @@ export default function App() {
                     <div className="space-y-1.5">
                       {EQ_LABELS.map((lbl, idx) => (
                         <div key={lbl} className="flex items-center gap-2 text-[10px]">
-                          <span className="w-10 text-neutral-400">{lbl}</span>
+                          <span className={darkMode ? 'w-10 text-neutral-400' : 'w-10 text-neutral-600'}>{lbl}</span>
                           <input
                             type="range"
                             min={-12}
@@ -1838,25 +1863,33 @@ export default function App() {
                             }}
                             className="h-1 flex-1 accent-[#ff5500]"
                           />
-                          <span className="w-7 text-right font-mono tabular-nums text-neutral-400">
+                          <span className={`w-7 text-right font-mono tabular-nums ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`}>
                             {eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}
                           </span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                  <div className={`mt-3 flex items-center justify-between gap-2 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
                     <button
                       type="button"
                       onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-                      className="flex-1 cursor-pointer rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold uppercase text-neutral-200 transition hover:border-[#ff5500]/60 hover:text-white"
+                      className={`flex-1 cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase transition ${
+                        darkMode
+                          ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
+                      }`}
                     >
                       {lang === 'tr' ? 'Dil: TR' : 'Lang: EN'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDarkMode((d) => !d)}
-                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-neutral-200 transition hover:border-[#ff5500]/60 hover:text-white"
+                      className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
+                        darkMode
+                          ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
+                      }`}
                     >
                       {darkMode ? <Sun className="h-3.5 w-3.5 text-[#ff5500]" /> : <Moon className="h-3.5 w-3.5 text-[#ff5500]" />}
                       {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
@@ -2145,12 +2178,21 @@ export default function App() {
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-200">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                          darkMode
+                            ? 'border-white/15 bg-white/10 text-neutral-200'
+                            : 'border-[#ff5500]/30 bg-[#ff5500]/10 text-[#ff5500]'
+                        }`}
+                      >
                         {lang === 'en' ? 'Featured Single' : 'Öne Çıkan Single'}
                       </span>
                       <div>
                         <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-3xl">
-                          {hero.title} — <span className="font-semibold text-neutral-300">{hero.artist}</span>
+                          {hero.title} —{' '}
+                          <span className={`font-semibold ${darkMode ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                            {hero.artist}
+                          </span>
                         </h1>
                         <div className="mt-2 max-w-xs">
                           <WaveformBars
@@ -3332,11 +3374,8 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(`"${pl.name}" listesini silmek istediğine emin misin?`)) {
-                              deletePlaylist(pl.id);
-                            }
-                          }}
+                          onClick={() => setDeletePlaylistTarget({ id: pl.id, name: pl.name })}
+                          aria-label="Listeyi sil"
                           title="Listeyi sil"
                           className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-red-500 ${borderCls}`}
                         >
@@ -4118,6 +4157,65 @@ export default function App() {
                   : lang === 'en'
                     ? 'Delete'
                     : 'Evet, Sil'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Çalma Listesi Silme Onay Modalı (Buzlu Cam) */}
+      {deletePlaylistTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'en' ? 'Delete Playlist' : 'Çalma Listesini Sil'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => setDeletePlaylistTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-sm rounded-3xl border p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+              darkMode
+                ? 'border-white/12 bg-[#121216]/95 text-neutral-100'
+                : 'border-neutral-200 bg-white/95 text-neutral-900'
+            }`}
+          >
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <Trash2 className="h-4 w-4" />
+              </span>
+              <h3 className="text-base font-extrabold tracking-tight">
+                {lang === 'en' ? 'Delete Playlist' : 'Çalma Listesini Sil'}
+              </h3>
+            </div>
+            <p className="mb-5 text-xs leading-relaxed text-neutral-400">
+              {lang === 'en'
+                ? `Are you sure you want to delete "${deletePlaylistTarget.name}"?`
+                : `"${deletePlaylistTarget.name}" çalma listesini silmek istediğine emin misin?`}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeletePlaylistTarget(null)}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:bg-white/[0.1]'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
+              >
+                {lang === 'en' ? 'Cancel' : 'Vazgeç'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = deletePlaylistTarget;
+                  deletePlaylist(target.id);
+                  setDeletePlaylistTarget(null);
+                  showToast('success', `"${target.name}" çalma listesi silindi.`);
+                }}
+                className="cursor-pointer rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(220,38,38,0.45)] transition hover:bg-red-500"
+              >
+                {lang === 'en' ? 'Delete' : 'Evet, Sil'}
               </button>
             </div>
           </div>
