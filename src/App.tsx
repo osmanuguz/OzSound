@@ -83,6 +83,7 @@ import { ListeningRoomModal, type ListeningRoomState } from './components/Listen
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { ChartsPanel } from './components/ChartsPanel';
+import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
 
@@ -1463,12 +1464,24 @@ export default function App() {
               }`}
             />
           </div>
+          <button
+            type="button"
+            onClick={() => setRoomModalOpen(true)}
+            title={lang === 'en' ? 'Listening Room' : 'Canlı Dinleme Odası'}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${
+              activeRoom
+                ? 'border-[#ff5500] text-[#ff5500]'
+                : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
+            }`}
+          >
+            <Radio className="h-3.5 w-3.5" />
+          </button>
           <a
             href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
             target="_blank"
             rel="noreferrer"
             title="Android APK İndir"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2.5 py-2 text-xs font-medium sm:hidden ${borderCls} text-[#ff5500] hover:border-[#ff5500]`}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${borderCls} text-[#ff5500] hover:border-[#ff5500]`}
           >
             <Smartphone className="h-3.5 w-3.5" /> APK
           </a>
@@ -1476,9 +1489,17 @@ export default function App() {
             type="button"
             onClick={() => setCollabOpen(true)}
             title="Collab"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2.5 py-2 text-xs font-medium sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
           >
-            <Handshake className="h-3.5 w-3.5" /> Collab
+            <Handshake className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
+            title="TR / EN"
+            className={`inline-flex shrink-0 cursor-pointer items-center rounded border px-2 py-2 text-[11px] font-semibold uppercase sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
+          >
+            {lang.toUpperCase()}
           </button>
         </div>
 
@@ -1750,7 +1771,8 @@ export default function App() {
                             ))}
                           </div>
                           <span className="text-xs tabular-nums text-neutral-500">
-                            {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')} dinlenme
+                            {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')}{' '}
+                            {lang === 'en' ? 'plays' : 'dinlenme'}
                           </span>
                         </div>
 
@@ -2408,6 +2430,8 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            <StudioTools darkMode={darkMode} lang={lang} />
 
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
