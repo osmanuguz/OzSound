@@ -21,6 +21,7 @@ import {
   LogOut,
   MessageSquare,
   Moon,
+  MoreHorizontal,
   Pause,
   Pencil,
   Play,
@@ -1063,88 +1064,81 @@ export default function App() {
 
   return (
     <div className={`min-h-screen pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
-      {/* Minimal Üst Bar — 2 Satırlı Temiz Masaüstü + Çakışmasız Mobil */}
-      <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-neutral-950/95' : 'bg-white/95'} backdrop-blur`}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-          <button
-            type="button"
-            onClick={() => {
-              setTab('kesfet');
-              setSelectedArtist(null);
-            }}
-            className="flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight"
-          >
-            <img
-              src="./ozsound-icon.png"
-              alt="OzSound"
-              className="h-7 w-7 rounded-md object-cover"
-            />
-            <span>OzSound</span>
-          </button>
-
-          <div className="relative hidden flex-1 max-w-sm md:block">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (tab !== 'kesfet') setTab('kesfet');
+      {/* Seçenek A: Tek Satır Koyu Cam Üst Bar */}
+      <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-[#09090b]/80' : 'bg-white/90'} backdrop-blur-xl`}>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:px-6">
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('kesfet');
+                setSelectedArtist(null);
               }}
-              placeholder={t.searchPlaceholder}
-              className={`w-full rounded border py-1.5 pl-8 pr-3 text-xs focus:outline-none ${
-                darkMode
-                  ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-600'
-                  : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500'
-              }`}
-            />
+              className="flex shrink-0 cursor-pointer items-center gap-2.5 text-base font-bold tracking-tight"
+            >
+              <img
+                src="./ozsound-icon.png"
+                alt="OzSound"
+                className="h-7 w-7 rounded-lg object-cover shadow-[0_0_16px_rgba(255,85,0,0.35)]"
+              />
+              <span className="text-lg font-extrabold tracking-tight">OzSound</span>
+            </button>
+
+            <nav className="hidden items-center gap-5 text-sm lg:flex">
+              {(
+                [
+                  ['kesfet', t.discover],
+                  ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
+                  ['kutuphane', t.library],
+                  ['studyo', t.studio],
+                ] as [NavTab, string][]
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={`relative cursor-pointer py-1 whitespace-nowrap transition ${
+                    tab === key
+                      ? 'font-semibold text-[#ff5500]'
+                      : 'text-neutral-400 hover:text-current'
+                  }`}
+                >
+                  {label}
+                  {tab === key && (
+                    <span className="absolute inset-x-0 -bottom-[13px] h-[2px] rounded-full bg-[#ff5500]" />
+                  )}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setRoomModalOpen(true)}
+                className={`cursor-pointer whitespace-nowrap py-1 transition ${
+                  activeRoom ? 'font-semibold text-[#ff5500]' : 'text-neutral-400 hover:text-current'
+                }`}
+              >
+                {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
+              </button>
+            </nav>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setIntroOpen(true)}
-              aria-label={lang === 'en' ? 'OzSound Intro' : 'OzSound Tanıtım'}
-              title={lang === 'en' ? 'OzSound Intro' : 'OzSound Tanıtım'}
-              className={`hidden lg:inline-flex shrink-0 cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
-            >
-              <HelpCircle className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRoomModalOpen(true)}
-              title={lang === 'en' ? 'Listening Room (Listening Party)' : 'Canlı Dinleme Odası (Listening Party)'}
-              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${
-                activeRoom
-                  ? 'border-[#ff5500] text-[#ff5500]'
-                  : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
-              }`}
-            >
-              <Radio className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : t.room}</span>
-            </button>
-
-            <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
-              target="_blank"
-              rel="noreferrer"
-              title={lang === 'en' ? 'Download Android App (APK)' : 'Android Uygulamasını İndir (APK)'}
-              className={`hidden md:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
-            >
-              <Smartphone className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{lang === 'en' ? 'Android App' : 'Android İndir'}</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setCollabOpen(true)}
-              title="Müzisyen İş Birliği Panosu (Collab)"
-              className={`hidden md:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
-            >
-              <Handshake className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Collab</span>
-            </button>
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
+            <div className="relative hidden w-64 md:block lg:w-72">
+              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (tab !== 'kesfet') setTab('kesfet');
+                }}
+                placeholder={t.searchPlaceholder}
+                className={`w-full rounded-full border py-2 pl-9 pr-4 text-xs focus:outline-none ${
+                  darkMode
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-100 placeholder:text-neutral-500 focus:border-[#ff5500]/60'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-900 placeholder:text-neutral-400 focus:border-[#ff5500]'
+                }`}
+              />
+            </div>
 
             <button
               type="button"
@@ -1161,7 +1155,7 @@ export default function App() {
                 }
                 setUploadOpen(true);
               }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 sm:px-3"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
             >
               <Upload className="h-3.5 w-3.5" />
               <span>{t.upload}</span>
@@ -1173,38 +1167,28 @@ export default function App() {
                   type="button"
                   onClick={() => setProfileOpen(true)}
                   title={lang === 'en' ? 'Open & edit my profile' : 'Profilimi aç ve düzenle'}
-                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs transition hover:border-[#ff5500] ${borderCls}`}
+                  className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-white/15 bg-neutral-800 transition hover:border-[#ff5500]"
                 >
                   {myProfile.avatarDataUrl ? (
                     <img
                       src={myProfile.avatarDataUrl}
                       alt="Profil"
-                      className="h-4 w-4 rounded-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <Cloud
-                      className={`h-3.5 w-3.5 ${
-                        syncStatus === 'syncing'
-                          ? 'animate-pulse text-[#ff5500]'
-                          : syncStatus === 'error'
-                            ? 'text-red-500'
-                            : 'text-emerald-500'
-                      }`}
-                    />
+                    <span className="text-xs font-bold text-white">
+                      {(myProfile.displayName || cloudUser.displayName || 'O').slice(0, 1).toUpperCase()}
+                    </span>
                   )}
-                  <span className="hidden max-w-[100px] truncate sm:inline">
-                    {(myProfile.displayName || cloudUser.displayName || 'Hesap').split(' ')[0]}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={authBusy}
-                  onClick={handleSignOut}
-                  aria-label={lang === 'en' ? 'Sign out' : 'Çıkış yap'}
-                  title={lang === 'en' ? 'Sign out' : 'Çıkış yap'}
-                  className={`hidden sm:inline-flex cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current disabled:opacity-50`}
-                >
-                  <LogOut className="h-4 w-4" />
+                  <span
+                    className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-2 ring-neutral-950 ${
+                      syncStatus === 'syncing'
+                        ? 'bg-[#ff5500]'
+                        : syncStatus === 'error'
+                          ? 'bg-red-500'
+                          : 'bg-emerald-500'
+                    }`}
+                  />
                 </button>
               </div>
             ) : (
@@ -1212,7 +1196,7 @@ export default function App() {
                 type="button"
                 disabled={authBusy}
                 onClick={handleGoogleSignIn}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:text-current disabled:opacity-50`}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium ${borderCls} text-neutral-300 hover:border-[#ff5500] hover:text-white disabled:opacity-50`}
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t.signIn}</span>
@@ -1413,38 +1397,108 @@ export default function App() {
             </button>
           </div>
         </div>
-
-        {/* Masaüstü Özel Sekme Satırı — Arama ve butonlarla sıfır çakışma */}
-        <div className={`hidden border-t lg:block ${borderCls}`}>
-          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 text-sm">
-            {(
-              [
-                ['kesfet', t.discover],
-                ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
-                ['kutuphane', t.library],
-                ['kuyruk', t.queue],
-                ['listeler', t.playlists],
-                ['studyo', t.studio],
-              ] as [NavTab, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`cursor-pointer whitespace-nowrap transition ${
-                  tab === key
-                    ? 'font-semibold text-[#ff5500]'
-                    : 'text-neutral-500 hover:text-current'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-        </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
+      <div className="mx-auto flex max-w-7xl gap-7 px-3 py-5 sm:px-6">
+        {/* Seçenek A: Sol Kenar Çubuğu (Masaüstü) */}
+        <aside className="hidden w-48 shrink-0 flex-col gap-6 pt-1 lg:flex">
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setTab('kutuphane')}
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                tab === 'kutuphane'
+                  ? 'bg-white/[0.08] text-white'
+                  : 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+              }`}
+            >
+              <ListMusic className="h-4 w-4 text-neutral-400" />
+              {lang === 'en' ? 'My Library' : 'Kitaplığım'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('kutuphane')}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+            >
+              <Heart className="h-4 w-4 text-neutral-400" />
+              {lang === 'en' ? 'Liked Songs' : 'Beğenilenler'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('kuyruk')}
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                tab === 'kuyruk'
+                  ? 'bg-white/[0.08] text-white'
+                  : 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+              }`}
+            >
+              <ListOrdered className="h-4 w-4 text-neutral-400" />
+              {t.queue}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollabOpen(true)}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+            >
+              <Handshake className="h-4 w-4 text-neutral-400" />
+              Collab
+            </button>
+          </div>
+
+          <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
+            <button
+              type="button"
+              onClick={() => setTab('listeler')}
+              className="px-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300"
+            >
+              {lang === 'en' ? 'Playlists' : 'Çalma Listeleri'}
+            </button>
+            {playlists.map((pl) => (
+              <button
+                key={pl.id}
+                type="button"
+                onClick={() => setTab('listeler')}
+                className="flex w-full cursor-pointer items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-xs text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+              >
+                <ListMusic className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+                <span className="truncate">{pl.name}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-auto space-y-1 border-t border-white/[0.07] pt-4">
+            <a
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              {lang === 'en' ? 'Android App (APK)' : 'Android APK İndir'}
+            </a>
+            <button
+              type="button"
+              onClick={() => setIntroOpen(true)}
+              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-200"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              {lang === 'en' ? 'OzSound Intro' : 'Tanıtım'}
+            </button>
+            {cloudUser && (
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={handleSignOut}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-neutral-500 hover:text-red-400"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {lang === 'en' ? 'Sign Out' : 'Çıkış Yap'}
+              </button>
+            )}
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1">
         {/* Telefon & Tablet Arama + Hızlı Araçlar */}
         <div className="mb-3 flex items-center gap-2 md:hidden">
           <div className="relative flex-1">
@@ -1599,24 +1653,37 @@ export default function App() {
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">
-                        {lang === 'en' ? 'Featured Release' : 'Öne Çıkan Parça'}
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-200">
+                        {lang === 'en' ? 'Featured Single' : 'Öne Çıkan Single'}
                       </span>
                       <div>
                         <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-3xl">
-                          {hero.title}
+                          {hero.title} — <span className="font-semibold text-neutral-300">{hero.artist}</span>
                         </h1>
-                        <p className="mt-0.5 text-xs text-neutral-400 sm:text-sm">
-                          {hero.artist} · {hero.genre} · {formatTime(hero.durationSec)} ·{' '}
-                          {hero.plays.toLocaleString('tr-TR')}{' '}
-                          {lang === 'en' ? 'plays' : 'dinlenme'}
+                        <div className="mt-2 max-w-xs">
+                          <WaveformBars
+                            bars={hero.waveform.slice(0, 36)}
+                            progressRatio={activeTrackId === hero.id ? currentTime / Math.max(hero.durationSec, 1) : 0.35}
+                            isActive={true}
+                            darkMode={darkMode}
+                            height={22}
+                            mirrored={true}
+                            onSeek={(r) => {
+                              if (activeTrackId !== hero.id) handleTrackPlayClick(hero);
+                              handleSeek(Math.round(r * hero.durationSec));
+                            }}
+                          />
+                        </div>
+                        <p className="mt-1.5 text-xs text-neutral-400">
+                          {formatTime(hero.durationSec)} · {hero.plays.toLocaleString('tr-TR')}{' '}
+                          {lang === 'en' ? 'plays' : 'dinlenme'} · {hero.genre}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                         <button
                           type="button"
                           onClick={() => handleTrackPlayClick(hero)}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(255,85,0,0.38)] transition hover:brightness-110"
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_28px_rgba(255,85,0,0.45)] transition hover:brightness-110"
                         >
                           {heroPlaying ? (
                             <>
@@ -1630,16 +1697,6 @@ export default function App() {
                             </>
                           )}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (activeTrackId !== hero.id) handleTrackPlayClick(hero);
-                            setNowPlayingOpen(true);
-                          }}
-                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
-                        >
-                          {lang === 'en' ? 'Full Screen & Lyrics' : 'Tam Ekran & Sözler'}
-                        </button>
                       </div>
                     </div>
                   </div>
@@ -1647,59 +1704,68 @@ export default function App() {
               );
             })()}
 
-            {/* Ruh Hali (Mood) Hızlı Miks Çipleri */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                {lang === 'en' ? 'Quick Mix:' : 'Hızlı Miks:'}
-              </span>
-              {MOOD_MIXES.map((mood) => {
-                const moodLabel =
-                  lang === 'en'
-                    ? ({
-                        gece: 'Night Drive',
-                        odak: 'Focus & Coding',
-                        enerji: 'Energetic',
-                        sakin: 'Calm Acoustic',
-                      }[mood.id] || mood.label)
-                    : mood.label;
-                return (
-                <button
-                  key={mood.id}
-                  type="button"
-                  onClick={() => {
-                    const matched = tracks.filter((t) => mood.genres.includes(t.genre));
-                    if (matched.length === 0) return;
-                    matched.slice(1).forEach((t) => addToUpNext(t.id));
-                    handleTrackPlayClick(matched[0]);
-                  }}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
-                >
-                  <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                  {moodLabel}
-                </button>
-                );
-              })}
-              {selectedTag && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedTag(null)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-2.5 py-1 text-xs font-semibold text-white"
-                >
-                  #{selectedTag} <X className="h-3 w-3" />
-                </button>
-              )}
+            {/* Seçenek A: Hızlı Miks Bölümü */}
+            <div className="space-y-2.5">
+              <h2 className="text-sm font-bold tracking-tight">
+                {lang === 'en' ? 'Quick Mix' : 'Hızlı Miks'}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                {MOOD_MIXES.map((mood) => {
+                  const moodLabel =
+                    lang === 'en'
+                      ? ({
+                          gece: 'Night Drive',
+                          odak: 'Focus & Coding',
+                          enerji: 'Energetic',
+                          sakin: 'Calm Acoustic',
+                        }[mood.id] || mood.label)
+                      : mood.label;
+                  return (
+                    <button
+                      key={mood.id}
+                      type="button"
+                      onClick={() => {
+                        const matched = tracks.filter((t) => mood.genres.includes(t.genre));
+                        if (matched.length === 0) return;
+                        matched.slice(1).forEach((t) => addToUpNext(t.id));
+                        handleTrackPlayClick(matched[0]);
+                      }}
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 hover:text-white ${
+                        darkMode
+                          ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md'
+                          : 'border-neutral-200 bg-white text-neutral-800'
+                      }`}
+                    >
+                      <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                      {moodLabel}
+                    </button>
+                  );
+                })}
+                {selectedTag && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTag(null)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    #{selectedTag} <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Takip & Sıralama Barı (Türler artık arama kutusundan aranıyor) */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Öne Çıkan Parçalar Başlık + Sıralama */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <h2 className="text-sm font-bold tracking-tight">
+                {lang === 'en' ? 'Featured Tracks' : 'Öne Çıkan Parçalar'}
+              </h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setOnlyFollowing((v) => !v)}
-                  className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-medium transition ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition ${
                     onlyFollowing
                       ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                      : `${borderCls} text-neutral-500 hover:text-current`
+                      : `${borderCls} text-neutral-400 hover:text-current`
                   }`}
                 >
                   {lang === 'en' ? 'Following' : 'Takip Ettiklerim'} ({followedArtists.length})
@@ -1708,9 +1774,9 @@ export default function App() {
                   aria-label={lang === 'en' ? 'Sort' : 'Sıralama'}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as 'recent' | 'plays' | 'likes')}
-                  className={`cursor-pointer rounded border px-2 py-1 text-xs focus:outline-none ${
+                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs focus:outline-none ${
                     darkMode
-                      ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-200'
                       : 'border-neutral-300 bg-white text-neutral-800'
                   }`}
                 >
@@ -1719,9 +1785,6 @@ export default function App() {
                   <option value="likes">{lang === 'en' ? 'Most Liked' : 'En Çok Beğenilen'}</option>
                 </select>
               </div>
-              <span className="text-xs text-neutral-500">
-                {filteredTracks.length} {lang === 'en' ? 'tracks' : 'parça'}
-              </span>
             </div>
 
             {selectedArtist && (
@@ -1753,26 +1816,36 @@ export default function App() {
               />
             )}
 
-            {/* Sade Parça Satırları */}
-            <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800/80' : 'divide-neutral-200'}`}>
+            {/* Seçenek A: İnce Cam Yatay Parça Satırları (#01 | Kapak | Play | Ad | Ortalanmış Turuncu Dalga | Süre | Kalp | Paylaş | ···) */}
+            <div className="space-y-2.5">
               {filteredTracks.map((track, idx) => {
                 const isCurrent = activeTrackId === track.id;
                 const progress = isCurrent ? currentTime / Math.max(track.durationSec, 1) : 0;
+                const isExpanded = detailTrackId === track.id;
 
                 return (
-                  <article key={track.id} className={`p-4 ${darkMode ? 'bg-neutral-950/60' : 'bg-white'}`}>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      {sortBy !== 'recent' && (
-                        <span
-                          className={`hidden w-6 shrink-0 text-center text-xs font-bold tabular-nums sm:inline ${
-                            idx < 3 ? 'text-[#ff5500]' : 'text-neutral-500'
-                          }`}
-                        >
-                          #{idx + 1}
-                        </span>
-                      )}
-                      {/* Kapak & Play */}
-                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded">
+                  <article
+                    key={track.id}
+                    className={`rounded-xl border px-3.5 py-2.5 transition ${
+                      isCurrent
+                        ? darkMode
+                          ? 'border-[#ff5500]/50 bg-white/[0.06] shadow-[0_8px_30px_rgba(255,85,0,0.12)] backdrop-blur-md'
+                          : 'border-[#ff5500]/50 bg-orange-50/40'
+                        : darkMode
+                          ? 'border-white/[0.07] bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.05] backdrop-blur-md'
+                          : 'border-neutral-200 bg-white hover:border-neutral-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`hidden w-7 shrink-0 font-mono text-xs font-semibold tabular-nums sm:inline ${
+                          isCurrent ? 'text-[#ff5500]' : 'text-neutral-500'
+                        }`}
+                      >
+                        #{String(idx + 1).padStart(2, '0')}
+                      </span>
+
+                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10">
                         {track.coverImageUrl ? (
                           <img
                             src={track.coverImageUrl}
@@ -1780,80 +1853,51 @@ export default function App() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div
-                            className={`flex h-full w-full items-center justify-center text-sm font-semibold ${
-                              darkMode
-                                ? 'bg-neutral-800 text-neutral-300'
-                                : 'bg-neutral-200 text-neutral-700'
-                            }`}
-                          >
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500]/70 to-neutral-900 text-xs font-bold text-white">
                             {track.title.slice(0, 2).toUpperCase()}
                           </div>
                         )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleTrackPlayClick(track)}
+                        aria-label={`${track.title} oynat`}
+                        className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition ${
+                          isCurrent && isPlaying
+                            ? 'bg-[#ff5500] text-white shadow-[0_0_16px_rgba(255,85,0,0.5)]'
+                            : darkMode
+                              ? 'bg-white/10 text-white hover:bg-[#ff5500]'
+                              : 'bg-neutral-900 text-white hover:bg-[#ff5500]'
+                        }`}
+                      >
+                        {isCurrent && isPlaying ? (
+                          <Pause className="h-3.5 w-3.5 fill-current" />
+                        ) : (
+                          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
                         <button
                           type="button"
                           onClick={() => handleTrackPlayClick(track)}
-                          aria-label={`${track.title} oynat`}
-                          className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/35 text-white opacity-95 transition hover:bg-black/55"
+                          className={`block max-w-full cursor-pointer truncate text-left text-sm font-semibold hover:text-[#ff5500] ${
+                            isCurrent ? 'text-[#ff5500]' : ''
+                          }`}
                         >
-                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]">
-                            {isCurrent && isPlaying ? (
-                              <Pause className="h-3.5 w-3.5" />
-                            ) : (
-                              <Play className="ml-0.5 h-3.5 w-3.5" />
-                            )}
-                          </span>
+                          {track.title}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedArtist(track.artist)}
+                          className="block max-w-full cursor-pointer truncate text-left text-xs text-neutral-400 hover:text-white hover:underline"
+                        >
+                          {track.artist}
                         </button>
                       </div>
 
-                      {/* Bilgiler + Waveform */}
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <div className="flex flex-wrap items-baseline gap-2">
-                            <h3 className="text-sm font-semibold">{track.title}</h3>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedArtist(track.artist)}
-                              className="cursor-pointer text-xs text-neutral-500 hover:text-[#ff5500] hover:underline"
-                            >
-                              {track.artist}
-                            </button>
-                            <span className="text-[11px] text-neutral-500">· {track.genre}</span>
-                            {track.album && (
-                              <span className={`rounded border px-1.5 py-0.5 text-[10px] text-neutral-400 ${borderCls}`}>
-                                {track.album}
-                              </span>
-                            )}
-                            {(track.tags || []).map((tg) => (
-                              <button
-                                key={tg}
-                                type="button"
-                                onClick={() => setSelectedTag(selectedTag === tg ? null : tg)}
-                                className={`cursor-pointer text-[11px] hover:underline ${
-                                  selectedTag === tg ? 'font-semibold text-[#ff5500]' : 'text-neutral-500'
-                                }`}
-                              >
-                                #{tg}
-                              </button>
-                            ))}
-                          </div>
-                          <span className="text-xs tabular-nums text-neutral-500">
-                            {formatTime(track.durationSec)} · {track.plays.toLocaleString('tr-TR')}{' '}
-                            {lang === 'en' ? 'plays' : 'dinlenme'}
-                          </span>
-                        </div>
-
-                        {(() => {
-                          const matchedLyric = findMatchingLyricLine(track.lyrics, searchQuery);
-                          if (!matchedLyric) return null;
-                          return (
-                            <div className="inline-flex max-w-full items-center gap-1.5 rounded border border-[#ff5500]/30 bg-[#ff5500]/10 px-2 py-0.5 text-[11px] text-[#ff5500]">
-                              <span>♪</span>
-                              <span className="truncate italic">"{matchedLyric}"</span>
-                            </div>
-                          );
-                        })()}
-
+                      <div className="hidden flex-1 px-2 md:block">
                         <WaveformBars
                           bars={track.waveform}
                           progressRatio={progress}
@@ -1861,24 +1905,84 @@ export default function App() {
                           darkMode={darkMode}
                           durationSec={track.durationSec}
                           comments={track.comments}
+                          height={28}
+                          mirrored={true}
                           onSeek={(ratio) => {
                             if (!isCurrent) playTrack(track.id);
                             handleSeek(Math.round(ratio * track.durationSec));
                           }}
                         />
+                      </div>
 
-                        <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+                      <div className="flex shrink-0 items-center gap-2.5 text-xs text-neutral-400">
+                        <span className="hidden font-mono text-xs tabular-nums sm:inline">
+                          {formatTime(track.durationSec)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => toggleLike(track.id)}
+                          aria-label="Beğen"
+                          className="cursor-pointer p-1 hover:text-[#ff5500]"
+                        >
+                          <Heart
+                            className={`h-4 w-4 ${
+                              track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''
+                            }`}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShare(track.id)}
+                          aria-label="Paylaş"
+                          title={copiedId === track.id ? 'Kopyalandı' : 'Paylaş'}
+                          className="cursor-pointer p-1 hover:text-white"
+                        >
+                          {copiedId === track.id ? (
+                            <Check className="h-4 w-4 text-emerald-500" />
+                          ) : (
+                            <Share2 className="h-4 w-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailTrackId(isExpanded ? null : track.id)}
+                          aria-label="Daha fazla ve detaylar"
+                          title={lang === 'en' ? 'Lyrics, comments & actions' : 'Sözler, yorumlar ve işlemler'}
+                          className={`cursor-pointer rounded-full p-1 transition ${
+                            isExpanded ? 'bg-[#ff5500]/20 text-[#ff5500]' : 'hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const matchedLyric = findMatchingLyricLine(track.lyrics, searchQuery);
+                      if (!matchedLyric) return null;
+                      return (
+                        <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded border border-[#ff5500]/30 bg-[#ff5500]/10 px-2 py-0.5 text-[11px] text-[#ff5500]">
+                          <span>♪</span>
+                          <span className="truncate italic">"{matchedLyric}"</span>
+                        </div>
+                      );
+                    })()}
+
+                    {/* Açılır Detay & İşlem Menüsü (··· tıklandığında açılır) */}
+                    {isExpanded && (
+                      <div className="mt-3 space-y-3 border-t border-white/[0.07] pt-3">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-400">
+                          <span className="text-[11px] text-neutral-500">
+                            {track.genre} · {track.plays.toLocaleString('tr-TR')}{' '}
+                            {lang === 'en' ? 'plays' : 'dinlenme'} · {track.likes}{' '}
+                            {lang === 'en' ? 'likes' : 'beğeni'}
+                          </span>
                           <button
                             type="button"
                             onClick={() => toggleLike(track.id)}
-                            className="inline-flex cursor-pointer items-center gap-1 hover:text-[#ff5500]"
+                            className="hidden"
                           >
-                            <Heart
-                              className={`h-3.5 w-3.5 ${
-                                track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''
-                              }`}
-                            />
-                            {track.likes}
+                            _
                           </button>
 
                           <button
@@ -2010,12 +2114,9 @@ export default function App() {
                             </>
                           )}
                         </div>
-                      </div>
-                    </div>
-
-                    {/* Açılır Detay */}
-                    {detailTrackId === track.id && detailTrack && (
-                      <div className={`mt-4 grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2 ${borderCls}`}>
+                        {/* Sözler ve Yorumlar */}
+                        {detailTrack && (
+                      <div className={`grid grid-cols-1 gap-4 border-t pt-3 md:grid-cols-2 ${borderCls}`}>
                         <div>
                           <div className="mb-1.5 text-xs font-medium text-neutral-500">
                             {lang === 'en' ? 'Lyrics' : 'Sözler'}
@@ -2123,6 +2224,8 @@ export default function App() {
                             })}
                           </div>
                         </div>
+                      </div>
+                        )}
                       </div>
                     )}
                   </article>
@@ -2586,7 +2689,8 @@ export default function App() {
             </div>
           </section>
         )}
-      </main>
+        </main>
+      </div>
 
       <ArtistSetupModal
         isOpen={artistSetupOpen}

@@ -158,11 +158,9 @@ export function PlayerBar({
               type="button"
               onClick={onTogglePlay}
               aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
-              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition ${
-                darkMode ? 'bg-white text-black hover:bg-neutral-200' : 'bg-neutral-900 text-white hover:bg-neutral-700'
-              }`}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_20px_rgba(255,85,0,0.45)] transition hover:brightness-110"
             >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
+              {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
             </button>
             <button
               type="button"

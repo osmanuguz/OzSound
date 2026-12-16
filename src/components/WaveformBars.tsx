@@ -11,6 +11,7 @@ interface WaveformBarsProps {
   comments?: TrackComment[];
   onSeek?: (ratio: number) => void;
   height?: number;
+  mirrored?: boolean;
 }
 
 export function WaveformBars({
@@ -22,6 +23,7 @@ export function WaveformBars({
   comments = [],
   onSeek,
   height = 36,
+  mirrored = false,
 }: WaveformBarsProps) {
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onSeek) return;
@@ -41,7 +43,9 @@ export function WaveformBars({
         tabIndex={0}
         onClick={handleClick}
         style={{ height }}
-        className="group flex w-full cursor-pointer items-end gap-[2px] select-none"
+        className={`group flex w-full cursor-pointer gap-[2px] select-none ${
+          mirrored ? 'items-center' : 'items-end'
+        }`}
       >
         {bars.map((val, idx) => {
           const barRatio = idx / bars.length;
@@ -49,13 +53,19 @@ export function WaveformBars({
           return (
             <div
               key={idx}
-              style={{ height: `${Math.max(16, Math.round(val * 100))}%` }}
-              className={`flex-1 rounded-[1px] transition-colors ${
+              style={{ height: `${Math.max(14, Math.round(val * 100))}%` }}
+              className={`flex-1 transition-colors ${
+                mirrored ? 'rounded-full' : 'rounded-[1px]'
+              } ${
                 played
                   ? 'bg-[#ff5500]'
-                  : darkMode
-                  ? 'bg-neutral-700 group-hover:bg-neutral-500'
-                  : 'bg-neutral-300 group-hover:bg-neutral-400'
+                  : mirrored
+                    ? darkMode
+                      ? 'bg-[#ff5500]/35 group-hover:bg-[#ff5500]/65'
+                      : 'bg-[#ff5500]/30 group-hover:bg-[#ff5500]/55'
+                    : darkMode
+                      ? 'bg-neutral-700 group-hover:bg-neutral-500'
+                      : 'bg-neutral-300 group-hover:bg-neutral-400'
               }`}
             />
           );
