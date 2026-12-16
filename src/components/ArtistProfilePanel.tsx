@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, Check, Copy, ExternalLink, HeartHandshake, Link2, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -147,9 +147,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
-  const [draftIban, setDraftIban] = useState(customProfile?.supportIban || '');
-  const [draftSupportLink, setDraftSupportLink] = useState(customProfile?.supportLink || '');
-  const [copiedIban, setCopiedIban] = useState(false);
   const [copiedBioLink, setCopiedBioLink] = useState(false);
   const [addingEvent, setAddingEvent] = useState(false);
   const [eventDate, setEventDate] = useState('');
@@ -163,8 +160,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     setActiveSubTab('tracks');
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
     setDraftAvatar(customProfile?.avatarDataUrl);
-    setDraftIban(customProfile?.supportIban || '');
-    setDraftSupportLink(customProfile?.supportLink || '');
   }, [artist, customProfile, meta.bio]);
 
   const cardCls = darkMode
@@ -202,7 +197,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const igUrl = safeExternalUrl(customProfile?.instagram, 'https://instagram.com/');
   const ytUrl = safeExternalUrl(customProfile?.youtube);
   const webUrl = safeExternalUrl(customProfile?.website);
-  const supUrl = safeExternalUrl(customProfile?.supportLink);
 
   return (
     <section className={`overflow-hidden rounded-3xl border ${cardCls}`}>
@@ -454,33 +448,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-                  Destek IBAN / Papara No (İsteğe bağlı)
-                </label>
-                <input
-                  type="text"
-                  value={draftIban}
-                  onChange={(e) => setDraftIban(e.target.value)}
-                  placeholder="TR00 0000 ... veya Papara No"
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-                  Destek Linki (BuyMeACoffee / Patreon vb.)
-                </label>
-                <input
-                  type="text"
-                  value={draftSupportLink}
-                  onChange={(e) => setDraftSupportLink(e.target.value)}
-                  placeholder="https://buymeacoffee.com/..."
-                  className={inputCls}
-                />
-              </div>
-            </div>
-
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -495,8 +462,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   onSaveProfile({
                     bio: draftBio.trim(),
                     avatarDataUrl: draftAvatar,
-                    supportIban: draftIban.trim() || undefined,
-                    supportLink: draftSupportLink.trim() || undefined,
                   });
                   setEditing(false);
                 }}
@@ -515,7 +480,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               [
                 ['tracks', `Parçalar (${artistTracks.length})`],
                 ['events', `Konser & Sahne (${events.length})`],
-                ['about', 'Hakkında & Destek'],
+                ['about', 'Hakkında'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -708,7 +673,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </div>
         )}
 
-        {/* Sekme 3: Hakkında & Destek */}
+        {/* Sekme 3: Hakkında */}
         {activeSubTab === 'about' && (
           <div className="pt-4 space-y-4">
             <div className={`rounded-2xl border p-4 text-xs leading-relaxed ${statCardCls}`}>
@@ -724,55 +689,6 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 </div>
               )}
             </div>
-
-            {(customProfile?.supportIban || supUrl) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ff5500]/35 bg-[#ff5500]/10 p-4">
-                <div className="flex items-center gap-2.5">
-                  <HeartHandshake className="h-4 w-4 shrink-0 text-[#ff5500]" />
-                  <div>
-                    <div className="text-xs font-bold">Sanatçıya Destek Ol</div>
-                    {customProfile?.supportIban && (
-                      <div className="font-mono text-[11px] text-neutral-300">
-                        {customProfile.supportIban}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {customProfile?.supportIban && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(customProfile.supportIban!).catch(() => {});
-                        setCopiedIban(true);
-                        window.setTimeout(() => setCopiedIban(false), 2000);
-                      }}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${pillCls}`}
-                    >
-                      {copiedIban ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" /> IBAN / No Kopyala
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {supUrl && (
-                    <a
-                      href={supUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.35)] hover:brightness-110"
-                    >
-                      Destek Linki <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

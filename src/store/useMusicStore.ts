@@ -117,8 +117,6 @@ export interface ArtistProfileCustomization {
   instagram?: string;
   youtube?: string;
   website?: string;
-  supportIban?: string;
-  supportLink?: string;
   events?: ArtistEvent[];
 }
 
