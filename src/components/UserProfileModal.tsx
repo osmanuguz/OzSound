@@ -302,7 +302,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     ctx.fillText('OzSound', 96, 1235);
                     ctx.fillStyle = '#737373';
                     ctx.font = '400 24px system-ui, -apple-system, sans-serif';
-                    ctx.fillText('osmanuguz.github.io/OzSound', 250, 1235);
+                    ctx.fillText('ozsound.com', 250, 1235);
 
                     const a = document.createElement('a');
                     a.download = `ozsound-ozet-${(name || 'profil').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
@@ -316,7 +316,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://osmanuguz.github.io/OzSound/`;
+                    const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://ozsound.com/`;
                     navigator.clipboard?.writeText(summary).catch(() => {});
                     setWrappedCopied(true);
                     window.setTimeout(() => setWrappedCopied(false), 2000);

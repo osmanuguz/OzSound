@@ -1044,7 +1044,7 @@ export default function App() {
     : 'border-neutral-200 bg-white shadow-xs';
 
   const handleCopyEmbed = (trackId: string) => {
-    const code = `<iframe src="https://osmanuguz.github.io/OzSound/?embed=1&track=${encodeURIComponent(trackId)}" width="100%" height="166" style="border:0;border-radius:8px;" loading="lazy"></iframe>`;
+    const code = `<iframe src="https://ozsound.com/?embed=1&track=${encodeURIComponent(trackId)}" width="100%" height="166" style="border:0;border-radius:8px;" loading="lazy"></iframe>`;
     setCopiedEmbedId(trackId);
     window.setTimeout(() => setCopiedEmbedId(null), 2200);
     if (navigator.clipboard?.writeText) {
@@ -1087,7 +1087,7 @@ export default function App() {
                 </div>
               </div>
               <a
-                href={`https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(activeTrack.id)}`}
+                href={`https://ozsound.com/?track=${encodeURIComponent(activeTrack.id)}`}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-800 px-2 py-1 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
@@ -2217,7 +2217,7 @@ export default function App() {
                                 setQrTarget({
                                   title: track.title,
                                   subtitle: track.artist,
-                                  url: `https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(track.id)}`,
+                                  url: `https://ozsound.com/?track=${encodeURIComponent(track.id)}`,
                                 })
                               }
                               title="QR Kod"
@@ -2524,7 +2524,7 @@ export default function App() {
                                 setQrTarget({
                                   title: track.title,
                                   subtitle: track.artist,
-                                  url: `https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(track.id)}`,
+                                  url: `https://ozsound.com/?track=${encodeURIComponent(track.id)}`,
                                 })
                               }
                               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500] ${

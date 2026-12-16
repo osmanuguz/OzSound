@@ -302,7 +302,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           <button
             type="button"
             onClick={() => {
-              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
               navigator.clipboard?.writeText(bioUrl).catch(() => {});
               setCopiedBioLink(true);
               window.setTimeout(() => setCopiedBioLink(false), 2200);
@@ -533,7 +533,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             <button
             type="button"
             onClick={() => {
-              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
               navigator.clipboard?.writeText(bioUrl).catch(() => {});
               setCopiedBioLink(true);
               window.setTimeout(() => setCopiedBioLink(false), 2200);
@@ -635,7 +635,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   <button
             type="button"
             onClick={() => {
-              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
               navigator.clipboard?.writeText(bioUrl).catch(() => {});
               setCopiedBioLink(true);
               window.setTimeout(() => setCopiedBioLink(false), 2200);

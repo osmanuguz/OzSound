@@ -65,7 +65,7 @@ const THEMES: Record<
   },
 };
 
-const SITE_BASE = 'https://osmanuguz.github.io/OzSound/';
+const SITE_BASE = 'https://ozsound.com/';
 
 interface StoryShareModalProps {
   track: Track | null;
