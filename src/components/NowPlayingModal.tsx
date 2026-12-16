@@ -176,16 +176,23 @@ export function NowPlayingModal({
       role="dialog"
       aria-modal="true"
       aria-label="Şu an çalıyor"
-      className={`fixed inset-0 z-50 flex flex-col overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 ${
+      className={`fixed inset-0 z-50 flex flex-col overflow-y-auto px-4 pb-8 sm:px-6 ${
         darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
       }`}
     >
-      {/* Üst Kapatma */}
-      <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 pb-2">
-        <span className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 sm:text-xs">
-          {s.nowPlaying} · {track.genre}
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      {/* Sabit Üst Bar (Mobilde de asla ekran dışına çıkmaz) */}
+      <div
+        className={`sticky top-0 z-20 -mx-4 border-b px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 ${
+          darkMode
+            ? 'border-neutral-900 bg-neutral-950/95'
+            : 'border-neutral-200 bg-white/95'
+        }`}
+      >
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-widest text-neutral-500 sm:text-xs">
+            {s.nowPlaying} · {track.genre}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {onToggleKaraoke && (
             <button
               type="button"
@@ -239,11 +246,12 @@ export function NowPlayingModal({
           >
             <ChevronDown className="h-4 w-4" /> {s.close}
           </button>
+          </div>
         </div>
       </div>
 
       {/* Ana İçerik */}
-      <div className="mx-auto my-auto grid w-full max-w-4xl grid-cols-1 items-center gap-6 py-4 sm:gap-8 sm:py-6 md:grid-cols-2 md:gap-10 md:py-8">
+      <div className="mx-auto grid w-full max-w-4xl grid-cols-1 items-start gap-6 py-4 sm:gap-8 sm:py-6 md:grid-cols-2 md:items-center md:gap-10 md:py-8">
         {/* Sol: Ambiyanslı Büyük Kapak + Kontroller */}
         <div className="space-y-4 sm:space-y-6">
           <div className="relative mx-auto w-full max-w-[240px] sm:max-w-xs md:max-w-sm">
@@ -618,6 +626,7 @@ export function NowPlayingModal({
           <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
+                if (!line.isInterlude && !line.text.trim()) return null;
                 const isActive = syncMode ? idx === stampCursor : idx === activeLyricIdx;
                 const isPast = !syncMode && activeLyricIdx >= 0 && idx < activeLyricIdx;
                 const lineProgress = isActive

@@ -141,6 +141,7 @@ export default function App() {
     toggleLike,
     toggleFollowArtist,
     addComment,
+    deleteComment,
     addReaction,
     publishTrack,
     updateTrack,
@@ -949,13 +950,21 @@ export default function App() {
   };
 
   const studioStats = useMemo(() => {
-    const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
-    const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
     const myTracks = tracks.filter(
       (t) => Boolean(cloudUser?.uid && t.ownerUid && t.ownerUid === cloudUser.uid)
     );
+    const totalPlays = myTracks.reduce((sum, t) => sum + t.plays, 0);
+    const totalLikes = myTracks.reduce((sum, t) => sum + t.likes, 0);
     return { totalPlays, totalLikes, myTracks };
   }, [tracks, cloudUser?.uid]);
+
+  // Giriş yapmış kullanıcının adını yorum kutusuna otomatik doldur
+  useEffect(() => {
+    const defaultName = (myProfile.displayName || cloudUser?.displayName || '').trim();
+    if (defaultName && !commentAuthor.trim()) {
+      setCommentAuthor(defaultName);
+    }
+  }, [myProfile.displayName, cloudUser?.displayName]);
 
   const notifications = useMemo(() => {
     const items: { id: string; trackId: string; trackTitle: string; author: string; text: string; createdAt: string }[] = [];
@@ -981,9 +990,11 @@ export default function App() {
 
   const handleCopyEmbed = (trackId: string) => {
     const code = `<iframe src="https://osmanuguz.github.io/OzSound/?embed=1&track=${encodeURIComponent(trackId)}" width="100%" height="166" style="border:0;border-radius:8px;" loading="lazy"></iframe>`;
-    navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedEmbedId(trackId);
-    window.setTimeout(() => setCopiedEmbedId(null), 2000);
+    window.setTimeout(() => setCopiedEmbedId(null), 2200);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
   };
 
   if (isEmbedMode && activeTrack) {
@@ -1051,78 +1062,50 @@ export default function App() {
 
   return (
     <div className={`min-h-screen pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
-      {/* Minimal Üst Bar */}
+      {/* Minimal Üst Bar — 2 Satırlı Temiz Masaüstü + Çakışmasız Mobil */}
       <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-neutral-950/95' : 'bg-white/95'} backdrop-blur`}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
-          <div className="flex shrink-0 items-center gap-4 lg:gap-6">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('kesfet');
-                setSelectedArtist(null);
-              }}
-              className="flex cursor-pointer items-center gap-2 text-base font-bold tracking-tight"
-            >
-              <img
-                src="./ozsound-icon.png"
-                alt="OzSound"
-                className="h-7 w-7 rounded-md object-cover"
-              />
-              <span>OzSound</span>
-            </button>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('kesfet');
+              setSelectedArtist(null);
+            }}
+            className="flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight"
+          >
+            <img
+              src="./ozsound-icon.png"
+              alt="OzSound"
+              className="h-7 w-7 rounded-md object-cover"
+            />
+            <span>OzSound</span>
+          </button>
 
-            <nav className="hidden items-center gap-4 text-sm lg:flex lg:gap-5">
-              {(
-                [
-                  ['kesfet', t.discover],
-                  ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
-                  ['kutuphane', t.library],
-                  ['kuyruk', t.queue],
-                  ['listeler', t.playlists],
-                  ['studyo', t.studio],
-                ] as [NavTab, string][]
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTab(key)}
-                  className={`cursor-pointer transition ${
-                    tab === key
-                      ? 'font-semibold text-[#ff5500]'
-                      : 'text-neutral-500 hover:text-current'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
+          <div className="relative hidden flex-1 max-w-sm md:block">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (tab !== 'kesfet') setTab('kesfet');
+              }}
+              placeholder={t.searchPlaceholder}
+              className={`w-full rounded border py-1.5 pl-8 pr-3 text-xs focus:outline-none ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-600'
+                  : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500'
+              }`}
+            />
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
-            <div className="relative hidden w-full max-w-[200px] md:block lg:max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (tab !== 'kesfet') setTab('kesfet');
-                }}
-                placeholder={t.searchPlaceholder}
-                className={`w-full rounded border py-1.5 pl-8 pr-3 text-xs focus:outline-none ${
-                  darkMode
-                    ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-600'
-                    : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500'
-                }`}
-              />
-            </div>
-
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setIntroOpen(true)}
-              aria-label="OzSound Tanıtım"
-              title="OzSound Tanıtım"
-              className={`hidden sm:inline-flex cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
+              aria-label={lang === 'en' ? 'OzSound Intro' : 'OzSound Tanıtım'}
+              title={lang === 'en' ? 'OzSound Intro' : 'OzSound Tanıtım'}
+              className={`hidden lg:inline-flex shrink-0 cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -1131,14 +1114,14 @@ export default function App() {
               type="button"
               onClick={() => setRoomModalOpen(true)}
               title={lang === 'en' ? 'Listening Room (Listening Party)' : 'Canlı Dinleme Odası (Listening Party)'}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${
+              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${
                 activeRoom
                   ? 'border-[#ff5500] text-[#ff5500]'
                   : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
               }`}
             >
               <Radio className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">{activeRoom ? activeRoom.code : t.room}</span>
+              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : t.room}</span>
             </button>
 
             <a
@@ -1146,20 +1129,20 @@ export default function App() {
               target="_blank"
               rel="noreferrer"
               title={lang === 'en' ? 'Download Android App (APK)' : 'Android Uygulamasını İndir (APK)'}
-              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+              className={`hidden md:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
             >
               <Smartphone className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">{lang === 'en' ? 'Android App' : 'Android İndir'}</span>
+              <span className="hidden lg:inline">{lang === 'en' ? 'Android App' : 'Android İndir'}</span>
             </a>
 
             <button
               type="button"
               onClick={() => setCollabOpen(true)}
               title="Müzisyen İş Birliği Panosu (Collab)"
-              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+              className={`hidden md:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
             >
               <Handshake className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Collab</span>
+              <span className="hidden lg:inline">Collab</span>
             </button>
 
             <button
@@ -1177,19 +1160,19 @@ export default function App() {
                 }
                 setUploadOpen(true);
               }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 sm:px-3"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 sm:px-3"
             >
               <Upload className="h-3.5 w-3.5" />
-              <span className="hidden xs:inline sm:inline">{t.upload}</span>
+              <span>{t.upload}</span>
             </button>
 
             {cloudUser ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setProfileOpen(true)}
-                  title="Profilimi aç ve düzenle"
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs transition hover:border-[#ff5500] ${borderCls}`}
+                  title={lang === 'en' ? 'Open & edit my profile' : 'Profilimi aç ve düzenle'}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-xs transition hover:border-[#ff5500] ${borderCls}`}
                 >
                   {myProfile.avatarDataUrl ? (
                     <img
@@ -1208,7 +1191,7 @@ export default function App() {
                       }`}
                     />
                   )}
-                  <span className="max-w-[90px] truncate">
+                  <span className="hidden max-w-[100px] truncate sm:inline">
                     {(myProfile.displayName || cloudUser.displayName || 'Hesap').split(' ')[0]}
                   </span>
                 </button>
@@ -1216,9 +1199,9 @@ export default function App() {
                   type="button"
                   disabled={authBusy}
                   onClick={handleSignOut}
-                  aria-label="Çıkış yap"
-                  title="Çıkış yap"
-                  className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current disabled:opacity-50`}
+                  aria-label={lang === 'en' ? 'Sign out' : 'Çıkış yap'}
+                  title={lang === 'en' ? 'Sign out' : 'Çıkış yap'}
+                  className={`hidden sm:inline-flex cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current disabled:opacity-50`}
                 >
                   <LogOut className="h-4 w-4" />
                 </button>
@@ -1228,14 +1211,14 @@ export default function App() {
                 type="button"
                 disabled={authBusy}
                 onClick={handleGoogleSignIn}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:text-current disabled:opacity-50`}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:text-current disabled:opacity-50`}
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t.signIn}</span>
               </button>
             )}
 
-            <div className="relative">
+            <div className="relative hidden sm:block">
               <button
                 type="button"
                 onClick={() => {
@@ -1353,9 +1336,16 @@ export default function App() {
                     </div>
                   </div>
                   <div className="mt-2.5 border-t pt-2.5 border-neutral-800/60">
-                    <div className="mb-1.5 text-[11px] text-neutral-500">5-Bant Manuel EQ</div>
+                    <div className="mb-1.5 text-[11px] text-neutral-500">
+                      {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
+                    </div>
                     <div className="mb-2 flex flex-wrap gap-1">
-                      {Object.entries(EQ_PRESETS).map(([presetName, values]) => (
+                      {Object.entries(EQ_PRESETS).map(([presetName, values]) => {
+                        const presetLabel =
+                          lang === 'en'
+                            ? ({ Düz: 'Flat', Pop: 'Pop', Rock: 'Rock', Akustik: 'Acoustic', Bas: 'Bass', Vokal: 'Vocal' }[presetName] || presetName)
+                            : presetName;
+                        return (
                         <button
                           key={presetName}
                           type="button"
@@ -1369,9 +1359,10 @@ export default function App() {
                               : `${borderCls} text-neutral-400 hover:text-current`
                           }`}
                         >
-                          {presetName}
+                          {presetLabel}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                     <div className="space-y-1.5">
                       {EQ_LABELS.map((lbl, idx) => (
@@ -1406,7 +1397,7 @@ export default function App() {
               type="button"
               onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
               title="Dil değiştir / Switch language"
-              className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
+              className={`hidden sm:inline-flex cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
             >
               {lang.toUpperCase()}
             </button>
@@ -1414,12 +1405,41 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDarkMode((d) => !d)}
-              aria-label="Tema değiştir"
+              aria-label={lang === 'en' ? 'Toggle theme' : 'Tema değiştir'}
               className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
+        </div>
+
+        {/* Masaüstü Özel Sekme Satırı — Arama ve butonlarla sıfır çakışma */}
+        <div className={`hidden border-t lg:block ${borderCls}`}>
+          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 text-sm">
+            {(
+              [
+                ['kesfet', t.discover],
+                ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
+                ['kutuphane', t.library],
+                ['kuyruk', t.queue],
+                ['listeler', t.playlists],
+                ['studyo', t.studio],
+              ] as [NavTab, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`cursor-pointer whitespace-nowrap transition ${
+                  tab === key
+                    ? 'font-semibold text-[#ff5500]'
+                    : 'text-neutral-500 hover:text-current'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
         </div>
       </header>
 
@@ -1524,9 +1544,19 @@ export default function App() {
             {/* Ruh Hali (Mood) Hızlı Miks Çipleri */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                Hızlı Miks:
+                {lang === 'en' ? 'Quick Mix:' : 'Hızlı Miks:'}
               </span>
-              {MOOD_MIXES.map((mood) => (
+              {MOOD_MIXES.map((mood) => {
+                const moodLabel =
+                  lang === 'en'
+                    ? ({
+                        gece: 'Night Drive',
+                        odak: 'Focus & Coding',
+                        enerji: 'Energetic',
+                        sakin: 'Calm Acoustic',
+                      }[mood.id] || mood.label)
+                    : mood.label;
+                return (
                 <button
                   key={mood.id}
                   type="button"
@@ -1539,9 +1569,10 @@ export default function App() {
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
                 >
                   <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                  {mood.label}
+                  {moodLabel}
                 </button>
-              ))}
+                );
+              })}
               {selectedTag && (
                 <button
                   type="button"
@@ -1569,7 +1600,7 @@ export default function App() {
                         : 'text-neutral-500 hover:text-current'
                     }`}
                   >
-                    {g}
+                    {g === 'Tümü' && lang === 'en' ? 'All' : g}
                   </button>
                 ))}
               </div>
@@ -1583,10 +1614,10 @@ export default function App() {
                       : `${borderCls} text-neutral-500 hover:text-current`
                   }`}
                 >
-                  Takip Ettiklerim ({followedArtists.length})
+                  {lang === 'en' ? 'Following' : 'Takip Ettiklerim'} ({followedArtists.length})
                 </button>
                 <select
-                  aria-label="Sıralama"
+                  aria-label={lang === 'en' ? 'Sort' : 'Sıralama'}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as 'recent' | 'plays' | 'likes')}
                   className={`cursor-pointer rounded border px-2 py-1 text-xs focus:outline-none ${
@@ -1595,12 +1626,12 @@ export default function App() {
                       : 'border-neutral-300 bg-white text-neutral-800'
                   }`}
                 >
-                  <option value="recent">Sırala: Yeni</option>
-                  <option value="plays">Trendler (En Çok Dinlenen)</option>
-                  <option value="likes">En Çok Beğenilen</option>
+                  <option value="recent">{lang === 'en' ? 'Sort: Newest' : 'Sırala: Yeni'}</option>
+                  <option value="plays">{lang === 'en' ? 'Trending (Most Played)' : 'Trendler (En Çok Dinlenen)'}</option>
+                  <option value="likes">{lang === 'en' ? 'Most Liked' : 'En Çok Beğenilen'}</option>
                 </select>
                 <span className="hidden text-xs text-neutral-500 sm:inline">
-                  {filteredTracks.length} parça
+                  {filteredTracks.length} {lang === 'en' ? 'tracks' : 'parça'}
                 </span>
               </div>
             </div>
@@ -1857,11 +1888,13 @@ export default function App() {
                             >
                               {downloadedIds.includes(track.id) ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 text-emerald-500" /> İndirildi
+                                  <Check className="h-3.5 w-3.5 text-emerald-500" />{' '}
+                                  {lang === 'en' ? 'Downloaded' : 'İndirildi'}
                                 </>
                               ) : (
                                 <>
-                                  <Download className="h-3.5 w-3.5" /> İndir
+                                  <Download className="h-3.5 w-3.5" />{' '}
+                                  {lang === 'en' ? 'Download' : 'İndir'}
                                 </>
                               )}
                             </button>
@@ -1874,14 +1907,16 @@ export default function App() {
                                 onClick={() => setEditingTrack(track)}
                                 className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-[#ff5500]"
                               >
-                                <Pencil className="h-3.5 w-3.5" /> Düzenle
+                                <Pencil className="h-3.5 w-3.5" />{' '}
+                                {lang === 'en' ? 'Edit' : 'Düzenle'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteTrack(track)}
                                 className="inline-flex cursor-pointer items-center gap-1 text-neutral-500 hover:text-red-500"
                               >
-                                <Trash2 className="h-3.5 w-3.5" /> Sil
+                                <Trash2 className="h-3.5 w-3.5" />{' '}
+                                {lang === 'en' ? 'Delete' : 'Sil'}
                               </button>
                             </>
                           )}
@@ -1893,7 +1928,9 @@ export default function App() {
                     {detailTrackId === track.id && detailTrack && (
                       <div className={`mt-4 grid grid-cols-1 gap-4 border-t pt-4 md:grid-cols-2 ${borderCls}`}>
                         <div>
-                          <div className="mb-1.5 text-xs font-medium text-neutral-500">Sözler</div>
+                          <div className="mb-1.5 text-xs font-medium text-neutral-500">
+                            {lang === 'en' ? 'Lyrics' : 'Sözler'}
+                          </div>
                           <pre
                             className={`whitespace-pre-wrap rounded border p-3 font-sans text-xs leading-relaxed ${
                               darkMode
@@ -1901,12 +1938,22 @@ export default function App() {
                                 : 'border-neutral-200 bg-neutral-50 text-neutral-700'
                             }`}
                           >
-                            {detailTrack.lyrics || 'Şarkı sözü eklenmemiş.'}
+                            {detailTrack.lyrics
+                              ? detailTrack.lyrics
+                                  .split(/\r?\n/)
+                                  .map((line) => line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]\s*/g, '').trim())
+                                  .filter(Boolean)
+                                  .join('\n')
+                              : lang === 'en'
+                                ? 'No lyrics added yet.'
+                                : 'Şarkı sözü eklenmemiş.'}
                           </pre>
                         </div>
 
                         <div className="space-y-2.5">
-                          <div className="text-xs font-medium text-neutral-500">Yorumlar</div>
+                          <div className="text-xs font-medium text-neutral-500">
+                            {lang === 'en' ? 'Comments' : 'Yorumlar'}
+                          </div>
                           <form
                             onSubmit={(e) => {
                               e.preventDefault();
@@ -1928,45 +1975,63 @@ export default function App() {
                               type="text"
                               value={commentAuthor}
                               onChange={(e) => setCommentAuthor(e.target.value)}
-                              placeholder="Ad"
+                              placeholder={lang === 'en' ? 'Name' : 'Ad'}
                               className={`w-24 rounded border px-2 py-1 text-xs ${borderCls} bg-transparent`}
                             />
                             <input
                               type="text"
                               value={commentText}
                               onChange={(e) => setCommentText(e.target.value)}
-                              placeholder="Yorum..."
+                              placeholder={lang === 'en' ? 'Comment...' : 'Yorum...'}
                               className={`flex-1 rounded border px-2 py-1 text-xs ${borderCls} bg-transparent`}
                             />
                             <button
                               type="submit"
                               className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                             >
-                              Ekle
+                              {lang === 'en' ? 'Add' : 'Ekle'}
                             </button>
                           </form>
                           <div className="max-h-36 space-y-1.5 overflow-y-auto">
-                            {detailTrack.comments.map((c) => (
+                            {detailTrack.comments.map((c) => {
+                              const currentAuthor = (myProfile.displayName || cloudUser?.displayName || '').trim().toLowerCase();
+                              const isMyComment =
+                                Boolean(currentAuthor) && c.author.trim().toLowerCase() === currentAuthor;
+                              return (
                               <div key={c.id} className={`rounded border px-2.5 py-1.5 text-xs ${borderCls}`}>
                                 <div className="flex items-center justify-between gap-2">
                                   <div>
                                     <span className="font-medium">{c.author}</span>{' '}
                                     <span className="text-neutral-500">· {c.createdAt}</span>
                                   </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (activeTrackId !== detailTrack.id) playTrack(detailTrack.id);
-                                      handleSeek(c.timestampSec);
-                                    }}
-                                    className="cursor-pointer rounded bg-[#ff5500]/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#ff5500] hover:bg-[#ff5500]/25"
-                                  >
-                                    {formatTime(c.timestampSec)}
-                                  </button>
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (activeTrackId !== detailTrack.id) playTrack(detailTrack.id);
+                                        handleSeek(c.timestampSec);
+                                      }}
+                                      className="cursor-pointer rounded bg-[#ff5500]/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#ff5500] hover:bg-[#ff5500]/25"
+                                    >
+                                      {formatTime(c.timestampSec)}
+                                    </button>
+                                    {isMyComment && (
+                                      <button
+                                        type="button"
+                                        onClick={() => deleteComment(detailTrack.id, c.id)}
+                                        aria-label="Yorumu sil"
+                                        title={lang === 'en' ? 'Delete comment' : 'Yorumu sil'}
+                                        className="cursor-pointer text-neutral-500 hover:text-red-500"
+                                      >
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
                                 <p className="mt-0.5 text-neutral-400">{c.text}</p>
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1974,6 +2039,29 @@ export default function App() {
                   </article>
                 );
               })}
+              {filteredTracks.length === 0 && (
+                <div className={`rounded-lg border p-8 text-center ${cardCls}`}>
+                  <p className="text-sm text-neutral-500">
+                    {lang === 'en'
+                      ? 'No tracks match this genre or search yet.'
+                      : 'Bu türde veya aramada henüz parça bulunamadı.'}
+                  </p>
+                  {(selectedGenre !== 'Tümü' || searchQuery || selectedTag || onlyFollowing) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedGenre('Tümü');
+                        setSearchQuery('');
+                        setSelectedTag(null);
+                        setOnlyFollowing(false);
+                      }}
+                      className="mt-3 cursor-pointer rounded border border-[#ff5500] px-3 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
+                    >
+                      {lang === 'en' ? 'Clear Filters' : 'Filtreleri Temizle'}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )}

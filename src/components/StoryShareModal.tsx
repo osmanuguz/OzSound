@@ -125,8 +125,8 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
   const lyricLines = useMemo(() => {
     if (!track?.lyrics) return [];
     return track.lyrics
-      .split('\n')
-      .map((l) => l.trim())
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim())
       .filter(Boolean);
   }, [track]);
 
