@@ -1,8 +1,9 @@
 import React from 'react';
 import {
   Car,
-  Headphones,
   Heart,
+  Maximize2,
+  MessageSquareText,
   Pause,
   Play,
   Radio,
@@ -10,7 +11,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Timer,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -19,6 +19,8 @@ import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
 
 export type SpatialMode = 'standard' | 'atmos_hrtf' | 'concert' | 'bass_boost';
+
+const SPATIAL_ORDER: SpatialMode[] = ['standard', 'atmos_hrtf', 'concert', 'bass_boost'];
 
 interface PlayerBarProps {
   track: Track | null;
@@ -62,8 +64,6 @@ export function PlayerBar({
   duration,
   volume,
   spatialMode,
-  playbackRate,
-  sleepMinutesLeft,
   onTogglePlay,
   onToggleShuffle,
   onToggleRepeatOne,
@@ -73,8 +73,6 @@ export function PlayerBar({
   onSeek,
   onVolumeChange,
   onSpatialModeChange,
-  onPlaybackRateChange,
-  onSleepTimerChange,
   onToggleLike,
   onOpenNowPlaying,
   onOpenCarMode,
@@ -82,75 +80,82 @@ export function PlayerBar({
   if (!track) return null;
   const s = UI_STRINGS[lang];
 
+  const spatialLabel =
+    spatialMode === 'atmos_hrtf'
+      ? 'HQ · 3D Atmos'
+      : spatialMode === 'concert'
+        ? 'HQ · Konser'
+        : spatialMode === 'bass_boost'
+          ? 'HQ · Bas'
+          : 'HQ · Lossless';
+
+  const cycleSpatial = () => {
+    const idx = SPATIAL_ORDER.indexOf(spatialMode);
+    onSpatialModeChange(SPATIAL_ORDER[(idx + 1) % SPATIAL_ORDER.length]);
+  };
+
   return (
-    <footer
-      className={`fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4 sm:pb-3`}
-    >
+    <footer className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pb-3">
       <div
-        className={`mx-auto flex max-w-6xl flex-col gap-2 rounded-2xl border px-3.5 py-2.5 md:flex-row md:items-center md:justify-between ${
+        className={`mx-auto flex max-w-7xl flex-col gap-2 rounded-2xl border px-4 py-2.5 md:flex-row md:items-center md:justify-between ${
           darkMode
-            ? 'border-white/10 bg-neutral-950/85 text-neutral-100 shadow-[0_14px_44px_rgba(0,0,0,0.7)] backdrop-blur-xl'
+            ? 'border-white/10 bg-[#121216]/85 text-neutral-100 shadow-[0_14px_48px_rgba(0,0,0,0.75)] backdrop-blur-xl'
             : 'border-neutral-200 bg-white/95 text-neutral-900 shadow-lg backdrop-blur-xl'
         }`}
       >
-        {/* Parça (Tıklayınca Tam Ekran Şu An Çalıyor açılır) */}
-        <div className="flex min-w-0 items-center gap-2.5 md:w-60 lg:w-64">
+        {/* Sol: Kapak + Ad + Kalp + Sözler */}
+        <div className="flex min-w-0 items-center gap-3 md:w-64 lg:w-72">
           <button
             type="button"
             onClick={onOpenNowPlaying}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left hover:opacity-85"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left hover:opacity-90"
             title="Tam ekran görünümü aç"
           >
             {track.coverImageUrl ? (
               <img
                 src={track.coverImageUrl}
                 alt={track.title}
-                className="h-10 w-10 shrink-0 rounded object-cover"
+                className="h-11 w-11 shrink-0 rounded-lg border border-white/10 object-cover"
               />
             ) : (
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded text-xs font-semibold ${
-                  darkMode ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-200 text-neutral-700'
-                }`}
-              >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#ff5500]/80 to-neutral-900 text-xs font-bold text-white">
                 {track.title.slice(0, 2).toUpperCase()}
               </div>
             )}
             <div className="min-w-0">
-              <div className="truncate text-sm font-medium">{track.title}</div>
-              <div className="truncate text-xs text-neutral-500">{track.artist}</div>
+              <div className="truncate text-sm font-semibold">{track.title}</div>
+              <div className="truncate text-xs text-neutral-400">{track.artist}</div>
             </div>
           </button>
           <button
             type="button"
             onClick={() => onToggleLike(track.id)}
             aria-label="Beğen"
-            className="ml-auto cursor-pointer p-1 text-neutral-500 hover:text-[#ff5500]"
+            className="cursor-pointer p-1 text-neutral-400 hover:text-[#ff5500]"
           >
             <Heart
               className={`h-4 w-4 ${track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''}`}
             />
           </button>
+          <button
+            type="button"
+            onClick={onOpenNowPlaying}
+            aria-label="Sözler"
+            title={lang === 'en' ? 'Lyrics & Full Screen' : 'Sözler & Tam Ekran'}
+            className="hidden cursor-pointer p-1 text-neutral-400 hover:text-white sm:inline-flex"
+          >
+            <MessageSquareText className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* Kontroller */}
-        <div className="flex flex-1 flex-col items-center gap-1 px-2">
+        {/* Orta: Kontroller + İnce Turuncu İlerleme Çubuğu */}
+        <div className="flex flex-1 flex-col items-center gap-1.5 px-2">
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={onToggleShuffle}
-              aria-label="Karıştır"
-              className={`cursor-pointer ${
-                shuffle ? 'text-[#ff5500]' : 'text-neutral-500 hover:text-neutral-300'
-              }`}
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-            </button>
             <button
               type="button"
               onClick={onPrev}
               aria-label="Önceki"
-              className="cursor-pointer text-neutral-500 hover:text-current"
+              className="cursor-pointer text-neutral-300 hover:text-white"
             >
               <SkipBack className="h-4 w-4" />
             </button>
@@ -158,24 +163,38 @@ export function PlayerBar({
               type="button"
               onClick={onTogglePlay}
               aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_20px_rgba(255,85,0,0.45)] transition hover:brightness-110"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_22px_rgba(255,85,0,0.5)] transition hover:brightness-110"
             >
-              {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+              {isPlaying ? (
+                <Pause className="h-4 w-4 fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
+              )}
             </button>
             <button
               type="button"
               onClick={onNext}
               aria-label="Sonraki"
-              className="cursor-pointer text-neutral-500 hover:text-current"
+              className="cursor-pointer text-neutral-300 hover:text-white"
             >
               <SkipForward className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onToggleShuffle}
+              aria-label="Karıştır"
+              className={`cursor-pointer ${
+                shuffle ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <Shuffle className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={onToggleRepeatOne}
               aria-label="Parçayı tekrarla"
               className={`cursor-pointer ${
-                repeatOne ? 'text-[#ff5500]' : 'text-neutral-500 hover:text-neutral-300'
+                repeatOne ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
               }`}
             >
               <Repeat1 className="h-3.5 w-3.5" />
@@ -191,7 +210,7 @@ export function PlayerBar({
                 }
                 aria-label="Benzer şarkılar radyosu"
                 className={`cursor-pointer ${
-                  radioMode ? 'text-[#ff5500]' : 'text-neutral-500 hover:text-neutral-300'
+                  radioMode ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" />
@@ -199,7 +218,7 @@ export function PlayerBar({
             )}
           </div>
 
-          <div className="flex w-full max-w-md items-center gap-2 text-[11px] tabular-nums text-neutral-500">
+          <div className="flex w-full max-w-lg items-center gap-2.5 text-[11px] font-mono tabular-nums text-neutral-400">
             <span>{formatTime(currentTime)}</span>
             <input
               type="range"
@@ -214,87 +233,13 @@ export function PlayerBar({
           </div>
         </div>
 
-        {/* Hız, Uyku Zamanlayıcısı, Uzamsal Ses + Ses (Tablet & Masaüstü) */}
-        <div className="hidden flex-wrap items-center justify-end gap-2 md:flex md:w-auto">
-          {onOpenCarMode && (
-            <button
-              type="button"
-              onClick={onOpenCarMode}
-              title={s.carMode}
-              aria-label={s.carMode}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-1 text-[11px] font-medium ${
-                darkMode
-                  ? 'border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]'
-                  : 'border-neutral-300 bg-neutral-50 text-neutral-700 hover:border-[#ff5500] hover:text-[#ff5500]'
-              }`}
-            >
-              <Car className="h-3.5 w-3.5" />
-            </button>
-          )}
-          <select
-            aria-label={lang === 'en' ? 'Playback speed' : 'Çalma hızı'}
-            value={String(playbackRate)}
-            onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
-            className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
-              darkMode
-                ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
-                : 'border-neutral-300 bg-neutral-50 text-neutral-800'
-            }`}
-          >
-            <option value="0.85">0.85x Slowed</option>
-            <option value="1">1x</option>
-            <option value="1.25">1.25x</option>
-          </select>
-
-          <div className="flex items-center gap-1">
-            <Timer
-              className={`h-3.5 w-3.5 ${sleepMinutesLeft ? 'text-[#ff5500]' : 'text-neutral-500'}`}
-            />
-            <select
-              aria-label={lang === 'en' ? 'Sleep timer' : 'Uyku zamanlayıcısı'}
-              value={sleepMinutesLeft === null ? '' : String(sleepMinutesLeft)}
-              onChange={(e) =>
-                onSleepTimerChange(e.target.value ? Number(e.target.value) : null)
-              }
-              className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
-                darkMode
-                  ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
-                  : 'border-neutral-300 bg-neutral-50 text-neutral-800'
-              }`}
-            >
-              <option value="">{s.sleepOff}</option>
-              <option value="15">{s.min15}</option>
-              <option value="30">{s.min30}</option>
-              <option value="60">{s.min60}</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <Headphones
-              className={`h-3.5 w-3.5 ${spatialMode !== 'standard' ? 'text-[#ff5500]' : 'text-neutral-500'}`}
-            />
-            <select
-              aria-label={lang === 'en' ? 'Sound profile' : 'Ses profili'}
-              value={spatialMode}
-              onChange={(e) => onSpatialModeChange(e.target.value as SpatialMode)}
-              className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium focus:outline-none ${
-                darkMode
-                  ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
-                  : 'border-neutral-300 bg-neutral-50 text-neutral-800'
-              }`}
-            >
-              <option value="standard">{s.stereo}</option>
-              <option value="atmos_hrtf">{s.atmos}</option>
-              <option value="concert">{s.concert}</option>
-              <option value="bass_boost">{s.bass}</option>
-            </select>
-          </div>
-
+        {/* Sağ: Ses + Sürüş Modu + HQ Rozeti + Tam Ekran (Seçenek A ile birebir) */}
+        <div className="hidden items-center justify-end gap-3 md:flex md:w-64 lg:w-72">
           <button
             type="button"
             onClick={() => onVolumeChange(volume > 0 ? 0 : 0.75)}
             aria-label="Ses"
-            className="cursor-pointer text-neutral-500 hover:text-current"
+            className="cursor-pointer text-neutral-400 hover:text-white"
           >
             {volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -306,8 +251,42 @@ export function PlayerBar({
             value={volume}
             onChange={(e) => onVolumeChange(Number(e.target.value))}
             aria-label="Ses seviyesi"
-            className="hidden h-1 w-16 cursor-pointer accent-[#ff5500] md:block"
+            className="h-1 w-20 cursor-pointer accent-[#ff5500]"
           />
+          {onOpenCarMode && (
+            <button
+              type="button"
+              onClick={onOpenCarMode}
+              title={s.carMode}
+              aria-label={s.carMode}
+              className="cursor-pointer text-neutral-400 hover:text-[#ff5500]"
+            >
+              <Car className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={cycleSpatial}
+            title={lang === 'en' ? 'Switch audio profile' : 'Ses profilini değiştir'}
+            className={`cursor-pointer whitespace-nowrap rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide transition hover:border-[#ff5500] hover:text-[#ff5500] ${
+              spatialMode !== 'standard'
+                ? 'border-[#ff5500]/50 bg-[#ff5500]/10 text-[#ff5500]'
+                : darkMode
+                  ? 'border-white/10 bg-white/[0.04] text-neutral-300'
+                  : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+            }`}
+          >
+            {spatialLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenNowPlaying}
+            aria-label="Tam ekran"
+            title={lang === 'en' ? 'Full screen' : 'Tam ekran'}
+            className="cursor-pointer text-neutral-400 hover:text-white"
+          >
+            <Maximize2 className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </footer>

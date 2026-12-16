@@ -1074,7 +1074,7 @@ export default function App() {
                 setTab('kesfet');
                 setSelectedArtist(null);
               }}
-              className="flex shrink-0 cursor-pointer items-center gap-2.5 text-base font-bold tracking-tight"
+              className="flex shrink-0 cursor-pointer items-center gap-2.5 pr-4 text-base font-bold tracking-tight border-r border-white/10"
             >
               <img
                 src="./ozsound-icon.png"
@@ -1213,7 +1213,7 @@ export default function App() {
                 }}
                 aria-label="Bildirimler"
                 title="Bildirimler"
-                className={`relative cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
+                className="relative cursor-pointer p-1.5 text-neutral-400 transition hover:text-white"
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotifs > 0 && (
@@ -1274,7 +1274,7 @@ export default function App() {
                 }}
                 aria-label="Oynatıcı ayarları"
                 title="Oynatıcı ayarları"
-                className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
+                className="cursor-pointer p-1.5 text-neutral-400 transition hover:text-white"
               >
                 <Settings className="h-4 w-4" />
               </button>
@@ -1374,27 +1374,26 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+                  <div className="mt-2.5 flex items-center justify-between border-t border-neutral-800/60 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
+                      className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-300 hover:border-[#ff5500]`}
+                    >
+                      {lang === 'tr' ? 'Dil: TR' : 'Lang: EN'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDarkMode((d) => !d)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] ${borderCls} text-neutral-300 hover:border-[#ff5500]`}
+                    >
+                      {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                      {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-              title="Dil değiştir / Switch language"
-              className={`hidden sm:inline-flex cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
-            >
-              {lang.toUpperCase()}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              aria-label={lang === 'en' ? 'Toggle theme' : 'Tema değiştir'}
-              className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:text-current`}
-            >
-              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
           </div>
         </div>
       </header>
