@@ -78,29 +78,62 @@ export function PlayerBar({
   onOpenNowPlaying,
   onOpenCarMode,
 }: PlayerBarProps) {
-  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const lastScrollYRef = useRef(0);
+  const userPinnedRef = useRef(false);
 
   useEffect(() => {
-    setMobileCollapsed(false);
+    setCollapsed(false);
+    userPinnedRef.current = false;
   }, [track?.id]);
 
   useEffect(() => {
-    const onScroll = () => {
-      if (window.innerWidth >= 768) {
-        setMobileCollapsed(false);
-        return;
-      }
+    const checkOverlapAndScroll = () => {
       const y = window.scrollY;
-      if (y > 40 && y > lastScrollYRef.current + 8) {
-        setMobileCollapsed(true);
-      } else if (y < 20) {
-        setMobileCollapsed(false);
+      const goingDown = y > lastScrollYRef.current + 6;
+      const mainEl = document.querySelector('main');
+      const mainRect = mainEl?.getBoundingClientRect();
+      // Ana içerik alt barın kapladığı alana (alt 96px) girdi mi?
+      const contentUnderBar = Boolean(mainRect && mainRect.bottom > window.innerHeight - 92);
+
+      if (goingDown && (y > 20 || contentUnderBar)) {
+        userPinnedRef.current = false;
+        setCollapsed(true);
+      } else if (y < 16 && !contentUnderBar) {
+        setCollapsed(false);
+      } else if (contentUnderBar && !userPinnedRef.current && y > 10) {
+        setCollapsed(true);
       }
       lastScrollYRef.current = y;
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+
+    const onResize = () => {
+      const mainEl = document.querySelector('main');
+      const mainRect = mainEl?.getBoundingClientRect();
+      const contentUnderBar = Boolean(mainRect && mainRect.bottom > window.innerHeight - 92);
+      if (contentUnderBar && !userPinnedRef.current) {
+        setCollapsed(true);
+      } else if (!contentUnderBar && window.scrollY < 16) {
+        setCollapsed(false);
+      }
+    };
+
+    const mainEl = document.querySelector('main');
+    const ro =
+      typeof ResizeObserver !== 'undefined' && mainEl
+        ? new ResizeObserver(() => {
+            onResize();
+          })
+        : null;
+    if (ro && mainEl) ro.observe(mainEl);
+
+    window.addEventListener('scroll', checkOverlapAndScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', checkOverlapAndScroll);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   if (!track) return null;
@@ -122,13 +155,16 @@ export function PlayerBar({
 
   return (
     <>
-      {/* Telefon aşağı kaydırırken gizlenen barı tek tıkla geri getiren mini cam buton */}
-      {mobileCollapsed && (
+      {/* Alt barın altına içerik geldiğinde gizlenen barı tek tıkla geri getiren mini cam buton (Telefon, Tablet & PC) */}
+      {collapsed && (
         <button
           type="button"
-          onClick={() => setMobileCollapsed(false)}
+          onClick={() => {
+            userPinnedRef.current = true;
+            setCollapsed(false);
+          }}
           aria-label={lang === 'en' ? 'Show player bar' : 'Oynatıcıyı göster'}
-          className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex cursor-pointer items-center gap-2 rounded-full border p-1.5 pr-3 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition active:scale-95 md:hidden ${
+          className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex cursor-pointer items-center gap-2 rounded-full border p-1.5 pr-3.5 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition hover:border-[#ff5500]/60 active:scale-95 sm:right-6 ${
             darkMode
               ? 'oz-glass-bar text-neutral-100'
               : 'border-neutral-200 bg-white/90 text-neutral-900'
@@ -145,14 +181,14 @@ export function PlayerBar({
               {track.title.slice(0, 2).toUpperCase()}
             </span>
           )}
-          <span className="max-w-[110px] truncate text-xs font-semibold">{track.title}</span>
+          <span className="max-w-[140px] truncate text-xs font-semibold">{track.title}</span>
           <ChevronUp className="h-3.5 w-3.5 text-[#ff5500]" />
         </button>
       )}
 
       <footer
-        className={`fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 transition-all duration-300 sm:px-6 sm:pb-3.5 md:translate-y-0 md:opacity-100 md:pointer-events-auto ${
-          mobileCollapsed ? 'pointer-events-none translate-y-[120%] opacity-0' : 'translate-y-0 opacity-100'
+        className={`fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 transition-all duration-300 sm:px-6 sm:pb-3.5 ${
+          collapsed ? 'pointer-events-none translate-y-[120%] opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
       <div
