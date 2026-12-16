@@ -2,57 +2,65 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, Instagram, Link2, Share2, X } from 'lucide-react';
 import type { Track } from '../types/music';
 
-type StoryTheme = 'dark' | 'light' | 'accent';
+type StoryTheme = 'glass' | 'ember' | 'light';
 
 const THEMES: Record<
   StoryTheme,
   {
     label: string;
     bg: string;
-    cardBg: string;
-    coverBg: string;
-    border: string;
+    glow1: string;
+    glow2: string;
+    cardFill: string;
+    cardBorder: string;
     fg: string;
     muted: string;
     accent: string;
     pillBg: string;
+    pillBorder: string;
     pillFg: string;
   }
 > = {
-  dark: {
-    label: 'Koyu',
-    bg: '#0c0c0c',
-    cardBg: '#141414',
-    coverBg: '#1c1c1c',
-    border: '#262626',
-    fg: '#f5f5f5',
-    muted: '#9a9a9a',
+  glass: {
+    label: 'Sahne Işığı Cam',
+    bg: '#08080a',
+    glow1: 'rgba(255, 85, 0, 0.34)',
+    glow2: 'rgba(255, 115, 29, 0.24)',
+    cardFill: 'rgba(255, 255, 255, 0.045)',
+    cardBorder: 'rgba(255, 255, 255, 0.14)',
+    fg: '#ffffff',
+    muted: '#a1a1aa',
     accent: '#ff5500',
+    pillBg: 'rgba(255, 255, 255, 0.08)',
+    pillBorder: 'rgba(255, 255, 255, 0.16)',
+    pillFg: '#ffffff',
+  },
+  ember: {
+    label: 'Kor Turuncu',
+    bg: '#160904',
+    glow1: 'rgba(255, 85, 0, 0.5)',
+    glow2: 'rgba(255, 130, 40, 0.3)',
+    cardFill: 'rgba(255, 255, 255, 0.06)',
+    cardBorder: 'rgba(255, 120, 50, 0.25)',
+    fg: '#ffffff',
+    muted: '#e6b8a2',
+    accent: '#ff6a1a',
     pillBg: '#ff5500',
+    pillBorder: 'rgba(255, 255, 255, 0.2)',
     pillFg: '#ffffff',
   },
   light: {
-    label: 'Açık',
-    bg: '#f5f5f5',
-    cardBg: '#ffffff',
-    coverBg: '#1a1a1a',
-    border: '#e5e5e5',
-    fg: '#141414',
-    muted: '#666666',
+    label: 'Açık Cam',
+    bg: '#f4f4f6',
+    glow1: 'rgba(255, 85, 0, 0.16)',
+    glow2: 'rgba(255, 130, 50, 0.12)',
+    cardFill: 'rgba(255, 255, 255, 0.82)',
+    cardBorder: 'rgba(0, 0, 0, 0.09)',
+    fg: '#141416',
+    muted: '#52525b',
     accent: '#ff5500',
-    pillBg: '#141414',
-    pillFg: '#ffffff',
-  },
-  accent: {
-    label: 'Turuncu',
-    bg: '#ff5500',
-    cardBg: '#e64d00',
-    coverBg: '#141414',
-    border: '#ff7733',
-    fg: '#ffffff',
-    muted: '#ffe3d4',
-    accent: '#ffffff',
-    pillBg: '#141414',
+    pillBg: '#141416',
+    pillBorder: 'rgba(0, 0, 0, 0.12)',
     pillFg: '#ffffff',
   },
 };
@@ -130,7 +138,7 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
       .filter(Boolean);
   }, [track]);
 
-  const [theme, setTheme] = useState<StoryTheme>('dark');
+  const [theme, setTheme] = useState<StoryTheme>('glass');
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
@@ -190,28 +198,49 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    // 1. Arka plan
+    // 1. Koyu Obsidyen Arka Plan + Sıcak Turuncu Sahne Işıkları (Seçenek 1)
     ctx.fillStyle = palette.bg;
     ctx.fillRect(0, 0, 1080, 1920);
 
-    // Üst marka barı (ortalanmış)
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.arc(432, 134, 11, 0, Math.PI * 2);
+    const topGlow = ctx.createRadialGradient(540, 120, 40, 540, 260, 760);
+    topGlow.addColorStop(0, palette.glow1);
+    topGlow.addColorStop(1, 'rgba(255, 85, 0, 0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    const bottomGlow = ctx.createRadialGradient(180, 1780, 30, 240, 1700, 680);
+    bottomGlow.addColorStop(0, palette.glow2);
+    bottomGlow.addColorStop(1, 'rgba(255, 85, 0, 0)');
+    ctx.fillStyle = bottomGlow;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // 2. Yüzen Buzlu Cam Kart Çerçevesi
+    const cardX = 76;
+    const cardY = 128;
+    const cardW = 928;
+    const cardH = 1664;
+    ctx.save();
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 52);
+    ctx.fillStyle = palette.cardFill;
     ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.cardBorder;
+    ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = palette.fg;
-    ctx.font = '700 36px Inter, system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('OzSound', 458, 146);
-
-    // 2. Ortada Büyük Albüm Kapağı (580×580)
-    const coverSize = 580;
+    // 3. Ortada Büyük Albüm Kapağı (540×540) + Turuncu Ambiyans Halesi
+    const coverSize = 540;
     const coverX = (1080 - coverSize) / 2;
     const coverY = 230;
 
+    const halo = ctx.createRadialGradient(540, coverY + coverSize / 2, 120, 540, coverY + coverSize / 2, 420);
+    halo.addColorStop(0, 'rgba(255, 85, 0, 0.38)');
+    halo.addColorStop(1, 'rgba(255, 85, 0, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, coverY - 140, 1080, coverSize + 280);
+
     ctx.save();
-    drawRoundedRect(ctx, coverX, coverY, coverSize, coverSize, 32);
+    drawRoundedRect(ctx, coverX, coverY, coverSize, coverSize, 38);
     ctx.clip();
 
     const coverImg = track.coverImageUrl ? await loadImage(track.coverImageUrl) : null;
@@ -221,96 +250,94 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
       const sy = (coverImg.height - minSide) / 2;
       ctx.drawImage(coverImg, sx, sy, minSide, minSide, coverX, coverY, coverSize, coverSize);
     } else {
-      ctx.fillStyle = palette.coverBg;
+      const coverGrad = ctx.createLinearGradient(coverX, coverY, coverX + coverSize, coverY + coverSize);
+      coverGrad.addColorStop(0, '#ff5500');
+      coverGrad.addColorStop(0.5, '#3a1608');
+      coverGrad.addColorStop(1, '#0e0e12');
+      ctx.fillStyle = coverGrad;
       ctx.fillRect(coverX, coverY, coverSize, coverSize);
 
-      // Minimal plak halkaları
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 3;
-      for (const r of [220, 175, 130]) {
-        ctx.beginPath();
-        ctx.arc(540, coverY + coverSize / 2, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = palette.accent;
-      ctx.beginPath();
-      ctx.arc(540, coverY + coverSize / 2, 18, 0, Math.PI * 2);
-      ctx.fill();
-
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 120px Inter, system-ui, sans-serif';
+      ctx.font = '800 148px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(track.artist.slice(0, 2).toUpperCase(), 540, coverY + coverSize / 2 + 42);
+      ctx.fillText(track.title.slice(0, 2).toUpperCase(), 540, coverY + coverSize / 2 + 52);
     }
     ctx.restore();
 
-    // Kapak çerçevesi
-    ctx.strokeStyle = palette.border;
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
     ctx.lineWidth = 3;
-    drawRoundedRect(ctx, coverX, coverY, coverSize, coverSize, 32);
+    drawRoundedRect(ctx, coverX, coverY, coverSize, coverSize, 38);
     ctx.stroke();
 
-    // 3. Kapağın Hemen Altında Şarkı Adı
+    // 4. Şarkı Adı & Sanatçı
     ctx.textAlign = 'center';
     ctx.fillStyle = palette.fg;
-    ctx.font = '700 54px Inter, system-ui, sans-serif';
-    const titleLines = wrapCanvasText(ctx, track.title, 860).slice(0, 2);
-    let y = coverY + coverSize + 92;
+    ctx.font = '800 58px Inter, system-ui, sans-serif';
+    const titleLines = wrapCanvasText(ctx, track.title, 800).slice(0, 2);
+    let y = coverY + coverSize + 96;
     for (const tl of titleLines) {
       ctx.fillText(tl, 540, y);
-      y += 66;
+      y += 68;
     }
 
-    // 4. Onun Altında Sanatçı Adı
     ctx.fillStyle = palette.muted;
     ctx.font = '500 36px Inter, system-ui, sans-serif';
     ctx.fillText(track.artist, 540, y + 6);
-    y += 42;
+    y += 72;
 
-    // 5. Sanatçının Hemen Altında "OzSound'da Dinle" Etiketi (Güvenli Orta Alan)
-    const pillW = 360;
-    const pillH = 62;
-    const pillX = (1080 - pillW) / 2;
-    ctx.fillStyle = palette.pillBg;
-    drawRoundedRect(ctx, pillX, y, pillW, pillH, 31);
-    ctx.fill();
+    // 5. Ortadan Aynalı İnce Turuncu Dalga Formu (Seçenek 1 imzası)
+    const bars = track.waveform.slice(0, 48);
+    const barW = 7;
+    const gap = 8;
+    const totalWaveW = bars.length * (barW + gap) - gap;
+    const waveStartX = (1080 - totalWaveW) / 2;
+    const waveCenterY = y + 36;
+    bars.forEach((p, idx) => {
+      const halfH = Math.max(8, Math.round(p * 46));
+      ctx.fillStyle = palette.accent;
+      ctx.globalAlpha = idx < 28 ? 0.95 : 0.32;
+      drawRoundedRect(ctx, waveStartX + idx * (barW + gap), waveCenterY - halfH, barW, halfH * 2, 4);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    y = waveCenterY + 104;
 
-    ctx.fillStyle = palette.pillFg;
-    ctx.font = '700 28px Inter, system-ui, sans-serif';
-    ctx.fillText("OzSound'da Dinle", 540, y + 40);
-    y += pillH + 58;
-
-    // 6. Onun Altında Şarkı Sözlerinin Başından Bir Kısım
+    // 6. Seçili Şarkı Sözleri
     ctx.fillStyle = palette.fg;
-    ctx.font = '600 40px Inter, system-ui, sans-serif';
-    for (const raw of openingLyricPreview.slice(0, 4)) {
-      const wrapped = wrapCanvasText(ctx, raw, 840);
+    ctx.font = '600 38px Inter, system-ui, sans-serif';
+    for (const raw of openingLyricPreview.slice(0, 3)) {
+      const wrapped = wrapCanvasText(ctx, raw, 780);
       for (const wLine of wrapped) {
-        if (y > 1620) break;
+        if (y > 1545) break;
         ctx.fillText(wLine, 540, y);
-        y += 58;
+        y += 54;
       }
       y += 12;
     }
 
-    // 7. Alt Dalga Formu
-    const bars = track.waveform.slice(0, 36);
-    const barW = 12;
-    const gap = 8;
-    const totalWaveW = bars.length * (barW + gap) - gap;
-    const waveStartX = (1080 - totalWaveW) / 2;
-    const waveBaseY = 1780;
-    bars.forEach((p, idx) => {
-      const h = Math.max(18, Math.round(p * 74));
-      ctx.fillStyle = idx < 15 ? palette.accent : palette.muted;
-      ctx.globalAlpha = idx < 15 ? 1 : 0.35;
-      ctx.fillRect(waveStartX + idx * (barW + gap), waveBaseY - h, barW, h);
-    });
-    ctx.globalAlpha = 1;
+    // 7. Alt Buzlu Cam "OzSound'da Dinle" Hap Rozeti
+    const pillW = 460;
+    const pillH = 84;
+    const pillX = (1080 - pillW) / 2;
+    const pillY = 1628;
+    ctx.save();
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 42);
+    ctx.fillStyle = palette.pillBg;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = palette.pillBorder;
+    ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = palette.muted;
-    ctx.font = '500 24px Inter, system-ui, sans-serif';
-    ctx.fillText(`osmanuguz.github.io/OzSound/?track=${track.id}`, 540, 1846);
+    ctx.fillStyle = palette.accent;
+    ctx.beginPath();
+    ctx.arc(pillX + 54, pillY + pillH / 2, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = palette.pillFg;
+    ctx.font = '700 32px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("OzSound'da Dinle", 540 + 18, pillY + 53);
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   };
@@ -355,108 +382,129 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
     }
   };
 
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
+    >
       <div
-        className={`flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border ${borderCls} ${
-          darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
+        onClick={(e) => e.stopPropagation()}
+        className={`flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+          darkMode
+            ? 'border-white/12 bg-[#121216]/92 text-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
       >
-        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Instagram className="h-4 w-4 text-[#ff5500]" />
+        <div className={`flex items-center justify-between border-b px-6 py-4 ${borderCls}`}>
+          <div className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+              <Instagram className="h-4 w-4" />
+            </span>
             Instagram Story Kartı
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+              darkMode
+                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
+                : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+            }`}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 overflow-y-auto p-5 md:grid-cols-2">
-          {/* Canlı 9:16 Story Önizleme — Ortada Büyük Kapak → Şarkı → Sanatçı → Sözler */}
+        <div className="grid grid-cols-1 gap-6 overflow-y-auto p-6 md:grid-cols-2">
+          {/* Canlı 9:16 Story Önizleme — Seçenek 1: Sahne Işığı & Buzlu Cam */}
           <div className="flex justify-center">
             <div
-              className="flex aspect-[9/16] w-full max-w-[260px] flex-col items-center justify-between rounded-xl border p-4 text-center"
+              className="relative flex aspect-[9/16] w-full max-w-[270px] items-center justify-center overflow-hidden rounded-3xl border p-3.5 shadow-2xl"
               style={{
                 backgroundColor: palette.bg,
-                color: palette.fg,
-                borderColor: palette.border,
+                backgroundImage: `radial-gradient(ellipse 80% 45% at 50% 4%, ${palette.glow1}, transparent 65%), radial-gradient(ellipse 65% 40% at 12% 94%, ${palette.glow2}, transparent 65%)`,
+                borderColor: palette.cardBorder,
               }}
             >
-              {/* Üst Marka */}
-              <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                <img
-                  src="./ozsound-icon.png"
-                  alt="OzSound"
-                  className="h-4 w-4 rounded-xs object-cover"
-                />
-                OzSound
-              </div>
-
-              {/* Ortada Büyük Kapak + Şarkı + Sanatçı + Sözler */}
-              <div className="flex w-full flex-col items-center">
-                <div
-                  className="mb-3 flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border"
-                  style={{
-                    backgroundColor: palette.coverBg,
-                    borderColor: palette.border,
-                  }}
-                >
-                  {track.coverImageUrl ? (
-                    <img
-                      src={track.coverImageUrl}
-                      alt={track.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-3xl font-bold tracking-wider text-white">
-                      {track.artist.slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-
-                <div className="line-clamp-1 text-sm font-bold">{track.title}</div>
-                <div className="mt-0.5 text-[11px]" style={{ color: palette.muted }}>
-                  {track.artist}
-                </div>
-
-                <div
-                  className="my-2.5 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[9px] font-bold"
-                  style={{ backgroundColor: palette.pillBg, color: palette.pillFg }}
-                >
-                  <Link2 className="h-2.5 w-2.5" /> OzSound’da Dinle
-                </div>
-
-                <div className="space-y-1 px-1 text-[11px] font-medium leading-snug">
-                  {openingLyricPreview.slice(0, 4).map((line, i) => (
-                    <p key={i} className="line-clamp-2">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              </div>
-
-              {/* Alt Dalga Formu */}
-              <div className="w-full space-y-1">
-                <div className="mx-auto flex h-4 w-4/5 items-end gap-[2px]">
-                  {track.waveform.slice(0, 26).map((p, idx) => (
-                    <span
-                      key={idx}
-                      className="flex-1 rounded-[1px]"
+              <div
+                className="flex h-full w-full flex-col items-center justify-between rounded-2xl border px-4 py-5 text-center backdrop-blur-xl"
+                style={{
+                  backgroundColor: palette.cardFill,
+                  borderColor: palette.cardBorder,
+                  color: palette.fg,
+                }}
+              >
+                {/* Ortada Büyük Ambiyanslı Kapak + Başlık */}
+                <div className="flex w-full flex-col items-center">
+                  <div className="relative mb-3.5">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-3 rounded-2xl opacity-55 blur-xl"
                       style={{
-                        height: `${Math.max(20, Math.round(p * 100))}%`,
-                        backgroundColor: idx < 11 ? palette.accent : palette.muted,
-                        opacity: idx < 11 ? 1 : 0.35,
+                        background:
+                          'radial-gradient(circle, rgba(255,85,0,0.6), transparent 70%)',
                       }}
                     />
-                  ))}
+                    <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-2xl border border-white/15 shadow-xl">
+                      {track.coverImageUrl ? (
+                        <img
+                          src={track.coverImageUrl}
+                          alt={track.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500]/90 via-[#3a1608] to-[#0e0e12] text-3xl font-extrabold text-white">
+                          {track.title.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="line-clamp-1 text-sm font-extrabold tracking-tight">
+                    {track.title}
+                  </div>
+                  <div className="mt-0.5 text-[11px]" style={{ color: palette.muted }}>
+                    {track.artist}
+                  </div>
+
+                  {/* Ortadan Aynalı İnce Turuncu Dalga Formu */}
+                  <div className="my-3.5 flex h-7 w-full items-center justify-center gap-[2px]">
+                    {track.waveform.slice(0, 32).map((p, idx) => (
+                      <span
+                        key={idx}
+                        className="w-[2.5px] rounded-full"
+                        style={{
+                          height: `${Math.max(18, Math.round(p * 100))}%`,
+                          backgroundColor: palette.accent,
+                          opacity: idx < 19 ? 0.95 : 0.32,
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="space-y-1 px-1 text-[11px] font-medium leading-snug">
+                    {openingLyricPreview.slice(0, 3).map((line, i) => (
+                      <p key={i} className="line-clamp-2">
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Alt Cam "OzSound'da Dinle" Rozeti */}
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[10px] font-bold backdrop-blur-md"
+                  style={{
+                    backgroundColor: palette.pillBg,
+                    borderColor: palette.pillBorder,
+                    color: palette.pillFg,
+                  }}
+                >
+                  <span className="h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_8px_rgba(255,85,0,0.9)]" />
+                  OzSound’da Dinle
                 </div>
               </div>
             </div>
@@ -466,19 +514,21 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
           <div className="flex flex-col justify-between space-y-4">
             <div className="space-y-4">
               <div>
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
                   Kart Teması
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {(Object.keys(THEMES) as StoryTheme[]).map((key) => (
                     <button
                       key={key}
                       type="button"
                       onClick={() => setTheme(key)}
-                      className={`cursor-pointer rounded border px-3 py-1.5 text-xs font-medium ${
+                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                         theme === key
-                          ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                          : `${borderCls} text-neutral-400 hover:text-current`
+                          ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_2px_12px_rgba(255,85,0,0.4)]'
+                          : darkMode
+                            ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
+                            : 'border-neutral-200 bg-neutral-100 text-neutral-700'
                       }`}
                     >
                       {THEMES[key].label}
@@ -488,11 +538,11 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
               </div>
 
               <div>
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                  Şarkı Sözleri (Başlangıç satırları seçili · en fazla 4 satır)
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                  Şarkı Sözleri (en fazla 3–4 satır)
                 </div>
                 {lyricLines.length === 0 ? (
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-neutral-400">
                     Bu parça enstrümantal; kapak altında parça açıklaması gösterilecek.
                   </p>
                 ) : (
@@ -504,10 +554,12 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                           key={i}
                           type="button"
                           onClick={() => toggleLine(i)}
-                          className={`w-full cursor-pointer rounded border px-2.5 py-1.5 text-left text-xs transition ${
+                          className={`w-full cursor-pointer rounded-xl border px-3 py-2 text-left text-xs transition ${
                             active
-                              ? 'border-[#ff5500] bg-[#ff5500]/10 font-medium'
-                              : `${borderCls} text-neutral-500 hover:text-current`
+                              ? 'border-[#ff5500]/60 bg-[#ff5500]/15 font-semibold text-[#ff5500]'
+                              : darkMode
+                                ? 'border-white/10 bg-white/[0.03] text-neutral-400 hover:border-white/20 hover:text-white'
+                                : 'border-neutral-200 bg-neutral-50 text-neutral-600'
                           }`}
                         >
                           {line}
@@ -519,20 +571,28 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
               </div>
 
               {/* Doğrudan Şarkı Yönlendirme Linki */}
-              <div className={`rounded border p-2.5 ${borderCls}`}>
-                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
-                  Story Bağlantı Etiketi (Tıklanınca bu şarkıyı açar)
+              <div
+                className={`rounded-2xl border p-3 ${
+                  darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'
+                }`}
+              >
+                <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                  <Link2 className="h-3 w-3 text-[#ff5500]" /> Story Bağlantı Linki
                 </div>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 truncate text-[11px] text-neutral-400">{trackUrl}</code>
                   <button
                     type="button"
                     onClick={copyTrackLink}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-neutral-700 px-2 py-1 text-[11px] hover:border-[#ff5500]"
+                    className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition ${
+                      darkMode
+                        ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]'
+                        : 'border-neutral-300 bg-white text-neutral-700'
+                    }`}
                   >
                     {linkCopied ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-500" /> Kopyalandı
+                        <Check className="h-3 w-3 text-emerald-400" /> Kopyalandı
                       </>
                     ) : (
                       <>
@@ -549,20 +609,24 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => handleShareOrDownload(true)}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded bg-[#ff5500] px-4 py-2.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ff5500] px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_20px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
               >
-                <Share2 className="h-4 w-4" /> Instagram Story’de Paylaş (Link Kopyalanır)
+                <Share2 className="h-4 w-4" /> Instagram Story’de Paylaş
               </button>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => handleShareOrDownload(false)}
-                className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded border px-4 py-2 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
+                className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
               >
                 <Download className="h-3.5 w-3.5" /> PNG İndir (1080×1920)
               </button>
               {doneMsg && (
-                <div className="flex items-start gap-1.5 text-xs text-emerald-500">
+                <div className="flex items-start gap-1.5 text-xs text-emerald-400">
                   <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>{doneMsg}</span>
                 </div>
