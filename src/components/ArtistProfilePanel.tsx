@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, Camera, Check, Copy, ExternalLink, HeartHandshake, Link2, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
+import { VerifiedBadge } from './VerifiedBadge';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -63,6 +64,8 @@ interface ArtistProfilePanelProps {
   artist: string;
   tracks: Track[];
   isFollowed: boolean;
+  cloudFollowerCount?: number;
+  isVerified?: boolean;
   darkMode: boolean;
   canEdit: boolean;
   customProfile?: ArtistProfileCustomization;
@@ -76,6 +79,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   artist,
   tracks,
   isFollowed,
+  cloudFollowerCount,
+  isVerified = false,
   darkMode,
   canEdit,
   customProfile,
@@ -113,7 +118,10 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   };
   const activeBio = customProfile?.bio?.trim() ? customProfile.bio : meta.bio;
   const activeAvatar = customProfile?.avatarDataUrl;
-  const followerCount = meta.baseFollowers + (isFollowed ? 1 : 0);
+  const approvedCount = artistTracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved').length;
+  const effectiveVerified = isVerified || approvedCount >= 10;
+  const followerCount =
+    cloudFollowerCount !== undefined ? cloudFollowerCount : (isFollowed ? 1 : 0);
 
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
@@ -175,7 +183,10 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           )}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-extrabold tracking-tight">{artist}</h2>
+              <h2 className="inline-flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
+                <span>{artist}</span>
+                {effectiveVerified && <VerifiedBadge size={18} />}
+              </h2>
               <span
                 className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
                   darkMode
@@ -183,8 +194,13 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                     : 'border-neutral-200 bg-neutral-100 text-neutral-600'
                 }`}
               >
-                Bağımsız Sanatçı
+                {effectiveVerified ? 'Doğrulanmış Sanatçı' : 'Bağımsız Sanatçı'}
               </span>
+              {!effectiveVerified && canEdit && (
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-medium text-neutral-400">
+                  Doğrulama: {Math.min(approvedCount, 10)}/10 şarkı
+                </span>
+              )}
               {badges.map((b) => (
                 <span
                   key={b}

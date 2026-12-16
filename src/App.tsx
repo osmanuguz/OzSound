@@ -60,18 +60,23 @@ import {
   incrementCommunityPlayCount,
   isAdminEmail,
   moderateCommunityTrack,
+  normalizeArtistKey,
   publishCommunityComment,
   publishCommunityTrack,
+  publishVerifiedArtist,
   saveCloudLibrary,
   sendListeningRoomMessage,
   signInWithGoogle,
   signOutUser,
   subscribeAuth,
+  subscribeCloudFollowerCounts,
   subscribeCloudLibrary,
   subscribeCollabPosts,
   subscribeCommunityComments,
   subscribeCommunityTracks,
   subscribeListeningRoom,
+  subscribeVerifiedArtists,
+  toggleCloudArtistFollow,
   updateCommunityTrack,
   uploadCommunityAudioChunks,
 } from './lib/cloudSync';
@@ -91,6 +96,7 @@ import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { ChartsPanel } from './components/ChartsPanel';
 import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
+import { VerifiedBadge } from './components/VerifiedBadge';
 import { type Track } from './types/music';
 
 const EQ_FREQS = [60, 230, 910, 3600, 14000] as const;
@@ -327,6 +333,38 @@ export default function App() {
     >
   >({});
   const [aiScanningId, setAiScanningId] = useState<string | null>(null);
+  const [cloudFollowerCounts, setCloudFollowerCounts] = useState<Record<string, number>>({});
+  const [verifiedArtistKeys, setVerifiedArtistKeys] = useState<Set<string>>(
+    () => new Set(['ozsound', 'ozsound_official', 'ozsoundofficial'])
+  );
+
+  const isArtistVerified = (artistName?: string | null): boolean => {
+    if (!artistName || !artistName.trim()) return false;
+    const key = normalizeArtistKey(artistName);
+    if (verifiedArtistKeys.has(key)) return true;
+    const myAdminName = (myProfile.displayName || cloudUser?.displayName || '').trim();
+    if (isAdmin && myAdminName && normalizeArtistKey(myAdminName) === key) return true;
+    const approvedByArtist = tracks.filter(
+      (t) =>
+        (t.moderationStatus ?? 'approved') === 'approved' &&
+        normalizeArtistKey(t.artist) === key
+    ).length;
+    return approvedByArtist >= 10;
+  };
+
+  const handleToggleFollow = (artistName: string) => {
+    const willFollow = !followedArtists.includes(artistName);
+    toggleFollowArtist(artistName);
+    if (cloudUser) {
+      toggleCloudArtistFollow(artistName, willFollow).catch(() => {});
+    }
+    showToast(
+      'success',
+      willFollow
+        ? `${artistName} takip edilmeye başlandı!`
+        : `${artistName} takipten çıkarıldı.`
+    );
+  };
 
   const handleScanWithAi = async (track: Track) => {
     setAiScanningId(track.id);
@@ -585,11 +623,19 @@ export default function App() {
     const unsubCollab = subscribeCollabPosts((posts) => {
       setCollabPosts(posts);
     });
+    const unsubFollows = subscribeCloudFollowerCounts((counts) => {
+      setCloudFollowerCounts(counts);
+    });
+    const unsubVerified = subscribeVerifiedArtists((keys) => {
+      setVerifiedArtistKeys(keys);
+    });
     return () => {
       unsubAuth();
       unsubComments();
       unsubTracks();
       unsubCollab();
+      unsubFollows();
+      unsubVerified();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
 
@@ -614,6 +660,15 @@ export default function App() {
   }, [cloudUser, cloudTracksLoaded, tracks]);
 
   // Yapay zeka arka planda zorla çalıştırılmaz; yalnızca sanatçı yüklerken isterse saniyeleme yapar.
+
+  // Yönetici hesabı (ozsoundofficial@gmail.com) giriş yaptığında sanatçı adını doğrulanmış olarak buluta kaydet
+  useEffect(() => {
+    if (!cloudUser || !isAdmin) return;
+    const adminArtistName = (myProfile.displayName || cloudUser.displayName || 'OzSound').trim();
+    if (adminArtistName) {
+      publishVerifiedArtist(adminArtistName).catch(() => {});
+    }
+  }, [cloudUser, isAdmin, myProfile.displayName]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -2058,8 +2113,10 @@ export default function App() {
             {selectedArtist && (
               <ArtistProfilePanel
                 artist={selectedArtist}
-                tracks={tracks}
+                tracks={approvedTracks}
                 isFollowed={followedArtists.includes(selectedArtist)}
+                cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
+                isVerified={isArtistVerified(selectedArtist)}
                 darkMode={darkMode}
                 canEdit={Boolean(
                   cloudUser &&
@@ -2078,7 +2135,7 @@ export default function App() {
                 onSaveProfile={(patch) =>
                   updateArtistProfile(selectedArtist, { ...patch, ownerUid: cloudUser?.uid })
                 }
-                onToggleFollow={() => toggleFollowArtist(selectedArtist)}
+                onToggleFollow={() => handleToggleFollow(selectedArtist)}
                 onPlayTrack={handleTrackPlayClick}
                 onClose={() => setSelectedArtist(null)}
               />
@@ -2169,9 +2226,10 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSelectedArtist(track.artist)}
-                          className="block max-w-full cursor-pointer truncate text-left text-xs text-neutral-400 hover:text-white hover:underline"
+                          className="inline-flex max-w-full cursor-pointer items-center gap-1 truncate text-left text-xs text-neutral-400 hover:text-white hover:underline"
                         >
-                          {track.artist}
+                          <span className="truncate">{track.artist}</span>
+                          {isArtistVerified(track.artist) && <VerifiedBadge size={13} />}
                         </button>
                       </div>
 
@@ -2431,6 +2489,7 @@ export default function App() {
                                         <div className="flex items-center justify-between gap-2">
                                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                             <span className="truncate font-semibold">{c.author}</span>
+                                            {isArtistVerified(c.author) && <VerifiedBadge size={13} />}
                                             {isArtistComment && (
                                               <span className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#ff5500]">
                                                 {lang === 'en' ? 'Artist' : 'Sanatçı'}

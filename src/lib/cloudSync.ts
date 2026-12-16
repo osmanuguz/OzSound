@@ -430,6 +430,89 @@ export async function moderateCommunityTrack(
   );
 }
 
+function normalizeArtistKey(artist: string): string {
+  return artist
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9ğüşıöç]+/gi, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+}
+
+/** Hesaplar arası gerçek bulut takip / takipten çıkma */
+export async function toggleCloudArtistFollow(artist: string, follow: boolean): Promise<void> {
+  if (!auth.currentUser) return;
+  const key = normalizeArtistKey(artist);
+  if (!key) return;
+  const followId = `${auth.currentUser.uid}__${key}`;
+  const ref = doc(db, 'artist_follows', followId);
+  if (follow) {
+    await setDoc(ref, {
+      followerUid: auth.currentUser.uid,
+      artistName: artist.trim(),
+      artistKey: key,
+      createdAtMs: Date.now(),
+    });
+  } else {
+    await deleteDoc(ref).catch(() => {});
+  }
+}
+
+/** Tüm sanatçıların gerçek bulut takipçi sayılarını canlı dinler */
+export function subscribeCloudFollowerCounts(
+  onCounts: (counts: Record<string, number>) => void
+): () => void {
+  return onSnapshot(
+    collection(db, 'artist_follows'),
+    (snap) => {
+      const counts: Record<string, number> = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const key = String(d.artistKey || normalizeArtistKey(String(d.artistName || '')));
+        if (!key) return;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      onCounts(counts);
+    },
+    (err) => console.warn('Takipçi sayısı dinleme uyarısı:', err)
+  );
+}
+
+/** Yönetici/resmi doğrulanmış hesap adını buluta kaydeder (tüm kullanıcılar rozeti görsün) */
+export async function publishVerifiedArtist(artistName: string): Promise<void> {
+  if (!auth.currentUser || !isAdminEmail(auth.currentUser.email)) return;
+  const key = normalizeArtistKey(artistName);
+  if (!key) return;
+  await setDoc(
+    doc(db, 'verified_artists', key),
+    {
+      artistName: artistName.trim(),
+      artistKey: key,
+      verifiedBy: auth.currentUser.email,
+      updatedAtMs: Date.now(),
+    },
+    { merge: true }
+  );
+}
+
+export function subscribeVerifiedArtists(onKeys: (keys: Set<string>) => void): () => void {
+  return onSnapshot(
+    collection(db, 'verified_artists'),
+    (snap) => {
+      const keys = new Set<string>(['ozsound', 'ozsound_official', 'ozsoundofficial']);
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const key = String(d.artistKey || docSnap.id);
+        if (key) keys.add(key);
+      });
+      onKeys(keys);
+    },
+    () => onKeys(new Set(['ozsound', 'ozsound_official', 'ozsoundofficial']))
+  );
+}
+
+export { normalizeArtistKey };
+
 export async function updateCommunityTrack(
   trackId: string,
   patch: Partial<
