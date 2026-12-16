@@ -313,18 +313,19 @@ export function PlayerBar({
             )}
           </div>
 
-          <div className="flex w-full max-w-lg items-center gap-2.5 text-[11px] font-mono tabular-nums text-neutral-400">
-            <span>{formatTime(currentTime)}</span>
+          <div className="flex w-full max-w-lg items-center gap-2.5 text-[11px] font-medium tracking-tight tabular-nums text-neutral-400">
+            <span className="min-w-[2.25rem] text-right">{formatTime(currentTime)}</span>
             <input
               type="range"
               min={0}
               max={Math.max(duration, 1)}
+              step={0.25}
               value={Math.min(currentTime, duration)}
               onChange={(e) => onSeek(Number(e.target.value))}
               aria-label="Şarkı ilerleme"
               className="h-1 flex-1 cursor-pointer accent-[#ff5500]"
             />
-            <span>{formatTime(duration)}</span>
+            <span className="min-w-[2.25rem]">{formatTime(duration)}</span>
           </div>
         </div>
 

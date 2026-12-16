@@ -559,12 +559,12 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="w-5 font-mono font-bold tabular-nums text-[#ff5500]">
+                        <span className="w-5 font-bold tracking-tight tabular-nums text-[#ff5500]">
                           #{idx + 1}
                         </span>
                         <span className="truncate font-semibold">{t.title}</span>
                       </div>
-                      <span className="ml-2 shrink-0 font-mono text-[11px] tabular-nums text-neutral-400">
+                      <span className="ml-2 shrink-0 text-[11px] font-medium tracking-tight tabular-nums text-neutral-400">
                         {t.plays.toLocaleString('tr-TR')} · {formatTime(t.durationSec)}
                       </span>
                     </button>

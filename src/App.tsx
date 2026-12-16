@@ -1026,16 +1026,37 @@ export default function App() {
     nodes.karaokeGain.gain.setTargetAtTime(karaokeMode ? 1 : 0, now, 0.08);
   }, [karaokeMode]);
 
-  // Şu An Çalıyor veya Sürüş Modu açıkken harf harf Apple Music söz akışı için 100ms hassas zamanlayıcı
+  // Oynatma zamanlayıcısı + harf harf Apple Music söz akışı için kesintisiz sayaç (Alt Bar + Tam Ekran)
+  const playNextRef = useRef(playNext);
+  playNextRef.current = playNext;
+
   useEffect(() => {
-    if (!isPlaying || (!nowPlayingOpen && !carModeOpen)) return;
+    if (!isPlaying || !activeTrackId) return;
+    const tickMs = nowPlayingOpen || carModeOpen ? 100 : 250;
     const id = window.setInterval(() => {
-      if (htmlAudioRef.current && !htmlAudioRef.current.paused) {
-        setCurrentTime(htmlAudioRef.current.currentTime);
+      const audio = htmlAudioRef.current;
+      const track = useMusicStore.getState().tracks.find((t) => t.id === activeTrackId);
+      if (!track) return;
+      if ((track.audioType === 'uploaded' || track.audioType === 'static') && audio) {
+        if (!Number.isNaN(audio.currentTime)) {
+          setCurrentTime(audio.currentTime);
+        }
+        if (audio.ended) {
+          playNextRef.current();
+        }
+      } else {
+        setCurrentTime((prev) => {
+          const next = prev + tickMs / 1000;
+          if (next >= track.durationSec) {
+            playNextRef.current();
+            return 0;
+          }
+          return next;
+        });
       }
-    }, 100);
+    }, tickMs);
     return () => window.clearInterval(id);
-  }, [isPlaying, nowPlayingOpen, carModeOpen]);
+  }, [isPlaying, activeTrackId, nowPlayingOpen, carModeOpen]);
 
   // Oynatma motoru
   useEffect(() => {
@@ -1074,6 +1095,14 @@ export default function App() {
         if (!htmlAudioRef.current) {
           const audio = new Audio();
           audio.crossOrigin = 'anonymous';
+          audio.addEventListener('timeupdate', () => {
+            if (!Number.isNaN(audio.currentTime)) {
+              setCurrentTime(audio.currentTime);
+            }
+          });
+          audio.addEventListener('ended', () => {
+            playNextRef.current();
+          });
           htmlAudioRef.current = audio;
           try {
             const Ctx =
@@ -1178,29 +1207,6 @@ export default function App() {
       synthRef.current?.stop();
     };
   }, [activeTrack?.id, isPlaying]);
-
-  // Zamanlayıcı
-  useEffect(() => {
-    if (!isPlaying || !activeTrack) return;
-    const id = window.setInterval(() => {
-      if (
-        (activeTrack.audioType === 'uploaded' || activeTrack.audioType === 'static') &&
-        htmlAudioRef.current
-      ) {
-        setCurrentTime(htmlAudioRef.current.currentTime);
-        if (htmlAudioRef.current.ended) playNext();
-      } else {
-        setCurrentTime((prev) => {
-          if (prev + 1 >= activeTrack.durationSec) {
-            playNext();
-            return 0;
-          }
-          return prev + 1;
-        });
-      }
-    }, 1000);
-    return () => clearInterval(id);
-  }, [isPlaying, activeTrack, playNext]);
 
   const handleTrackPlayClick = (track: Track) => {
     if (activeTrackId === track.id) {
@@ -2475,7 +2481,7 @@ export default function App() {
                   >
                     <div className="flex items-center gap-3">
                       <span
-                        className={`hidden w-7 shrink-0 font-mono text-xs font-semibold tabular-nums sm:inline ${
+                        className={`hidden w-7 shrink-0 text-xs font-bold tracking-tight tabular-nums sm:inline ${
                           isCurrent ? 'text-[#ff5500]' : 'text-neutral-500'
                         }`}
                       >
@@ -2563,7 +2569,7 @@ export default function App() {
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2.5 text-xs text-neutral-400">
-                        <span className="hidden font-mono text-xs tabular-nums sm:inline">
+                        <span className="hidden text-xs font-medium tracking-tight tabular-nums sm:inline">
                           {formatTime(track.durationSec)}
                         </span>
                         <button
