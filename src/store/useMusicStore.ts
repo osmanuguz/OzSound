@@ -12,7 +12,87 @@ export const COVER_GRADIENTS = [
   'bg-stone-700',
 ];
 
-const INITIAL_TRACKS: Track[] = [];
+const I_MISS_YOU_LYRICS = `[00:28.0] I miss you, where are you hiding?
+[00:31.5] I miss you, your soul's not lighting up now
+[00:36.0] I miss you, and the hope once shining through you
+[00:42.5] Did someone hurt you?
+[00:44.5] Did you give in to bribery?
+[00:48.0] Did fear wrap around you?
+[00:51.5] Did power strong-arm liberty?
+[00:55.5] I would forgive you
+[00:58.5] If you would be the change again
+[01:02.5] And I could support you
+[01:05.5] If freedom rang aloud again
+[01:09.0] You're missing
+[01:12.5] Where men with courage stand somehow
+[01:16.0] You're missing
+[01:19.0] Will you listen now?
+[01:22.5] I miss you, overturning exec misuse
+[01:27.5] Of commander-in-chief signature
+[01:32.0] But now you're doling out the dollar
+[01:36.5] But I would forgive you
+[01:39.5] If you would be the change again
+[01:43.0] And I could support you
+[01:46.5] If freedom rang aloud again
+[01:50.0] You're missing
+[01:53.5] Where men with courage stand somehow
+[01:56.8] You're missing
+[02:00.0] Will you listen now?
+[02:04.0] Will you listen now?
+[02:07.0] You're missing
+[02:13.8] You're missing
+[02:20.8] I'm afraid to fly where nothing's sacred
+[02:24.3] Afraid to trust this house of fakers
+[02:27.8] Made a lie of justice, is she blind?
+[02:32.5] I am in terror now
+[02:38.5] Did someone hurt you?
+[02:41.0] Did you give in to bribery?
+[02:44.5] Did fear wrap around you?
+[02:48.0] Did power strong-arm liberty?
+[02:51.5] I would forgive you
+[02:55.0] If you would be the change again
+[02:58.5] And I could support you
+[03:02.0] If freedom rang aloud again
+[03:05.5] You're missing
+[03:09.0] Where men with courage stand somehow
+[03:12.0] You're missing
+[03:15.5] Will you listen now?
+[03:19.0] Will you listen now?
+[03:22.2] I miss you
+[03:26.0] Will you listen now?
+[03:29.2] I miss you
+[03:33.0] Will you listen now?
+[03:36.2] I miss you
+[03:39.8] Will you listen now?
+[03:43.0] Will you listen now?`;
+
+const INITIAL_TRACKS: Track[] = [
+  {
+    id: 'track-cc-i-miss-you',
+    title: 'I Miss You',
+    artist: 'Gonzo feat. Snowflake',
+    genre: 'Indie / Alternatif',
+    coverGradient: 'bg-neutral-800',
+    durationSec: 228,
+    plays: 1,
+    likes: 0,
+    likedByMe: false,
+    audioType: 'static',
+    audioUrl: './audio/gonzo_i_miss_u.mp3',
+    bpm: 124,
+    musicalKey: 'Am',
+    chords: 'Am - F - C - G',
+    story:
+      'Creative Commons CC-BY 3.0 telifsiz bağımsız kayıt. Vokal: Snowflake, Prodüksiyon: Gonzo (ccMixter).',
+    description: 'Telifsiz (CC-BY 3.0) bağımsız indie-rock vokal kaydı — senkronize sözlerle.',
+    lyrics: I_MISS_YOU_LYRICS,
+    waveform: generateWaveform('track-cc-i-miss-you'),
+    comments: [],
+    reactions: [],
+    tags: ['telifsiz', 'indie', 'vokal', 'cc-by'],
+    createdAt: '2026-12-16',
+  },
+];
 
 const INITIAL_PLAYLISTS: Playlist[] = [
   {
@@ -503,6 +583,18 @@ export const useMusicStore = create<MusicState>()(
     }),
     {
       name: 'ozsound-store-v4',
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState as Partial<MusicState>) || {};
+        const existingTracks = Array.isArray(persisted.tracks) ? persisted.tracks : [];
+        const existingIds = new Set(existingTracks.map((t) => t.id));
+        const missingDefaults = INITIAL_TRACKS.filter((t) => !existingIds.has(t.id));
+        const mergedTracks = [...existingTracks, ...missingDefaults];
+        return {
+          ...currentState,
+          ...persisted,
+          tracks: mergedTracks,
+        };
+      },
       partialize: (state) => ({
         tracks: state.tracks,
         playlists: state.playlists,
