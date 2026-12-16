@@ -143,6 +143,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const followerCount =
     cloudFollowerCount !== undefined ? cloudFollowerCount : (isFollowed ? 1 : 0);
 
+  const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'events' | 'about'>('tracks');
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
@@ -158,6 +159,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
 
   useEffect(() => {
     setEditing(false);
+    setAddingEvent(false);
+    setActiveSubTab('tracks');
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
     setDraftAvatar(customProfile?.avatarDataUrl);
     setDraftIban(customProfile?.supportIban || '');
@@ -166,11 +169,14 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
 
   const cardCls = darkMode
     ? 'oz-glass-card text-neutral-100'
-    : 'border-neutral-200 bg-white/90 text-neutral-900 shadow-sm backdrop-blur-xl';
+    : 'border-neutral-200 bg-white/92 text-neutral-900 shadow-md backdrop-blur-xl';
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
   const pillCls = darkMode
-    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:bg-white/[0.09] hover:text-white'
-    : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:border-[#ff5500] hover:text-[#ff5500]';
+    ? 'border-white/12 bg-black/35 text-neutral-200 backdrop-blur-md hover:border-[#ff5500]/60 hover:bg-white/[0.1] hover:text-white'
+    : 'border-neutral-200 bg-white/85 text-neutral-700 backdrop-blur-md hover:border-[#ff5500] hover:text-[#ff5500]';
+  const statCardCls = darkMode
+    ? 'border-white/10 bg-white/[0.035] text-neutral-100'
+    : 'border-neutral-200 bg-neutral-50/90 text-neutral-900';
   const inputCls = darkMode
     ? 'w-full rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-[#ff5500]/70 focus:outline-none'
     : 'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-[#ff5500] focus:outline-none';
@@ -186,132 +192,43 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     }
   };
 
-  return (
-    <section className={`rounded-3xl border p-5 sm:p-6 ${cardCls}`}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-4">
-          {activeAvatar ? (
-            <img
-              src={activeAvatar}
-              alt={artist}
-              className="h-16 w-16 shrink-0 rounded-full border border-white/15 object-cover shadow-lg"
-            />
-          ) : (
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/85 via-[#3a1608] to-[#0e0e12] text-lg font-extrabold text-white shadow-lg">
-              {artist.slice(0, 2).toUpperCase()}
-            </div>
-          )}
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="inline-flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
-                <span>{artist}</span>
-                {effectiveVerified && <VerifiedBadge size={18} />}
-              </h2>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
-                  darkMode
-                    ? 'border-white/10 bg-white/[0.05] text-neutral-300'
-                    : 'border-neutral-200 bg-neutral-100 text-neutral-600'
-                }`}
-              >
-                {effectiveVerified ? 'Doğrulanmış Sanatçı' : 'Bağımsız Sanatçı'}
-              </span>
-              {!effectiveVerified && canEdit && (
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-medium text-neutral-400">
-                  Doğrulama: {Math.min(approvedCount, 10)}/10 şarkı
-                </span>
-              )}
-              {badges.map((b) => (
-                <span
-                  key={b}
-                  className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#ff5500]"
-                >
-                  {b}
-                </span>
-              ))}
-            </div>
-            <p className="max-w-xl text-xs leading-relaxed text-neutral-400">{activeBio}</p>
-            {(customProfile?.instagram || customProfile?.youtube || customProfile?.website) && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {(() => {
-                  const igUrl = safeExternalUrl(customProfile.instagram, 'https://instagram.com/');
-                  if (!igUrl) return null;
-                  return (
-                    <a
-                      href={igUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                    >
-                      Instagram <ExternalLink className="h-3 w-3" />
-                    </a>
-                  );
-                })()}
-                {(() => {
-                  const ytUrl = safeExternalUrl(customProfile.youtube);
-                  if (!ytUrl) return null;
-                  return (
-                    <a
-                      href={ytUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                    >
-                      YouTube <ExternalLink className="h-3 w-3" />
-                    </a>
-                  );
-                })()}
-                {(() => {
-                  const webUrl = safeExternalUrl(customProfile.website);
-                  if (!webUrl) return null;
-                  return (
-                    <a
-                      href={webUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                    >
-                      Web <ExternalLink className="h-3 w-3" />
-                    </a>
-                  );
-                })()}
-              </div>
-            )}
-            <div className="flex flex-wrap gap-4 pt-1 text-xs text-neutral-400">
-              <span>
-                <strong className={darkMode ? 'text-white' : 'text-neutral-900'}>
-                  {followerCount.toLocaleString('tr-TR')}
-                </strong>{' '}
-                takipçi
-              </span>
-              <span>
-                <strong className={darkMode ? 'text-white' : 'text-neutral-900'}>
-                  {totalPlays.toLocaleString('tr-TR')}
-                </strong>{' '}
-                dinlenme
-              </span>
-              <span>
-                <strong className={darkMode ? 'text-white' : 'text-neutral-900'}>
-                  {totalLikes.toLocaleString('tr-TR')}
-                </strong>{' '}
-                beğeni
-              </span>
-              <span>
-                <strong className={darkMode ? 'text-white' : 'text-neutral-900'}>
-                  {artistTracks.length}
-                </strong>{' '}
-                parça
-              </span>
-            </div>
-          </div>
-        </div>
+  const handleCopyProfileLink = () => {
+    const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
+    navigator.clipboard?.writeText(bioUrl).catch(() => {});
+    setCopiedBioLink(true);
+    window.setTimeout(() => setCopiedBioLink(false), 2200);
+  };
 
-        <div className="flex flex-wrap items-center gap-2 self-end sm:self-start">
+  const igUrl = safeExternalUrl(customProfile?.instagram, 'https://instagram.com/');
+  const ytUrl = safeExternalUrl(customProfile?.youtube);
+  const webUrl = safeExternalUrl(customProfile?.website);
+  const supUrl = safeExternalUrl(customProfile?.supportLink);
+
+  return (
+    <section className={`overflow-hidden rounded-3xl border ${cardCls}`}>
+      {/* Seçenek 1: Sinematik Sahne Işığı Banner */}
+      <div
+        className="relative flex min-h-[108px] items-start justify-end px-4 pt-4 sm:min-h-[124px] sm:px-6"
+        style={{
+          background: darkMode
+            ? 'radial-gradient(circle at 18% 85%, rgba(255,85,0,0.48), transparent 52%), radial-gradient(circle at 82% 20%, rgba(255,140,40,0.22), transparent 50%), linear-gradient(120deg, #1b1210 0%, #111116 55%, #161113 100%)'
+            : 'radial-gradient(circle at 18% 85%, rgba(255,85,0,0.24), transparent 54%), radial-gradient(circle at 82% 20%, rgba(255,140,40,0.14), transparent 52%), linear-gradient(120deg, #fff3eb 0%, #f5f5f7 60%, #ffefe4 100%)',
+        }}
+      >
+        {activeAvatar && (
+          <img
+            src={activeAvatar}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-2xl"
+          />
+        )}
+        <div className="relative z-10 flex flex-wrap items-center justify-end gap-2">
           {artistTracks.length > 0 && (
             <button
               type="button"
               onClick={() => onPlayTrack(artistTracks[0])}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_20px_rgba(255,85,0,0.42)] transition hover:brightness-110"
             >
               <Play className="h-3.5 w-3.5 fill-current" /> Tümünü Çal
             </button>
@@ -319,9 +236,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           <button
             type="button"
             onClick={onToggleFollow}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
               isFollowed
-                ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                ? 'border-[#ff5500]/60 bg-[#ff5500]/18 text-[#ff6a1a]'
                 : pillCls
             }`}
           >
@@ -337,22 +254,17 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => {
-              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
-              navigator.clipboard?.writeText(bioUrl).catch(() => {});
-              setCopiedBioLink(true);
-              window.setTimeout(() => setCopiedBioLink(false), 2200);
-            }}
-            title="Instagram biyografisi için sanatçı profil linkini kopyala"
+            onClick={handleCopyProfileLink}
+            title="Sanatçı profil linkini kopyala"
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
           >
             {copiedBioLink ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
+                <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
               </>
             ) : (
               <>
-                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
+                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Paylaş
               </>
             )}
           </button>
@@ -362,7 +274,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               onClick={() => setEditing((v) => !v)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
             >
-              <Pencil className="h-3.5 w-3.5" /> Profili Düzenle
+              <Pencil className="h-3.5 w-3.5" /> Düzenle
             </button>
           )}
           <button
@@ -376,367 +288,494 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
         </div>
       </div>
 
-      {canEdit && editing && (
-        <div
-          className={`mt-4 space-y-3 rounded-2xl border p-4 ${
-            darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'
-          }`}
-        >
-          <div className="flex flex-wrap items-center gap-4">
-            {draftAvatar ? (
+      {/* Profil Gövdesi */}
+      <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+        {/* Banner Üzerine Oturan Avatar + İsim + Sosyal Linkler */}
+        <div className="-mt-10 mb-5 flex flex-col gap-4 sm:-mt-11 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:gap-4">
+            {activeAvatar ? (
               <img
-                src={draftAvatar}
-                alt="Önizleme"
-                className="h-14 w-14 rounded-full border border-white/15 object-cover"
+                src={activeAvatar}
+                alt={artist}
+                className="relative z-10 h-20 w-20 shrink-0 rounded-full border-2 border-white/20 object-cover shadow-[0_12px_32px_rgba(0,0,0,0.6),0_0_24px_rgba(255,85,0,0.28)] sm:h-24 sm:w-24"
               />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/80 to-neutral-900 text-sm font-bold text-white">
+              <div className="relative z-10 flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-white/20 bg-gradient-to-br from-[#ff5500]/90 via-[#3a1608] to-[#0e0e12] text-xl font-extrabold text-white shadow-[0_12px_32px_rgba(0,0,0,0.6),0_0_24px_rgba(255,85,0,0.3)] sm:h-24 sm:w-24 sm:text-2xl">
                 {artist.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <label
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
-              >
-                <Camera className="h-3.5 w-3.5" /> Fotoğraf Seç
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handlePhotoSelect}
-                />
-              </label>
-              {draftAvatar && (
-                <button
-                  type="button"
-                  onClick={() => setDraftAvatar(undefined)}
-                  className="cursor-pointer text-xs text-neutral-400 hover:text-red-400"
+            <div className="space-y-1 sm:pb-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="inline-flex items-center gap-2 text-xl font-extrabold tracking-tight sm:text-2xl">
+                  <span>{artist}</span>
+                  {effectiveVerified && <VerifiedBadge size={20} />}
+                </h2>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                    darkMode
+                      ? 'border-white/12 bg-white/[0.06] text-neutral-300'
+                      : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+                  }`}
                 >
-                  Fotoğrafı Kaldır
-                </button>
+                  {effectiveVerified ? 'Doğrulanmış Sanatçı' : 'Bağımsız Sanatçı'}
+                </span>
+                {badges.map((b) => (
+                  <span
+                    key={b}
+                    className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#ff5500]"
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+              <p className={`max-w-xl text-xs leading-relaxed ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                {activeBio}
+              </p>
+            </div>
+          </div>
+
+          {(igUrl || ytUrl || webUrl) && (
+            <div className="flex flex-wrap items-center gap-2 sm:pb-1">
+              {igUrl && (
+                <a
+                  href={igUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
+                >
+                  Instagram <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              {ytUrl && (
+                <a
+                  href={ytUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
+                >
+                  YouTube <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              {webUrl && (
+                <a
+                  href={webUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
+                >
+                  Web <ExternalLink className="h-3 w-3" />
+                </a>
               )}
             </div>
-          </div>
+          )}
+        </div>
 
-          <div>
-            <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-              Sanatçı Biyografisi
-            </label>
-            <textarea
-              rows={2}
-              value={draftBio}
-              onChange={(e) => setDraftBio(e.target.value)}
-              maxLength={240}
-              className={inputCls}
-            />
+        {/* 4 Buzlu Cam İstatistik Kartı */}
+        <div className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
+            <div className="text-lg font-extrabold tabular-nums sm:text-xl">
+              {followerCount.toLocaleString('tr-TR')}
+            </div>
+            <div className="text-[11px] text-neutral-400">Takipçi</div>
           </div>
+          <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
+            <div className="text-lg font-extrabold tabular-nums sm:text-xl">
+              {totalPlays.toLocaleString('tr-TR')}
+            </div>
+            <div className="text-[11px] text-neutral-400">Toplam Dinlenme</div>
+          </div>
+          <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
+            <div className="text-lg font-extrabold tabular-nums sm:text-xl">
+              {totalLikes.toLocaleString('tr-TR')}
+            </div>
+            <div className="text-[11px] text-neutral-400">Toplam Beğeni</div>
+          </div>
+          <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
+            <div className="text-lg font-extrabold tabular-nums sm:text-xl">
+              {artistTracks.length}
+            </div>
+            <div className="text-[11px] text-neutral-400">Yayınlanan Parça</div>
+          </div>
+        </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {/* Profil Düzenleme Formu (Yalnızca Düzenle açıkken) */}
+        {canEdit && editing && (
+          <div
+            className={`mb-5 space-y-3 rounded-2xl border p-4 ${
+              darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-4">
+              {draftAvatar ? (
+                <img
+                  src={draftAvatar}
+                  alt="Önizleme"
+                  className="h-14 w-14 rounded-full border border-white/15 object-cover"
+                />
+              ) : (
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/80 to-neutral-900 text-sm font-bold text-white">
+                  {artist.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
+                >
+                  <Camera className="h-3.5 w-3.5" /> Fotoğraf Seç
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoSelect}
+                  />
+                </label>
+                {draftAvatar && (
+                  <button
+                    type="button"
+                    onClick={() => setDraftAvatar(undefined)}
+                    className="cursor-pointer text-xs text-neutral-400 hover:text-red-400"
+                  >
+                    Fotoğrafı Kaldır
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div>
               <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-                Destek IBAN / Papara No (İsteğe bağlı)
+                Sanatçı Biyografisi
               </label>
-              <input
-                type="text"
-                value={draftIban}
-                onChange={(e) => setDraftIban(e.target.value)}
-                placeholder="TR00 0000 ... veya Papara No"
+              <textarea
+                rows={2}
+                value={draftBio}
+                onChange={(e) => setDraftBio(e.target.value)}
+                maxLength={240}
                 className={inputCls}
               />
             </div>
-            <div>
-              <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-                Destek Linki (BuyMeACoffee / Patreon vb.)
-              </label>
-              <input
-                type="text"
-                value={draftSupportLink}
-                onChange={(e) => setDraftSupportLink(e.target.value)}
-                placeholder="https://buymeacoffee.com/..."
-                className={inputCls}
-              />
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
+                  Destek IBAN / Papara No (İsteğe bağlı)
+                </label>
+                <input
+                  type="text"
+                  value={draftIban}
+                  onChange={(e) => setDraftIban(e.target.value)}
+                  placeholder="TR00 0000 ... veya Papara No"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
+                  Destek Linki (BuyMeACoffee / Patreon vb.)
+                </label>
+                <input
+                  type="text"
+                  value={draftSupportLink}
+                  onChange={(e) => setDraftSupportLink(e.target.value)}
+                  placeholder="https://buymeacoffee.com/..."
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold transition ${pillCls}`}
+              >
+                İptal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onSaveProfile({
+                    bio: draftBio.trim(),
+                    avatarDataUrl: draftAvatar,
+                    supportIban: draftIban.trim() || undefined,
+                    supportLink: draftSupportLink.trim() || undefined,
+                  });
+                  setEditing(false);
+                }}
+                className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+              >
+                Kaydet
+              </button>
             </div>
           </div>
+        )}
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold transition ${pillCls}`}
-            >
-              İptal
-            </button>
+        {/* Sekmeli Alt Navigasyon (Parçalar | Konser & Sahne | Hakkında & Destek) */}
+        <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-2.5 ${borderCls}`}>
+          <div className="flex items-center gap-5 text-xs font-semibold sm:text-sm">
+            {(
+              [
+                ['tracks', `Parçalar (${artistTracks.length})`],
+                ['events', `Konser & Sahne (${events.length})`],
+                ['about', 'Hakkında & Destek'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveSubTab(key)}
+                className={`relative cursor-pointer pb-1 transition ${
+                  activeSubTab === key
+                    ? 'text-[#ff5500]'
+                    : darkMode
+                      ? 'text-neutral-400 hover:text-white'
+                      : 'text-neutral-500 hover:text-neutral-900'
+                }`}
+              >
+                {label}
+                {activeSubTab === key && (
+                  <span className="absolute inset-x-0 -bottom-[11px] h-[2px] rounded-full bg-[#ff5500] shadow-[0_0_10px_rgba(255,85,0,0.9)]" />
+                )}
+              </button>
+            ))}
+          </div>
+          {canEdit && (
             <button
               type="button"
               onClick={() => {
-                onSaveProfile({
-                  bio: draftBio.trim(),
-                  avatarDataUrl: draftAvatar,
-                  supportIban: draftIban.trim() || undefined,
-                  supportLink: draftSupportLink.trim() || undefined,
-                });
-                setEditing(false);
+                setActiveSubTab('events');
+                setAddingEvent((v) => !v);
               }}
-              className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
             >
-              Kaydet
+              <Plus className="h-3 w-3 text-[#ff5500]" /> Tarih Ekle
             </button>
-          </div>
+          )}
         </div>
-      )}
 
-      {(customProfile?.supportIban || customProfile?.supportLink) && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ff5500]/35 bg-[#ff5500]/10 p-4">
-          <div className="flex items-center gap-2.5">
-            <HeartHandshake className="h-4 w-4 shrink-0 text-[#ff5500]" />
-            <div>
-              <div className="text-xs font-bold">Sanatçıya Destek Ol</div>
-              {customProfile.supportIban && (
-                <div className="font-mono text-[11px] text-neutral-300">
-                  {customProfile.supportIban}
+        {/* Sekme 1: Parçalar & Albümler */}
+        {activeSubTab === 'tracks' && (
+          <div className="pt-4 space-y-4">
+            {albums.length > 0 && (
+              <div>
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                  Albümler &amp; EP’ler
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {albums.map(([albumName, albumTracks]) => (
+                    <button
+                      key={albumName}
+                      type="button"
+                      onClick={() => onPlayTrack(albumTracks[0])}
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition ${pillCls}`}
+                    >
+                      <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                      <span className="font-semibold">{albumName}</span>
+                      <span className="text-[11px] text-neutral-400">({albumTracks.length} parça)</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {artistTracks.length > 0 ? (
+              <div>
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                  Popüler Parçalar
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {artistTracks.slice(0, 6).map((t, idx) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => onPlayTrack(t)}
+                      className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-2.5 text-left text-xs transition ${
+                        darkMode
+                          ? 'border-white/10 bg-white/[0.035] hover:border-[#ff5500]/60 hover:bg-white/[0.08]'
+                          : 'border-neutral-200 bg-neutral-50 hover:border-[#ff5500]'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="w-5 font-mono font-bold tabular-nums text-[#ff5500]">
+                          #{idx + 1}
+                        </span>
+                        <span className="truncate font-semibold">{t.title}</span>
+                      </div>
+                      <span className="ml-2 shrink-0 font-mono text-[11px] tabular-nums text-neutral-400">
+                        {t.plays.toLocaleString('tr-TR')} · {formatTime(t.durationSec)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-neutral-400">
+                Bu sanatçı henüz parça yayınlamadı.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Sekme 2: Konser & Sahne Takvimi */}
+        {activeSubTab === 'events' && (
+          <div className="pt-4 space-y-3">
+            {canEdit && addingEvent && (
+              <div
+                className={`grid grid-cols-1 gap-2 rounded-2xl border p-3 sm:grid-cols-4 ${
+                  darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'
+                }`}
+              >
+                <input
+                  type="date"
+                  value={eventDate}
+                  onChange={(e) => setEventDate(e.target.value)}
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={eventCity}
+                  onChange={(e) => setEventCity(e.target.value)}
+                  placeholder="Şehir (örn: İstanbul)"
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={eventVenue}
+                  onChange={(e) => setEventVenue(e.target.value)}
+                  placeholder="Mekan (örn: Kadıköy Sahne)"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!eventDate || !eventCity.trim() || !eventVenue.trim()) return;
+                    const nextEvents: ArtistEvent[] = [
+                      ...events,
+                      {
+                        id: `ev-${Date.now()}`,
+                        date: eventDate,
+                        city: eventCity.trim(),
+                        venue: eventVenue.trim(),
+                      },
+                    ];
+                    onSaveProfile({ events: nextEvents });
+                    setEventDate('');
+                    setEventCity('');
+                    setEventVenue('');
+                    setAddingEvent(false);
+                  }}
+                  className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(255,85,0,0.4)] hover:brightness-110"
+                >
+                  Ekle
+                </button>
+              </div>
+            )}
+
+            {events.length === 0 ? (
+              <div className="flex items-center gap-2 text-xs text-neutral-400">
+                <Calendar className="h-3.5 w-3.5 text-[#ff5500]" />
+                <span>Yaklaşan konser veya sahne tarihi eklenmemiş.</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {events.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs ${
+                      darkMode ? 'border-white/10 bg-white/[0.04]' : 'border-neutral-200 bg-neutral-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#ff5500]">{ev.date}</div>
+                      <div className="truncate text-xs font-semibold">{ev.venue}</div>
+                      <div className="inline-flex items-center gap-1 text-[11px] text-neutral-400">
+                        <MapPin className="h-3 w-3" /> {ev.city}
+                      </div>
+                    </div>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onSaveProfile({ events: events.filter((e) => e.id !== ev.id) })}
+                        title="Etkinliği sil"
+                        aria-label="Etkinliği sil"
+                        className="cursor-pointer p-1.5 text-neutral-400 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Sekme 3: Hakkında & Destek */}
+        {activeSubTab === 'about' && (
+          <div className="pt-4 space-y-4">
+            <div className={`rounded-2xl border p-4 text-xs leading-relaxed ${statCardCls}`}>
+              <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                Sanatçı Hakkında
+              </div>
+              <p className={darkMode ? 'text-neutral-300' : 'text-neutral-700'}>{activeBio}</p>
+              {!effectiveVerified && canEdit && (
+                <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-neutral-400">
+                  <span>Doğrulanmış Rozet İlerlemesi:</span>
+                  <strong className="text-[#ff5500]">{Math.min(approvedCount, 10)}/10</strong>
+                  <span>onaylı şarkı</span>
                 </div>
               )}
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {customProfile.supportIban && (
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard?.writeText(customProfile.supportIban!).catch(() => {});
-                  setCopiedIban(true);
-                  window.setTimeout(() => setCopiedIban(false), 2000);
-                }}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${pillCls}`}
-              >
-                {copiedIban ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" /> IBAN / No Kopyala
-                  </>
-                )}
-              </button>
-            )}
-            {(() => {
-              const supUrl = safeExternalUrl(customProfile.supportLink);
-              if (!supUrl) return null;
-              return (
-                <a
-                  href={supUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.35)] hover:brightness-110"
-                >
-                  Destek Linki <ExternalLink className="h-3 w-3" />
-                </a>
-              );
-            })()}
-          </div>
-        </div>
-      )}
 
-      {albums.length > 0 && (
-        <div className={`mt-5 border-t pt-4 ${borderCls}`}>
-          <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-            Albümler &amp; EP’ler
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {albums.map(([albumName, albumTracks]) => (
-              <button
-                key={albumName}
-                type="button"
-                onClick={() => onPlayTrack(albumTracks[0])}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition ${pillCls}`}
-              >
-                <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                <span className="font-semibold">{albumName}</span>
-                <span className="text-[11px] text-neutral-400">({albumTracks.length} parça)</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {(events.length > 0 || canEdit) && (
-        <div className={`mt-5 border-t pt-4 ${borderCls}`}>
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-              <Calendar className="h-3.5 w-3.5 text-[#ff5500]" /> Konser &amp; Sahne Takvimi
-            </span>
-            <button
-            type="button"
-            onClick={() => {
-              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
-              navigator.clipboard?.writeText(bioUrl).catch(() => {});
-              setCopiedBioLink(true);
-              window.setTimeout(() => setCopiedBioLink(false), 2200);
-            }}
-            title="Instagram biyografisi için sanatçı profil linkini kopyala"
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
-          >
-            {copiedBioLink ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
-              </>
-            ) : (
-              <>
-                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
-              </>
-            )}
-          </button>
-          {canEdit && (
-              <button
-                type="button"
-                onClick={() => setAddingEvent((v) => !v)}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
-              >
-                <Plus className="h-3 w-3" /> Tarih Ekle
-              </button>
-            )}
-          </div>
-
-          {canEdit && addingEvent && (
-            <div
-              className={`mb-3 grid grid-cols-1 gap-2 rounded-2xl border p-3 sm:grid-cols-4 ${
-                darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'
-              }`}
-            >
-              <input
-                type="date"
-                value={eventDate}
-                onChange={(e) => setEventDate(e.target.value)}
-                className={inputCls}
-              />
-              <input
-                type="text"
-                value={eventCity}
-                onChange={(e) => setEventCity(e.target.value)}
-                placeholder="Şehir (örn: İstanbul)"
-                className={inputCls}
-              />
-              <input
-                type="text"
-                value={eventVenue}
-                onChange={(e) => setEventVenue(e.target.value)}
-                placeholder="Mekan (örn: Kadıköy Sahne)"
-                className={inputCls}
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!eventDate || !eventCity.trim() || !eventVenue.trim()) return;
-                  const nextEvents: ArtistEvent[] = [
-                    ...events,
-                    {
-                      id: `ev-${Date.now()}`,
-                      date: eventDate,
-                      city: eventCity.trim(),
-                      venue: eventVenue.trim(),
-                    },
-                  ];
-                  onSaveProfile({ events: nextEvents });
-                  setEventDate('');
-                  setEventCity('');
-                  setEventVenue('');
-                  setAddingEvent(false);
-                }}
-                className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(255,85,0,0.4)] hover:brightness-110"
-              >
-                Ekle
-              </button>
-            </div>
-          )}
-
-          {events.length === 0 ? (
-            <p className="text-xs text-neutral-400">Yaklaşan konser veya sahne tarihi eklenmemiş.</p>
-          ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {events.map((ev) => (
-                <div
-                  key={ev.id}
-                  className={`flex items-center justify-between rounded-2xl border px-3.5 py-2.5 text-xs ${
-                    darkMode ? 'border-white/10 bg-white/[0.04]' : 'border-neutral-200 bg-neutral-50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-[#ff5500]">{ev.date}</div>
-                    <div className="truncate text-xs font-semibold">{ev.venue}</div>
-                    <div className="inline-flex items-center gap-1 text-[11px] text-neutral-400">
-                      <MapPin className="h-3 w-3" /> {ev.city}
-                    </div>
+            {(customProfile?.supportIban || supUrl) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ff5500]/35 bg-[#ff5500]/10 p-4">
+                <div className="flex items-center gap-2.5">
+                  <HeartHandshake className="h-4 w-4 shrink-0 text-[#ff5500]" />
+                  <div>
+                    <div className="text-xs font-bold">Sanatçıya Destek Ol</div>
+                    {customProfile?.supportIban && (
+                      <div className="font-mono text-[11px] text-neutral-300">
+                        {customProfile.supportIban}
+                      </div>
+                    )}
                   </div>
-                  <button
-            type="button"
-            onClick={() => {
-              const bioUrl = `https://ozsound.com/?artist=${encodeURIComponent(artist)}`;
-              navigator.clipboard?.writeText(bioUrl).catch(() => {});
-              setCopiedBioLink(true);
-              window.setTimeout(() => setCopiedBioLink(false), 2200);
-            }}
-            title="Instagram biyografisi için sanatçı profil linkini kopyala"
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
-          >
-            {copiedBioLink ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
-              </>
-            ) : (
-              <>
-                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
-              </>
-            )}
-          </button>
-          {canEdit && (
+                </div>
+                <div className="flex items-center gap-2">
+                  {customProfile?.supportIban && (
                     <button
                       type="button"
-                      onClick={() => onSaveProfile({ events: events.filter((e) => e.id !== ev.id) })}
-                      title="Etkinliği sil"
-                      className="cursor-pointer p-1.5 text-neutral-400 hover:text-red-400"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(customProfile.supportIban!).catch(() => {});
+                        setCopiedIban(true);
+                        window.setTimeout(() => setCopiedIban(false), 2000);
+                      }}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${pillCls}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      {copiedIban ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" /> IBAN / No Kopyala
+                        </>
+                      )}
                     </button>
                   )}
+                  {supUrl && (
+                    <a
+                      href={supUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.35)] hover:brightness-110"
+                    >
+                      Destek Linki <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {artistTracks.length > 0 && (
-        <div className={`mt-5 border-t pt-4 ${borderCls}`}>
-          <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-            Popüler Parçalar
+              </div>
+            )}
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {artistTracks.slice(0, 4).map((t, idx) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onPlayTrack(t)}
-                className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-2.5 text-left text-xs transition ${
-                  darkMode
-                    ? 'border-white/10 bg-white/[0.04] hover:border-[#ff5500]/60 hover:bg-white/[0.08]'
-                    : 'border-neutral-200 bg-neutral-50 hover:border-[#ff5500]'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="w-5 font-mono font-bold tabular-nums text-[#ff5500]">
-                    #{idx + 1}
-                  </span>
-                  <span className="truncate font-semibold">{t.title}</span>
-                </div>
-                <span className="ml-2 shrink-0 font-mono text-[11px] tabular-nums text-neutral-400">
-                  {t.plays.toLocaleString('tr-TR')} · {formatTime(t.durationSec)}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 };
