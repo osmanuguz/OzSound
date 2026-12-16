@@ -258,8 +258,8 @@ export function NowPlayingModal({
         darkMode ? 'oz-ambient-dark text-neutral-100' : 'bg-neutral-50 text-neutral-900'
       }`}
     >
-      {/* Mobilde aşağı kaydırarak kapatma tutamacı */}
-      <div className="flex justify-center pt-2 sm:hidden">
+      {/* Mobilde aşağı kaydırarak kapatma tutamacı (iPhone Dynamic Island safe-area uyumlu) */}
+      <div className="flex justify-center pt-[max(0.5rem,env(safe-area-inset-top))] sm:hidden">
         <span className="h-1 w-10 rounded-full bg-white/25" />
       </div>
       {/* Arka plan bulanık kapak ambiyansı */}

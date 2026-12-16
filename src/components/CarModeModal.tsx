@@ -57,7 +57,7 @@ export function CarModeModal({
       role="dialog"
       aria-modal="true"
       aria-label={s.carMode}
-      className="oz-ambient-dark fixed inset-0 z-50 flex flex-col px-4 py-3 text-white select-none sm:px-6 sm:py-4"
+      className="oz-ambient-dark fixed inset-0 z-50 flex flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] text-white select-none sm:px-6 sm:py-4"
     >
       {/* Arka plan bulanık kapak ambiyansı */}
       {track.coverImageUrl && (

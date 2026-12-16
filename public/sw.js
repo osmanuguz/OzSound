@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ozsound-pwa-v2';
+const CACHE_NAME = 'ozsound-pwa-v3';
 const APP_SHELL = ['./', './index.html', './ozsound-icon.png', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
