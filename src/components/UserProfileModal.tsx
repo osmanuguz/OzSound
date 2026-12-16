@@ -118,22 +118,34 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
+    >
       <div
-        className={`w-full max-w-md overflow-hidden rounded-lg border ${borderCls} ${
-          darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
+        onClick={(e) => e.stopPropagation()}
+        className={`max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+          darkMode
+            ? 'border-white/12 bg-[#121216]/92 text-neutral-100'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
       >
-        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <UserIcon className="h-4 w-4 text-[#ff5500]" />
+        <div className={`flex items-center justify-between border-b px-6 py-4 ${darkMode ? 'border-white/10' : borderCls}`}>
+          <div className="flex items-center gap-2.5 text-sm font-bold tracking-tight">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+              <UserIcon className="h-3.5 w-3.5" />
+            </span>
             Profilim
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+              darkMode
+                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+            }`}
           >
             <X className="h-4 w-4" />
           </button>

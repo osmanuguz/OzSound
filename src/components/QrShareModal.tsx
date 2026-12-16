@@ -30,7 +30,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
 
   if (!target) return null;
 
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
 
   const handleDownload = () => {
     if (!dataUrl) return;
@@ -43,14 +43,20 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
+    >
       <div
-        className={`w-full max-w-xs overflow-hidden rounded-lg border ${borderCls} ${
-          darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-white text-neutral-900'
+        onClick={(e) => e.stopPropagation()}
+        className={`w-full max-w-xs overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+          darkMode
+            ? 'border-white/12 bg-[#121216]/92 text-neutral-100'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
       >
-        <div className={`flex items-center justify-between border-b px-4 py-3 ${borderCls}`}>
-          <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
+          <div className="flex items-center gap-2 text-xs font-bold tracking-tight">
             <QrCode className="h-4 w-4 text-[#ff5500]" />
             QR Kod ile Paylaş
           </div>
@@ -58,14 +64,18 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+            className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition ${
+              darkMode
+                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+            }`}
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex flex-col items-center space-y-3 p-5 text-center">
-          <div className="rounded-lg bg-white p-3">
+        <div className="flex flex-col items-center space-y-3.5 p-5 text-center">
+          <div className="rounded-2xl bg-white p-3 shadow-xl">
             {dataUrl ? (
               <img src={dataUrl} alt="QR Kod" className="h-48 w-48" />
             ) : (
@@ -75,8 +85,8 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             )}
           </div>
           <div>
-            <div className="text-sm font-bold">{target.title}</div>
-            <div className="text-xs text-neutral-500">{target.subtitle}</div>
+            <div className="text-sm font-extrabold tracking-tight">{target.title}</div>
+            <div className="text-xs text-neutral-400">{target.subtitle}</div>
           </div>
           <div className="flex w-full gap-2 pt-1">
             <button
@@ -86,22 +96,26 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 2000);
               }}
-              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded border px-3 py-2 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition ${
+                darkMode
+                  ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60'
+                  : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+              }`}
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-500" /> Kopyalandı
+                  <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" /> Linki Kopyala
+                  <Copy className="h-3.5 w-3.5" /> Kopyala
                 </>
               )}
             </button>
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded bg-[#ff5500] px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" /> PNG İndir
             </button>

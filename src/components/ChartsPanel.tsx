@@ -92,9 +92,9 @@ export function ChartsPanel({
             aria-label="Tür filtresi"
             value={genre}
             onChange={(e) => setGenre(e.target.value as TrackGenre)}
-            className={`cursor-pointer rounded border px-2.5 py-1.5 text-xs ${
+            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs focus:outline-none ${
               darkMode
-                ? 'border-neutral-800 bg-neutral-900 text-neutral-200'
+                ? 'border-white/10 bg-white/[0.05] text-neutral-200 [&>option]:bg-[#141418]'
                 : 'border-neutral-300 bg-white text-neutral-800'
             }`}
           >
@@ -110,9 +110,9 @@ export function ChartsPanel({
             <button
               type="button"
               onClick={() => onPlayQueue(topTracks.map((t) => t.id))}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] hover:brightness-110"
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5 fill-current" />
               {lang === 'en' ? 'Play Top 10' : "Top 10'u Çal"}
             </button>
           )}
@@ -121,20 +121,20 @@ export function ChartsPanel({
 
       {/* Ana Grid: Sol Top 10, Sağ Yükselen Sanatçılar */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-2 lg:col-span-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+        <div className="space-y-2.5 lg:col-span-2">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
             <Flame className="h-3.5 w-3.5 text-[#ff5500]" />
             {lang === 'en' ? 'Top 10 Tracks' : 'Top 10 Parçalar'}
           </div>
 
           {topTracks.length === 0 ? (
-            <div className={`rounded-lg border p-8 text-center text-sm text-neutral-500 ${borderCls}`}>
+            <div className={`rounded-3xl border p-8 text-center text-sm text-neutral-400 ${darkMode ? 'oz-glass-card' : borderCls}`}>
               {lang === 'en'
                 ? 'No tracks in this genre yet.'
                 : 'Bu türde henüz yayınlanmış parça yok.'}
             </div>
           ) : (
-            <div className={`divide-y rounded-lg border ${borderCls} ${cardCls}`}>
+            <div className={`divide-y overflow-hidden rounded-3xl border ${darkMode ? 'oz-glass-card divide-white/[0.07]' : `${borderCls} ${cardCls}`}`}>
               {topTracks.map((track, idx) => {
                 const rank = idx + 1;
                 const isCurrent = activeTrackId === track.id;

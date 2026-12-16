@@ -203,6 +203,16 @@ export default function App() {
   });
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<ListeningRoomState | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Track | null>(null);
+  const [deletingTrack, setDeletingTrack] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = (type: 'success' | 'error', message: string) => {
+    setToast({ type, message });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3500);
+  };
   const lastRoomSyncTrackRef = useRef<string | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
@@ -910,14 +920,49 @@ export default function App() {
   const canManageTrack = (track: Track): boolean =>
     Boolean(cloudUser?.uid && track.ownerUid && track.ownerUid === cloudUser.uid);
 
-  const handleDeleteTrack = async (track: Track) => {
-    if (!canManageTrack(track)) return;
-    if (!window.confirm(`"${track.title}" parçasını silmek istediğine emin misin?`)) return;
-    await deleteAudioBlob(track.id).catch(() => {});
-    if (cloudUser) {
-      await deleteCommunityTrack(track.id).catch(() => {});
+  const handleDeleteTrack = (track: Track) => {
+    if (!canManageTrack(track)) {
+      showToast(
+        'error',
+        lang === 'en'
+          ? 'Only the artist who uploaded this track can delete it.'
+          : 'Bu parçayı yalnızca yükleyen sanatçı silebilir.'
+      );
+      return;
     }
-    deleteTrack(track.id);
+    setDeleteTarget(track);
+  };
+
+  const confirmDeleteTrack = async () => {
+    if (!deleteTarget || deletingTrack) return;
+    const target = deleteTarget;
+    setDeletingTrack(true);
+    try {
+      backfilledTrackIdsRef.current.add(target.id);
+      if (cloudUser) {
+        await deleteCommunityTrack(target.id);
+      }
+      await deleteAudioBlob(target.id).catch(() => {});
+      deleteTrack(target.id);
+      if (detailTrackId === target.id) setDetailTrackId(null);
+      setDeleteTarget(null);
+      showToast(
+        'success',
+        lang === 'en'
+          ? `"${target.title}" was deleted.`
+          : `"${target.title}" başarıyla silindi.`
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : lang === 'en'
+            ? 'Could not delete track. Please try again.'
+            : 'Parça silinemedi. Lütfen tekrar dene.';
+      showToast('error', msg);
+    } finally {
+      setDeletingTrack(false);
+    }
   };
 
   const handleDownloadTrack = async (track: Track) => {
@@ -1883,7 +1928,7 @@ export default function App() {
                   onChange={(e) => setSortBy(e.target.value as 'recent' | 'plays' | 'likes')}
                   className={`cursor-pointer rounded-full border px-3 py-1 text-xs focus:outline-none ${
                     darkMode
-                      ? 'border-white/10 bg-white/[0.05] text-neutral-200'
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-200 [&>option]:bg-[#141418]'
                       : 'border-neutral-300 bg-white text-neutral-800'
                   }`}
                 >
@@ -3079,6 +3124,90 @@ export default function App() {
         }}
         onClose={() => setRoomModalOpen(false)}
       />
+
+      {/* Şeffaf Cam Silme Onay Penceresi */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Parçayı Sil"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => {
+            if (!deletingTrack) setDeleteTarget(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-sm rounded-3xl border p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+              darkMode
+                ? 'border-white/12 bg-[#121216]/95 text-neutral-100'
+                : 'border-neutral-200 bg-white/95 text-neutral-900'
+            }`}
+          >
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-500/15 text-red-400">
+                <Trash2 className="h-4 w-4" />
+              </span>
+              <h3 className="text-base font-extrabold tracking-tight">
+                {lang === 'en' ? 'Delete Track' : 'Parçayı Sil'}
+              </h3>
+            </div>
+            <p className="mb-5 text-xs leading-relaxed text-neutral-400">
+              {lang === 'en'
+                ? `Are you sure you want to permanently delete "${deleteTarget.title}"?`
+                : `"${deleteTarget.title}" parçasını kalıcı olarak silmek istediğine emin misin?`}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingTrack}
+                onClick={() => setDeleteTarget(null)}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:bg-white/[0.1]'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
+              >
+                {lang === 'en' ? 'Cancel' : 'Vazgeç'}
+              </button>
+              <button
+                type="button"
+                disabled={deletingTrack}
+                onClick={confirmDeleteTrack}
+                className="cursor-pointer rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(220,38,38,0.45)] transition hover:bg-red-500 disabled:opacity-50"
+              >
+                {deletingTrack
+                  ? lang === 'en'
+                    ? 'Deleting...'
+                    : 'Siliniyor...'
+                  : lang === 'en'
+                    ? 'Delete'
+                    : 'Evet, Sil'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Yüzen Bildirim (Toast) */}
+      {toast && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center px-4">
+          <div
+            className={`pointer-events-auto flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-xs font-semibold shadow-[0_14px_40px_rgba(0,0,0,0.65)] backdrop-blur-2xl ${
+              toast.type === 'success'
+                ? 'border-emerald-500/40 bg-[#0d1a14]/92 text-emerald-300'
+                : 'border-red-500/40 bg-[#1e0d0d]/92 text-red-300'
+            }`}
+          >
+            {toast.type === 'success' ? (
+              <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+            ) : (
+              <X className="h-4 w-4 shrink-0 text-red-400" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+        </div>
+      )}
 
       <PlayerBar
         track={activeTrack}

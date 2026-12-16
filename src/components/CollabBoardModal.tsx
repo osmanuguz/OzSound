@@ -83,20 +83,26 @@ export function CollabBoardModal({
       role="dialog"
       aria-modal="true"
       aria-label="Müzisyen İş Birliği Panosu"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
     >
       <div
-        className={`flex max-h-[88vh] w-full max-w-2xl flex-col rounded-xl border ${
-          darkMode ? 'border-neutral-800 bg-neutral-950 text-neutral-100' : 'border-neutral-200 bg-white text-neutral-900'
+        onClick={(e) => e.stopPropagation()}
+        className={`flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+          darkMode
+            ? 'border-white/12 bg-[#121216]/92 text-neutral-100'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
       >
         {/* Başlık */}
-        <div className={`flex items-center justify-between border-b px-5 py-4 ${borderCls}`}>
-          <div className="flex items-center gap-2">
-            <Handshake className="h-4 w-4 text-[#ff5500]" />
+        <div className={`flex items-center justify-between border-b px-6 py-4 ${darkMode ? 'border-white/10' : borderCls}`}>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+              <Handshake className="h-4 w-4" />
+            </span>
             <div>
-              <h2 className="text-sm font-bold">Müzisyen İş Birliği Panosu (Collab)</h2>
-              <p className="text-[11px] text-neutral-500">
+              <h2 className="text-sm font-extrabold tracking-tight">Müzisyen İş Birliği Panosu (Collab)</h2>
+              <p className="text-[11px] text-neutral-400">
                 Düet, beat, söz yazarı veya enstrümanist arayan sanatçılarla buluşun
               </p>
             </div>
@@ -105,7 +111,7 @@ export function CollabBoardModal({
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
             >
               <Plus className="h-3.5 w-3.5" /> İlan Aç
             </button>
@@ -113,7 +119,11 @@ export function CollabBoardModal({
               type="button"
               onClick={onClose}
               aria-label="Kapat"
-              className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                  : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+              }`}
             >
               <X className="h-4 w-4" />
             </button>
@@ -121,16 +131,18 @@ export function CollabBoardModal({
         </div>
 
         {/* Rol Filtreleri */}
-        <div className={`flex flex-wrap gap-1.5 border-b px-5 py-2.5 ${borderCls}`}>
+        <div className={`flex flex-wrap gap-1.5 border-b px-6 py-3 ${darkMode ? 'border-white/10' : borderCls}`}>
           {['Tümü', ...ROLES].map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setFilterRole(r)}
-              className={`cursor-pointer rounded border px-2.5 py-1 text-xs font-medium ${
+              className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 filterRole === r
                   ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                  : `${borderCls} text-neutral-400 hover:text-current`
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50'
+                    : 'border-neutral-200 bg-neutral-100 text-neutral-600'
               }`}
             >
               {r}

@@ -379,13 +379,17 @@ export async function fetchCommunityAudio(trackId: string): Promise<Blob | null>
 }
 
 export async function deleteCommunityTrack(trackId: string): Promise<void> {
-  if (!auth.currentUser) return;
+  if (!auth.currentUser) {
+    throw new Error('Şarkı silmek için önce giriş yapmalısın.');
+  }
   const ref = doc(db, 'community_tracks', trackId);
   const snap = await getDoc(ref);
   if (snap.exists() && snap.data()?.uid && snap.data()?.uid !== auth.currentUser.uid) {
     throw new Error('Bu parçayı yalnızca yükleyen sanatçı silebilir.');
   }
-  await deleteDoc(ref);
+  if (snap.exists()) {
+    await deleteDoc(ref);
+  }
 }
 
 export async function updateCommunityTrack(

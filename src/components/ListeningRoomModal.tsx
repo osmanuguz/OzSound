@@ -63,9 +63,9 @@ export function ListeningRoomModal({
   if (!isOpen) return null;
 
   const isHost = Boolean(room && currentUserUid && room.hostUid === currentUserUid);
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
   const inputCls = darkMode
-    ? 'border-neutral-800 bg-neutral-950 text-neutral-100 placeholder-neutral-500'
+    ? 'border-white/10 bg-white/[0.05] text-neutral-100 placeholder-neutral-500'
     : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder-neutral-400';
 
   const handleCreate = async () => {
@@ -115,22 +115,26 @@ export function ListeningRoomModal({
       role="dialog"
       aria-modal="true"
       aria-label="Canlı Dinleme Odası"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      onClick={onClose}
     >
       <div
-        className={`flex max-h-[88vh] w-full max-w-lg flex-col rounded-xl border ${
+        onClick={(e) => e.stopPropagation()}
+        className={`flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
           darkMode
-            ? 'border-neutral-800 bg-neutral-950 text-neutral-100'
-            : 'border-neutral-200 bg-white text-neutral-900'
+            ? 'border-white/12 bg-[#121216]/92 text-neutral-100'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
       >
         {/* Başlık */}
-        <div className={`flex items-center justify-between border-b px-5 py-4 ${borderCls}`}>
-          <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-[#ff5500]" />
+        <div className={`flex items-center justify-between border-b px-6 py-4 ${borderCls}`}>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+              <Radio className="h-4 w-4" />
+            </span>
             <div>
-              <h2 className="text-sm font-bold">Canlı Dinleme Odası (Listening Party)</h2>
-              <p className="text-[11px] text-neutral-500">
+              <h2 className="text-sm font-extrabold tracking-tight">Canlı Dinleme Odası</h2>
+              <p className="text-[11px] text-neutral-400">
                 Arkadaşlarınızla aynı şarkıyı aynı saniyede dinleyip sohbet edin
               </p>
             </div>
