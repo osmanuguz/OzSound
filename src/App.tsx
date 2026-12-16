@@ -1286,10 +1286,85 @@ export default function App() {
               </button>
               {settingsOpen && (
                 <div
-                  className={`absolute right-0 mt-2 w-64 rounded-lg border p-3.5 shadow-lg z-40 ${
-                    darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white'
+                  className={`absolute right-0 z-40 mt-2.5 max-h-[80vh] w-72 overflow-y-auto rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl ${
+                    darkMode
+                      ? 'border-white/12 bg-[#111115]/95 text-neutral-100'
+                      : 'border-neutral-200 bg-white/95 text-neutral-900'
                   }`}
                 >
+                  {/* Telefon için Hızlı Araçlar (APK, Canlı Oda, Collab, Tanıtım, Çıkış) */}
+                  <div className="mb-3 space-y-1.5 border-b border-white/10 pb-3 sm:hidden">
+                    <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                      {lang === 'en' ? 'Quick Menu' : 'Hızlı Menü'}
+                    </div>
+                    <a
+                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setSettingsOpen(false)}
+                      className="flex w-full items-center gap-2.5 rounded-xl border border-[#ff5500]/30 bg-[#ff5500]/10 px-3 py-2 text-xs font-semibold text-[#ff5500]"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      {lang === 'en' ? 'Download Android APK' : 'Android APK İndir'}
+                    </a>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRoomModalOpen(true);
+                          setSettingsOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
+                          activeRoom
+                            ? 'border-[#ff5500] bg-[#ff5500]/10 text-[#ff5500]'
+                            : `${borderCls} bg-white/[0.03] text-neutral-200`
+                        }`}
+                      >
+                        <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
+                        <span className="truncate">
+                          {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCollabOpen(true);
+                          setSettingsOpen(false);
+                        }}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${borderCls} bg-white/[0.03] text-neutral-200`}
+                      >
+                        <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
+                        <span>Collab</span>
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIntroOpen(true);
+                          setSettingsOpen(false);
+                        }}
+                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] text-neutral-400 hover:text-white ${borderCls}`}
+                      >
+                        <HelpCircle className="h-3.5 w-3.5" />
+                        {lang === 'en' ? 'Intro' : 'Tanıtım'}
+                      </button>
+                      {cloudUser && (
+                        <button
+                          type="button"
+                          disabled={authBusy}
+                          onClick={() => {
+                            setSettingsOpen(false);
+                            handleSignOut();
+                          }}
+                          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] text-red-400 hover:bg-red-500/10 ${borderCls}`}
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          {lang === 'en' ? 'Sign Out' : 'Çıkış'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   <div className="mb-2.5 text-xs font-semibold">{t.playerSettings}</div>
                   <label className="flex cursor-pointer items-center justify-between gap-2 py-1.5 text-xs">
                     <span>{t.fadeIn}</span>
@@ -1504,10 +1579,10 @@ export default function App() {
         </aside>
 
         <main className="min-w-0 flex-1">
-        {/* Telefon & Tablet Arama + Hızlı Araçlar */}
+        {/* Telefon & Tablet Arama (Telefonda sadece temiz arama çubuğu; araçlar Ayarlar menüsünde) */}
         <div className="mb-3 flex items-center gap-2 md:hidden">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
+            <Search className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
             <input
               type="search"
               value={searchQuery}
@@ -1516,54 +1591,57 @@ export default function App() {
                 if (tab !== 'kesfet') setTab('kesfet');
               }}
               placeholder={t.searchPlaceholder}
-              className={`w-full rounded border py-2 pl-8 pr-3 text-xs focus:outline-none ${
+              className={`w-full rounded-full border py-2 pl-9 pr-4 text-xs focus:outline-none ${
                 darkMode
-                  ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-[#ff5500]'
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-100 placeholder:text-neutral-500 focus:border-[#ff5500]/60'
                   : 'border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-[#ff5500]'
               }`}
             />
           </div>
-          <button
-            type="button"
-            onClick={() => setRoomModalOpen(true)}
-            title={lang === 'en' ? 'Listening Room' : 'Canlı Dinleme Odası'}
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${
-              activeRoom
-                ? 'border-[#ff5500] text-[#ff5500]'
-                : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
-            }`}
-          >
-            <Radio className="h-3.5 w-3.5" />
-          </button>
+        </div>
+
+        {/* Tablet Hızlı Araçlar (sm–lg arası görünür; telefonda Ayarlar'da, PC'de sol menüde) */}
+        <div className="mb-3 hidden items-center justify-between gap-2 sm:flex lg:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRoomModalOpen(true)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                activeRoom
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+            >
+              <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
+              {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCollabOpen(true)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+            >
+              <Handshake className="h-3.5 w-3.5 text-[#ff5500]" /> Collab
+            </button>
+          </div>
           <a
             href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
             target="_blank"
             rel="noreferrer"
-            title="Android APK İndir"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${borderCls} text-[#ff5500] hover:border-[#ff5500]`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
           >
-            <Smartphone className="h-3.5 w-3.5" /> APK
+            <Smartphone className="h-3.5 w-3.5" />
+            {lang === 'en' ? 'Android APK' : 'Android APK İndir'}
           </a>
-          <button
-            type="button"
-            onClick={() => setCollabOpen(true)}
-            title="Collab"
-            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2 py-2 text-xs font-medium sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
-          >
-            <Handshake className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-            title="TR / EN"
-            className={`inline-flex shrink-0 cursor-pointer items-center rounded border px-2 py-2 text-[11px] font-semibold uppercase sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-current`}
-          >
-            {lang.toUpperCase()}
-          </button>
         </div>
 
         {/* Telefon & Tablet Yatay Kaydırılabilir Navigasyon */}
-        <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto border-b pb-3 lg:hidden border-neutral-800/50">
+        <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           {(
             [
               ['kesfet', 'Keşfet', Compass],
@@ -1578,12 +1656,12 @@ export default function App() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium transition ${
+              className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 tab === key
-                  ? 'bg-[#ff5500] text-white'
+                  ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_4px_14px_rgba(255,85,0,0.35)]'
                   : darkMode
-                    ? 'bg-neutral-900/70 text-neutral-400 hover:text-white'
-                    : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+                    ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-white/20 hover:text-white'
+                    : 'border-neutral-200 bg-white text-neutral-600 hover:text-neutral-900'
               }`}
             >
               <Icon className="h-3.5 w-3.5" /> {label}
