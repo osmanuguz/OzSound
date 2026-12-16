@@ -84,15 +84,15 @@ export function PlayerBar({
 
   return (
     <footer
-      className={`fixed inset-x-0 bottom-0 z-40 border-t px-4 py-2.5 ${
+      className={`fixed inset-x-0 bottom-0 z-40 border-t px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 ${
         darkMode
-          ? 'border-neutral-800 bg-neutral-950 text-neutral-100'
-          : 'border-neutral-200 bg-white text-neutral-900'
+          ? 'border-neutral-800 bg-neutral-950/95 text-neutral-100 backdrop-blur'
+          : 'border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur'
       }`}
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 md:flex-row md:items-center md:justify-between">
         {/* Parça (Tıklayınca Tam Ekran Şu An Çalıyor açılır) */}
-        <div className="flex min-w-0 items-center gap-3 sm:w-64">
+        <div className="flex min-w-0 items-center gap-2.5 md:w-60 lg:w-64">
           <button
             type="button"
             onClick={onOpenNowPlaying}
@@ -214,8 +214,8 @@ export function PlayerBar({
           </div>
         </div>
 
-        {/* Hız, Uyku Zamanlayıcısı, Uzamsal Ses + Ses */}
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:w-auto">
+        {/* Hız, Uyku Zamanlayıcısı, Uzamsal Ses + Ses (Tablet & Masaüstü) */}
+        <div className="hidden flex-wrap items-center justify-end gap-2 md:flex md:w-auto">
           {onOpenCarMode && (
             <button
               type="button"

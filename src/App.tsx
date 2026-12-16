@@ -1043,11 +1043,11 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen pb-28 transition-colors ${surfaceCls}`}>
+    <div className={`min-h-screen pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
       {/* Minimal Üst Bar */}
       <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-neutral-950/95' : 'bg-white/95'} backdrop-blur`}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
+          <div className="flex shrink-0 items-center gap-4 lg:gap-6">
             <button
               type="button"
               onClick={() => {
@@ -1064,7 +1064,7 @@ export default function App() {
               <span>OzSound</span>
             </button>
 
-            <nav className="hidden items-center gap-5 text-sm md:flex">
+            <nav className="hidden items-center gap-4 text-sm lg:flex lg:gap-5">
               {(
                 [
                   ['kesfet', t.discover],
@@ -1091,8 +1091,8 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-2.5">
-            <div className="relative hidden w-full max-w-xs sm:block">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
+            <div className="relative hidden w-full max-w-[200px] md:block lg:max-w-xs">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
               <input
                 type="search"
@@ -1115,7 +1115,7 @@ export default function App() {
               onClick={() => setIntroOpen(true)}
               aria-label="OzSound Tanıtım"
               title="OzSound Tanıtım"
-              className={`cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
+              className={`hidden sm:inline-flex cursor-pointer rounded border p-1.5 ${borderCls} text-neutral-500 hover:border-[#ff5500] hover:text-[#ff5500]`}
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -1124,24 +1124,24 @@ export default function App() {
               type="button"
               onClick={() => setRoomModalOpen(true)}
               title={lang === 'en' ? 'Listening Room (Listening Party)' : 'Canlı Dinleme Odası (Listening Party)'}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${
                 activeRoom
                   ? 'border-[#ff5500] text-[#ff5500]'
                   : `${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`
               }`}
             >
               <Radio className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">{activeRoom ? activeRoom.code : t.room}</span>
+              <span className="hidden xl:inline">{activeRoom ? activeRoom.code : t.room}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setCollabOpen(true)}
               title="Müzisyen İş Birliği Panosu (Collab)"
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
             >
               <Handshake className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Collab</span>
+              <span className="hidden xl:inline">Collab</span>
             </button>
 
             <button
@@ -1159,9 +1159,10 @@ export default function App() {
                 }
                 setUploadOpen(true);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 sm:px-3"
             >
-              <Upload className="h-3.5 w-3.5" /> {t.upload}
+              <Upload className="h-3.5 w-3.5" />
+              <span className="hidden xs:inline sm:inline">{t.upload}</span>
             </button>
 
             {cloudUser ? (
@@ -1404,9 +1405,38 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        {/* Mobil Navigasyon */}
-        <div className="mb-5 flex gap-2 border-b pb-3 md:hidden border-neutral-800/50">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 sm:py-6">
+        {/* Telefon & Tablet Arama + Hızlı Araçlar */}
+        <div className="mb-3 flex items-center gap-2 md:hidden">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-neutral-500" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (tab !== 'kesfet') setTab('kesfet');
+              }}
+              placeholder={t.searchPlaceholder}
+              className={`w-full rounded border py-2 pl-8 pr-3 text-xs focus:outline-none ${
+                darkMode
+                  ? 'border-neutral-800 bg-neutral-900 text-neutral-100 placeholder:text-neutral-600 focus:border-[#ff5500]'
+                  : 'border-neutral-300 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-[#ff5500]'
+              }`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setCollabOpen(true)}
+            title="Collab"
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2.5 py-2 text-xs font-medium sm:hidden ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+          >
+            <Handshake className="h-3.5 w-3.5" /> Collab
+          </button>
+        </div>
+
+        {/* Telefon & Tablet Yatay Kaydırılabilir Navigasyon */}
+        <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto border-b pb-3 lg:hidden border-neutral-800/50">
           {(
             [
               ['kesfet', 'Keşfet', Compass],
@@ -1421,10 +1451,12 @@ export default function App() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`flex flex-1 cursor-pointer items-center justify-center gap-1 rounded py-1.5 text-xs font-medium ${
+              className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-xs font-medium transition ${
                 tab === key
                   ? 'bg-[#ff5500] text-white'
-                  : 'text-neutral-500'
+                  : darkMode
+                    ? 'bg-neutral-900/70 text-neutral-400 hover:text-white'
+                    : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
               }`}
             >
               <Icon className="h-3.5 w-3.5" /> {label}
