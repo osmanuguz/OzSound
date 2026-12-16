@@ -207,7 +207,22 @@ export default function App() {
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<ListeningRoomState | null>(null);
   const [pwaPrompt, setPwaPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Track | null>(null);
+
+  const handleInstallAppClick = async () => {
+    setSettingsOpen(false);
+    if (pwaPrompt) {
+      try {
+        await pwaPrompt.prompt();
+        setPwaPrompt(null);
+        return;
+      } catch {
+        // Fallback to guide modal
+      }
+    }
+    setInstallGuideOpen(true);
+  };
   const [deletingTrack, setDeletingTrack] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -1423,6 +1438,19 @@ export default function App() {
                       )}
                     </div>
                   </div>
+                  {/* Tüm cihazlar (iOS, Windows, Android) için Ana Ekrana Ekle butonu */}
+                  <button
+                    type="button"
+                    onClick={handleInstallAppClick}
+                    className="mb-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#ff5500]/40 bg-[#ff5500]/15 px-3 py-2.5 text-left text-xs font-bold text-[#ff5500] transition hover:bg-[#ff5500]/25"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>{lang === 'en' ? 'Add to Home Screen' : 'Ana Ekrana Ekle'}</span>
+                    </span>
+                    <span className="text-[10px] font-medium opacity-80">iOS · PC · Android</span>
+                  </button>
+
                   <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
                     {t.playerSettings}
                   </div>
@@ -3346,6 +3374,83 @@ export default function App() {
         }}
         onClose={() => setRoomModalOpen(false)}
       />
+
+      {/* iOS, Windows & Android Ana Ekrana Ekle Rehber Penceresi */}
+      {installGuideOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ana Ekrana Ekle"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => setInstallGuideOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+              darkMode
+                ? 'border-white/12 bg-[#121216]/95 text-neutral-100'
+                : 'border-neutral-200 bg-white/95 text-neutral-900'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+                  <Download className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-extrabold tracking-tight">
+                    {lang === 'en' ? 'Add OzSound to Home Screen' : 'OzSound’u Ana Ekrana Ekle'}
+                  </h3>
+                  <p className="text-[11px] text-neutral-400">
+                    iOS · Windows / PC · Android
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInstallGuideOpen(false)}
+                aria-label="Kapat"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 p-6 text-xs">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <div className="mb-1 font-bold text-[#ff5500]">iPhone / iPad (iOS Safari)</div>
+                <p className="leading-relaxed text-neutral-300">
+                  1. Alt menüdeki <strong>Paylaş</strong> simgesine dokun.
+                  <br />
+                  2. Aşağı kaydırıp <strong>“Ana Ekrana Ekle”</strong> seçeneğine dokun.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <div className="mb-1 font-bold text-[#ff5500]">Windows / PC (Chrome &amp; Edge)</div>
+                <p className="leading-relaxed text-neutral-300">
+                  1. Adres çubuğunun sağındaki <strong>Uygulamayı Yükle</strong> simgesine tıkla (veya sağ üst <strong>⋮</strong> menü → <strong>Kaydet ve paylaş → Uygulama olarak yükle</strong>).
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <div className="mb-1 font-bold text-[#ff5500]">Android (Chrome veya APK)</div>
+                <p className="leading-relaxed text-neutral-300">
+                  Tarayıcı sağ üst <strong>⋮</strong> menüsünden <strong>“Ana ekrana ekle”</strong>ye dokun veya doğrudan Android uygulamasını indir:
+                </p>
+                <a
+                  href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+                >
+                  <Smartphone className="h-3.5 w-3.5" /> Android APK İndir
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Şeffaf Cam Silme Onay Penceresi */}
       {deleteTarget && (
