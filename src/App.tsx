@@ -1365,21 +1365,11 @@ export default function App() {
                       : 'border-neutral-200 bg-white/95 text-neutral-900'
                   }`}
                 >
-                  {/* Telefon için Hızlı Araçlar (APK, Canlı Oda, Collab, Tanıtım, Çıkış) */}
+                  {/* Telefon için Hızlı Araçlar (Canlı Oda, Collab, Tanıtım, Çıkış) */}
                   <div className="mb-3 space-y-1.5 border-b border-white/10 pb-3 sm:hidden">
                     <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {lang === 'en' ? 'Quick Menu' : 'Hızlı Menü'}
                     </div>
-                    <a
-                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setSettingsOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-xl border border-[#ff5500]/30 bg-[#ff5500]/10 px-3 py-2 text-xs font-semibold text-[#ff5500]"
-                    >
-                      <Smartphone className="h-4 w-4" />
-                      {lang === 'en' ? 'Download Android APK' : 'Android APK İndir'}
-                    </a>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
