@@ -24,6 +24,7 @@ import {
   MoreHorizontal,
   Pause,
   Pencil,
+  Pin,
   Play,
   Plus,
   QrCode,
@@ -142,6 +143,7 @@ export default function App() {
     toggleFollowArtist,
     addComment,
     deleteComment,
+    togglePinComment,
     addReaction,
     publishTrack,
     updateTrack,
@@ -204,6 +206,7 @@ export default function App() {
   });
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [activeRoom, setActiveRoom] = useState<ListeningRoomState | null>(null);
+  const [pwaPrompt, setPwaPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Track | null>(null);
   const [deletingTrack, setDeletingTrack] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -513,6 +516,28 @@ export default function App() {
   }, [cloudUser, cloudTracksLoaded, tracks]);
 
   // Yapay zeka arka planda zorla çalıştırılmaz; yalnızca sanatçı yüklerken isterse saniyeleme yapar.
+
+  // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setPwaPrompt(e as unknown as { prompt: () => Promise<void> });
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const artistParam = params.get('artist');
+      if (artistParam && artistParam.trim()) {
+        setSelectedArtist(artistParam.trim());
+        setTab('kesfet');
+      }
+    } catch {
+      // ignore
+    }
+
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
 
   // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
   useEffect(() => {
@@ -1584,6 +1609,23 @@ export default function App() {
           </div>
 
           <div className="mt-auto space-y-1 border-t border-white/[0.07] pt-4">
+            {pwaPrompt && (
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await pwaPrompt.prompt();
+                    setPwaPrompt(null);
+                  } catch {
+                    // ignore
+                  }
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg bg-[#ff5500]/15 px-2.5 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {lang === 'en' ? 'Install App (PWA)' : 'Uygulamayı Kur (PWA)'}
+              </button>
+            )}
             <a
               href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
               target="_blank"
@@ -2239,7 +2281,9 @@ export default function App() {
                                     : 'Henüz yorum yok. İlk yorumu sen bırak!'}
                                 </p>
                               ) : (
-                                track.comments.map((c) => {
+                                [...track.comments]
+                                  .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
+                                  .map((c) => {
                                   const currentAuthor = (
                                     myProfile.displayName ||
                                     cloudUser?.displayName ||
@@ -2250,13 +2294,18 @@ export default function App() {
                                   const isMyComment =
                                     Boolean(currentAuthor) &&
                                     c.author.trim().toLowerCase() === currentAuthor;
+                                  const isArtistComment =
+                                    c.author.trim().toLowerCase() ===
+                                    track.artist.trim().toLowerCase();
                                   return (
                                     <div
                                       key={c.id}
                                       className={`flex items-start gap-3 rounded-2xl border p-3 text-xs ${
-                                        darkMode
-                                          ? 'border-white/[0.08] bg-white/[0.03]'
-                                          : 'border-neutral-200 bg-white'
+                                        c.pinned
+                                          ? 'border-[#ff5500]/45 bg-[#ff5500]/[0.08]'
+                                          : darkMode
+                                            ? 'border-white/[0.08] bg-white/[0.03]'
+                                            : 'border-neutral-200 bg-white'
                                       }`}
                                     >
                                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/80 to-neutral-800 text-[10px] font-bold text-white">
@@ -2264,8 +2313,19 @@ export default function App() {
                                       </div>
                                       <div className="min-w-0 flex-1">
                                         <div className="flex items-center justify-between gap-2">
-                                          <div className="truncate">
-                                            <span className="font-semibold">{c.author}</span>{' '}
+                                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                            <span className="truncate font-semibold">{c.author}</span>
+                                            {isArtistComment && (
+                                              <span className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#ff5500]">
+                                                {lang === 'en' ? 'Artist' : 'Sanatçı'}
+                                              </span>
+                                            )}
+                                            {c.pinned && (
+                                              <span className="inline-flex items-center gap-0.5 rounded-full bg-[#ff5500] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                                <Pin className="h-2.5 w-2.5" />
+                                                {lang === 'en' ? 'Pinned' : 'Sabitlendi'}
+                                              </span>
+                                            )}
                                             <span className="text-[11px] text-neutral-500">
                                               · {c.createdAt}
                                             </span>
@@ -2281,6 +2341,29 @@ export default function App() {
                                             >
                                               {formatTime(c.timestampSec)}
                                             </button>
+                                            {canManageTrack(track) && (
+                                              <button
+                                                type="button"
+                                                onClick={() => togglePinComment(track.id, c.id)}
+                                                aria-label="Yorumu sabitle"
+                                                title={
+                                                  c.pinned
+                                                    ? lang === 'en'
+                                                      ? 'Unpin comment'
+                                                      : 'Sabitlemeyi kaldır'
+                                                    : lang === 'en'
+                                                      ? 'Pin comment'
+                                                      : 'Yorumu sabitle'
+                                                }
+                                                className={`cursor-pointer transition ${
+                                                  c.pinned
+                                                    ? 'text-[#ff5500]'
+                                                    : 'text-neutral-500 hover:text-[#ff5500]'
+                                                }`}
+                                              >
+                                                <Pin className="h-3.5 w-3.5" />
+                                              </button>
+                                            )}
                                             {isMyComment && (
                                               <button
                                                 type="button"

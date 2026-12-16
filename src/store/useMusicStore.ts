@@ -164,6 +164,7 @@ interface MusicState {
   toggleFollowArtist: (artist: string) => void;
   addComment: (trackId: string, author: string, text: string, timestampSec?: number) => void;
   deleteComment: (trackId: string, commentId: string) => void;
+  togglePinComment: (trackId: string, commentId: string) => void;
   addReaction: (trackId: string, emoji: string, timestampSec: number) => void;
   publishTrack: (track: Track) => void;
   updateTrack: (
@@ -376,6 +377,21 @@ export const useMusicStore = create<MusicState>()(
           tracks: state.tracks.map((t) =>
             t.id === trackId
               ? { ...t, comments: t.comments.filter((c) => c.id !== commentId) }
+              : t
+          ),
+        })),
+
+      togglePinComment: (trackId, commentId) =>
+        set((state) => ({
+          tracks: state.tracks.map((t) =>
+            t.id === trackId
+              ? {
+                  ...t,
+                  comments: t.comments.map((c) => ({
+                    ...c,
+                    pinned: c.id === commentId ? !c.pinned : false,
+                  })),
+                }
               : t
           ),
         })),

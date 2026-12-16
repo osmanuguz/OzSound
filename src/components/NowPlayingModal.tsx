@@ -153,10 +153,24 @@ export function NowPlayingModal({
   };
 
   const stampLineAt = (idx: number) => {
-    const sec = Math.max(0, Math.floor(currentTime));
+    const sec = Math.max(0, Math.round(currentTime * 10) / 10);
     setDraftLines((prev) => prev.map((l, i) => (i === idx ? { ...l, timeSec: sec } : l)));
-    setStampCursor(Math.min(draftLines.length - 1, idx + 1));
+    setStampCursor((curr) => Math.min(draftLines.length - 1, Math.max(curr, idx) + 1));
   };
+
+  useEffect(() => {
+    if (!isOpen || !syncMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        stampLineAt(stampCursor);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, syncMode, stampCursor, currentTime, draftLines.length]);
 
   const saveSyncedLyrics = () => {
     if (!onSaveSyncedLyrics || draftLines.length === 0) return;
@@ -707,17 +721,22 @@ export function NowPlayingModal({
             )}
           </div>
           {syncMode && timedLines.length > 0 && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-2 text-xs">
-              <span className="truncate text-neutral-200">
-                {s.nextLine} #{stampCursor + 1}:{' '}
-                <strong className="text-[#ff5500]">{timedLines[stampCursor]?.text}</strong>
-              </span>
+            <div className="mb-3 space-y-2 rounded-2xl border border-[#ff5500]/40 bg-[#ff5500]/10 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-neutral-200">
+                  {s.nextLine} #{stampCursor + 1}/{timedLines.length}:{' '}
+                  <strong className="text-[#ff5500]">{timedLines[stampCursor]?.text}</strong>
+                </span>
+                <span className="hidden shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-2 py-0.5 font-mono text-[10px] text-neutral-300 sm:inline">
+                  Space / Enter
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => stampLineAt(stampCursor)}
-                className="shrink-0 cursor-pointer rounded bg-[#ff5500] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                className="w-full cursor-pointer rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] transition hover:brightness-110 active:scale-[0.98]"
               >
-                {s.stampNow} ({formatTime(currentTime)})
+                {s.stampNow} ({formatTime(currentTime)}) — Satır #{stampCursor + 1}
               </button>
             </div>
           )}

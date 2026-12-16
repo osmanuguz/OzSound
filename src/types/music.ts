@@ -27,6 +27,7 @@ export interface TrackComment {
   text: string;
   timestampSec: number;
   createdAt: string;
+  pinned?: boolean;
 }
 
 export interface TrackReaction {

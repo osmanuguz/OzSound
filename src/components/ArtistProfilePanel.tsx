@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, Check, Copy, ExternalLink, HeartHandshake, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, Check, Copy, ExternalLink, HeartHandshake, Link2, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 
@@ -121,6 +121,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [draftIban, setDraftIban] = useState(customProfile?.supportIban || '');
   const [draftSupportLink, setDraftSupportLink] = useState(customProfile?.supportLink || '');
   const [copiedIban, setCopiedIban] = useState(false);
+  const [copiedBioLink, setCopiedBioLink] = useState(false);
   const [addingEvent, setAddingEvent] = useState(false);
   const [eventDate, setEventDate] = useState('');
   const [eventCity, setEventCity] = useState('');
@@ -295,6 +296,27 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             ) : (
               <>
                 <UserPlus className="h-3.5 w-3.5" /> Takip Et
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              navigator.clipboard?.writeText(bioUrl).catch(() => {});
+              setCopiedBioLink(true);
+              window.setTimeout(() => setCopiedBioLink(false), 2200);
+            }}
+            title="Instagram biyografisi için sanatçı profil linkini kopyala"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
+          >
+            {copiedBioLink ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
               </>
             )}
           </button>
@@ -508,7 +530,28 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
               <Calendar className="h-3.5 w-3.5 text-[#ff5500]" /> Konser &amp; Sahne Takvimi
             </span>
-            {canEdit && (
+            <button
+            type="button"
+            onClick={() => {
+              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              navigator.clipboard?.writeText(bioUrl).catch(() => {});
+              setCopiedBioLink(true);
+              window.setTimeout(() => setCopiedBioLink(false), 2200);
+            }}
+            title="Instagram biyografisi için sanatçı profil linkini kopyala"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
+          >
+            {copiedBioLink ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
+              </>
+            )}
+          </button>
+          {canEdit && (
               <button
                 type="button"
                 onClick={() => setAddingEvent((v) => !v)}
@@ -589,7 +632,28 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                       <MapPin className="h-3 w-3" /> {ev.city}
                     </div>
                   </div>
-                  {canEdit && (
+                  <button
+            type="button"
+            onClick={() => {
+              const bioUrl = `https://osmanuguz.github.io/OzSound/?artist=${encodeURIComponent(artist)}`;
+              navigator.clipboard?.writeText(bioUrl).catch(() => {});
+              setCopiedBioLink(true);
+              window.setTimeout(() => setCopiedBioLink(false), 2200);
+            }}
+            title="Instagram biyografisi için sanatçı profil linkini kopyala"
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
+          >
+            {copiedBioLink ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" /> Link Kopyalandı
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Profil Linki
+              </>
+            )}
+          </button>
+          {canEdit && (
                     <button
                       type="button"
                       onClick={() => onSaveProfile({ events: events.filter((e) => e.id !== ev.id) })}
