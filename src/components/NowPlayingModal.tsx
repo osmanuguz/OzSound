@@ -7,12 +7,10 @@ import {
   Clock,
   Heart,
   Instagram,
-  Link2,
   Mic2,
   Pause,
   Play,
   Quote,
-  Repeat,
   Save,
   SkipBack,
   SkipForward,
@@ -69,11 +67,6 @@ export function NowPlayingModal({
   isPlaying,
   currentTime,
   spatialMode,
-  loopA,
-  loopB,
-  onSetLoopA,
-  onSetLoopB,
-  onClearLoop,
   onClose,
   onTogglePlay,
   onPrev,
@@ -90,7 +83,6 @@ export function NowPlayingModal({
   karaokeMode = false,
   onToggleKaraoke,
 }: NowPlayingModalProps) {
-  const [copiedTimeLink, setCopiedTimeLink] = useState(false);
   const [showSpectrum, setShowSpectrum] = useState(true);
   const [syncMode, setSyncMode] = useState(false);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
@@ -162,14 +154,6 @@ export function NowPlayingModal({
   };
 
   const progress = currentTime / Math.max(track.durationSec, 1);
-
-  const handleCopyTimestampLink = () => {
-    const sec = Math.floor(currentTime);
-    const url = `https://osmanuguz.github.io/OzSound/?track=${encodeURIComponent(track.id)}&t=${sec}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setCopiedTimeLink(true);
-    window.setTimeout(() => setCopiedTimeLink(false), 2000);
-  };
 
   const spatialOrder: SpatialMode[] = ['standard', 'atmos_hrtf', 'concert', 'bass_boost'];
   const spatialLabel =
@@ -488,65 +472,6 @@ export function NowPlayingModal({
                 }`}
               >
                 {spatialLabel}
-              </button>
-            </div>
-
-            {/* A-B Bölüm Tekrarı & Saniyeden Paylaş */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={onSetLoopA}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                    loopA !== null
-                      ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                      : pillBtnCls
-                  }`}
-                >
-                  <Repeat className="h-3 w-3" />
-                  {loopA !== null ? `A: ${formatTime(loopA)}` : s.pointA}
-                </button>
-                <button
-                  type="button"
-                  onClick={onSetLoopB}
-                  disabled={loopA === null}
-                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-40 ${
-                    loopB !== null
-                      ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                      : pillBtnCls
-                  }`}
-                >
-                  {loopB !== null ? `B: ${formatTime(loopB)}` : s.pointB}
-                </button>
-                {(loopA !== null || loopB !== null) && (
-                  <button
-                    type="button"
-                    onClick={onClearLoop}
-                    className="cursor-pointer px-1.5 py-1 text-[11px] text-neutral-400 hover:text-red-400"
-                  >
-                    {s.clear}
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleCopyTimestampLink}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition ${pillBtnCls}`}
-              >
-                {copiedTimeLink ? (
-                  <>
-                    <Check className="h-3 w-3 text-emerald-400" /> {formatTime(currentTime)}{' '}
-                    {s.copied}
-                  </>
-                ) : (
-                  <>
-                    <Link2 className="h-3 w-3" />{' '}
-                    {lang === 'en'
-                      ? `${s.shareFrom} ${formatTime(currentTime)}`
-                      : `${formatTime(currentTime)} ${s.shareFrom}`}
-                  </>
-                )}
               </button>
             </div>
           </div>

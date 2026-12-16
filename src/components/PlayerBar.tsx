@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Car,
+  ChevronUp,
   Heart,
   Maximize2,
   MessageSquareText,
@@ -77,6 +78,31 @@ export function PlayerBar({
   onOpenNowPlaying,
   onOpenCarMode,
 }: PlayerBarProps) {
+  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    setMobileCollapsed(false);
+  }, [track?.id]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.innerWidth >= 768) {
+        setMobileCollapsed(false);
+        return;
+      }
+      const y = window.scrollY;
+      if (y > 40 && y > lastScrollYRef.current + 8) {
+        setMobileCollapsed(true);
+      } else if (y < 20) {
+        setMobileCollapsed(false);
+      }
+      lastScrollYRef.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   if (!track) return null;
   const s = UI_STRINGS[lang];
 
@@ -95,7 +121,40 @@ export function PlayerBar({
   };
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pb-3.5">
+    <>
+      {/* Telefon aşağı kaydırırken gizlenen barı tek tıkla geri getiren mini cam buton */}
+      {mobileCollapsed && (
+        <button
+          type="button"
+          onClick={() => setMobileCollapsed(false)}
+          aria-label={lang === 'en' ? 'Show player bar' : 'Oynatıcıyı göster'}
+          className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex cursor-pointer items-center gap-2 rounded-full border p-1.5 pr-3 shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-2xl transition active:scale-95 md:hidden ${
+            darkMode
+              ? 'oz-glass-bar text-neutral-100'
+              : 'border-neutral-200 bg-white/90 text-neutral-900'
+          }`}
+        >
+          {track.coverImageUrl ? (
+            <img
+              src={track.coverImageUrl}
+              alt={track.title}
+              className="h-8 w-8 rounded-full border border-white/15 object-cover"
+            />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500] to-neutral-900 text-[10px] font-bold text-white">
+              {track.title.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+          <span className="max-w-[110px] truncate text-xs font-semibold">{track.title}</span>
+          <ChevronUp className="h-3.5 w-3.5 text-[#ff5500]" />
+        </button>
+      )}
+
+      <footer
+        className={`fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 transition-all duration-300 sm:px-6 sm:pb-3.5 md:translate-y-0 md:opacity-100 md:pointer-events-auto ${
+          mobileCollapsed ? 'pointer-events-none translate-y-[120%] opacity-0' : 'translate-y-0 opacity-100'
+        }`}
+      >
       <div
         className={`mx-auto flex max-w-7xl flex-col gap-2 rounded-2xl border px-4 py-2.5 sm:px-5 md:flex-row md:items-center md:justify-between ${
           darkMode
@@ -295,5 +354,6 @@ export function PlayerBar({
         </div>
       </div>
     </footer>
+    </>
   );
 }
