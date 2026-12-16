@@ -30,6 +30,7 @@ import {
   Search,
   Settings,
   Share2,
+  Smartphone,
   Sun,
   Trash2,
   TrendingUp,
@@ -1134,6 +1135,17 @@ export default function App() {
               <span className="hidden xl:inline">{activeRoom ? activeRoom.code : t.room}</span>
             </button>
 
+            <a
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
+              target="_blank"
+              rel="noreferrer"
+              title={lang === 'en' ? 'Download Android App (APK)' : 'Android Uygulamasını İndir (APK)'}
+              className={`hidden sm:inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded border px-2 py-1.5 text-xs font-medium sm:px-2.5 ${borderCls} text-neutral-400 hover:border-[#ff5500] hover:text-[#ff5500]`}
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">{lang === 'en' ? 'Android App' : 'Android İndir'}</span>
+            </a>
+
             <button
               type="button"
               onClick={() => setCollabOpen(true)}
@@ -1425,6 +1437,15 @@ export default function App() {
               }`}
             />
           </div>
+          <a
+            href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.0.0-release.apk"
+            target="_blank"
+            rel="noreferrer"
+            title="Android APK İndir"
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border px-2.5 py-2 text-xs font-medium sm:hidden ${borderCls} text-[#ff5500] hover:border-[#ff5500]`}
+          >
+            <Smartphone className="h-3.5 w-3.5" /> APK
+          </a>
           <button
             type="button"
             onClick={() => setCollabOpen(true)}
