@@ -8,6 +8,7 @@ import {
   Heart,
   Instagram,
   Mic2,
+  MoreHorizontal,
   Pause,
   Play,
   Quote,
@@ -84,6 +85,7 @@ export function NowPlayingModal({
   onToggleKaraoke,
 }: NowPlayingModalProps) {
   const [showSpectrum, setShowSpectrum] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [syncMode, setSyncMode] = useState(false);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
   const [stampCursor, setStampCursor] = useState(0);
@@ -108,6 +110,7 @@ export function NowPlayingModal({
     setDraftLines([]);
     setStampCursor(0);
     setSyncSaved(false);
+    setOptionsOpen(false);
   }, [track?.id]);
 
   const activeLyricIdx = getActiveLyricIndex(timedLines, currentTime);
@@ -213,61 +216,14 @@ export function NowPlayingModal({
               {s.nowPlaying} · <span className="text-neutral-200">{track.genre}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {onToggleKaraoke && (
-              <button
-                type="button"
-                onClick={onToggleKaraoke}
-                title={
-                  lang === 'en'
-                    ? 'Karaoke Mode (Vocal Reduction)'
-                    : 'Karaoke Modu (Vokal Azaltma)'
-                }
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-                  karaokeMode
-                    ? 'border-[#ff5500] bg-[#ff5500]/15 font-semibold text-[#ff5500] shadow-[0_0_14px_rgba(255,85,0,0.25)]'
-                    : pillBtnCls
-                }`}
-              >
-                <Mic2 className="h-3.5 w-3.5" /> Karaoke
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowSpectrum((v) => !v)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-                showSpectrum
-                  ? 'border-[#ff5500]/70 bg-[#ff5500]/15 font-semibold text-[#ff5500]'
-                  : pillBtnCls
-              }`}
-            >
-              <Activity className="h-3.5 w-3.5" /> {lang === 'en' ? 'Spectrum' : 'Spektrum'}
-            </button>
-            {onOpenCarMode && (
-              <button
-                type="button"
-                onClick={onOpenCarMode}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${pillBtnCls}`}
-              >
-                <Car className="h-3.5 w-3.5" /> {s.carMode}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onOpenStoryShare(track)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${pillBtnCls}`}
-            >
-              <Instagram className="h-3.5 w-3.5" /> {s.shareStory}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={s.close}
-              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${pillBtnCls}`}
-            >
-              <ChevronDown className="h-4 w-4" /> {s.close}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={s.close}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${pillBtnCls}`}
+          >
+            <ChevronDown className="h-4 w-4" /> {s.close}
+          </button>
         </div>
       </div>
 
@@ -332,20 +288,119 @@ export function NowPlayingModal({
                 </h2>
                 <p className="mt-0.5 truncate text-sm text-neutral-400">{track.artist}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => onToggleLike(track.id)}
-                aria-label="Beğen"
-                className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition ${
-                  track.likedByMe
-                    ? 'border-[#ff5500]/50 bg-[#ff5500]/15 text-[#ff5500]'
-                    : pillBtnCls
-                }`}
-              >
-                <Heart
-                  className={`h-4 w-4 ${track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''}`}
-                />
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onToggleLike(track.id)}
+                  aria-label="Beğen"
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
+                    track.likedByMe
+                      ? 'border-[#ff5500]/50 bg-[#ff5500]/15 text-[#ff5500]'
+                      : pillBtnCls
+                  }`}
+                >
+                  <Heart
+                    className={`h-4 w-4 ${track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''}`}
+                  />
+                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setOptionsOpen((v) => !v)}
+                    aria-label={lang === 'en' ? 'More options' : 'Daha fazla seçenek'}
+                    className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
+                      optionsOpen
+                        ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                        : pillBtnCls
+                    }`}
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+
+                  {optionsOpen && (
+                    <div
+                      className={`absolute right-0 z-30 mt-2 w-52 space-y-1 rounded-2xl border p-2 shadow-[0_20px_50px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+                        darkMode
+                          ? 'border-white/12 bg-[#111115]/95 text-neutral-100'
+                          : 'border-neutral-200 bg-white/95 text-neutral-900'
+                      }`}
+                    >
+                      {onToggleKaraoke && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onToggleKaraoke();
+                            setOptionsOpen(false);
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            karaokeMode
+                              ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                              : darkMode
+                                ? 'text-neutral-200 hover:bg-white/[0.07]'
+                                : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Mic2 className="h-3.5 w-3.5" /> Karaoke
+                          </span>
+                          {karaokeMode && <Check className="h-3.5 w-3.5" />}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSpectrum((v) => !v);
+                          setOptionsOpen(false);
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          showSpectrum
+                            ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                            : darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Activity className="h-3.5 w-3.5" />
+                          {lang === 'en' ? 'Spectrum' : 'Spektrum'}
+                        </span>
+                        {showSpectrum && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                      {onOpenCarMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenCarMode();
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <Car className="h-3.5 w-3.5 text-[#ff5500]" /> {s.carMode}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOptionsOpen(false);
+                          onOpenStoryShare(track);
+                        }}
+                        className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          darkMode
+                            ? 'text-neutral-200 hover:bg-white/[0.07]'
+                            : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <Instagram className="h-3.5 w-3.5 text-[#ff5500]" /> {s.shareStory}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
