@@ -983,9 +983,11 @@ export default function App() {
   }, [tracks]);
   const unreadNotifs = Math.max(0, notifications.length - seenNotifCount);
 
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
-  const surfaceCls = darkMode ? 'bg-neutral-950 text-neutral-100' : 'bg-[#fafafa] text-neutral-900';
-  const cardCls = darkMode ? 'border-neutral-800 bg-neutral-900/50' : 'border-neutral-200 bg-white';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
+  const surfaceCls = darkMode ? 'oz-ambient-dark text-neutral-100' : 'bg-[#fafafa] text-neutral-900';
+  const cardCls = darkMode
+    ? 'oz-glass-card hover:border-[#ff5500]/40 transition-colors'
+    : 'border-neutral-200 bg-white shadow-xs';
 
   const handleCopyEmbed = (trackId: string) => {
     const code = `<iframe src="https://osmanuguz.github.io/OzSound/?embed=1&track=${encodeURIComponent(trackId)}" width="100%" height="166" style="border:0;border-radius:8px;" loading="lazy"></iframe>`;
@@ -1560,6 +1562,91 @@ export default function App() {
         {/* 1. KEŞFET */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
+            {/* Option A: Sahne Işığı & Koyu Cam Hero Vitrini */}
+            {!selectedArtist && !searchQuery.trim() && tracks.length > 0 && (() => {
+              const hero = activeTrack || tracks[0];
+              const heroPlaying = activeTrackId === hero.id && isPlaying;
+              return (
+                <div
+                  className={`relative overflow-hidden rounded-2xl border p-5 sm:p-7 ${
+                    darkMode
+                      ? 'border-white/10 bg-neutral-900/60 shadow-[0_20px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl'
+                      : 'border-neutral-200 bg-white shadow-md'
+                  }`}
+                >
+                  {/* Sıcak turuncu sahne ışığı ambiyansı */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-12 opacity-60 blur-3xl"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 22% 45%, rgba(255,85,0,0.34), transparent 52%), radial-gradient(circle at 82% 30%, rgba(255,140,40,0.18), transparent 55%)',
+                    }}
+                  />
+                  <div className="relative z-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-7">
+                    <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl border border-white/15 shadow-[0_12px_36px_rgba(255,85,0,0.22)] sm:h-36 sm:w-36">
+                      {hero.coverImageUrl ? (
+                        <img
+                          src={hero.coverImageUrl}
+                          alt={hero.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500]/80 via-neutral-900 to-neutral-950 text-3xl font-extrabold text-white">
+                          {hero.title.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#ff5500]">
+                        {lang === 'en' ? 'Featured Release' : 'Öne Çıkan Parça'}
+                      </span>
+                      <div>
+                        <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-3xl">
+                          {hero.title}
+                        </h1>
+                        <p className="mt-0.5 text-xs text-neutral-400 sm:text-sm">
+                          {hero.artist} · {hero.genre} · {formatTime(hero.durationSec)} ·{' '}
+                          {hero.plays.toLocaleString('tr-TR')}{' '}
+                          {lang === 'en' ? 'plays' : 'dinlenme'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleTrackPlayClick(hero)}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(255,85,0,0.38)] transition hover:brightness-110"
+                        >
+                          {heroPlaying ? (
+                            <>
+                              <Pause className="h-3.5 w-3.5 fill-current" />{' '}
+                              {lang === 'en' ? 'Pause' : 'Duraklat'}
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3.5 w-3.5 fill-current" />{' '}
+                              {lang === 'en' ? 'Listen Now' : 'Hemen Dinle'}
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (activeTrackId !== hero.id) handleTrackPlayClick(hero);
+                            setNowPlayingOpen(true);
+                          }}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${borderCls}`}
+                        >
+                          {lang === 'en' ? 'Full Screen & Lyrics' : 'Tam Ekran & Sözler'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Ruh Hali (Mood) Hızlı Miks Çipleri */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">

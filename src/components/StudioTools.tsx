@@ -35,9 +35,13 @@ const NOTEPAD_KEY = 'ozsound-studio-lyrics-draft-v1';
 
 export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
   const isEn = lang === 'en';
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
-  const cardCls = darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white';
-  const subCardCls = darkMode ? 'border-neutral-800/80 bg-neutral-900/60' : 'border-neutral-200 bg-neutral-50';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
+  const cardCls = darkMode
+    ? 'oz-glass-card rounded-2xl'
+    : 'border-neutral-200 bg-white rounded-2xl shadow-sm';
+  const subCardCls = darkMode
+    ? 'border-white/10 bg-white/[0.03] backdrop-blur-md'
+    : 'border-neutral-200 bg-neutral-50';
 
   const [dawTab, setDawTab] = useState<DawTab>('rack');
   const [activePresetId, setActivePresetId] = useState<string>(STUDIO_PRESETS[0].id);

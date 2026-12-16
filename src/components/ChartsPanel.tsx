@@ -37,8 +37,8 @@ export function ChartsPanel({
 }: ChartsPanelProps) {
   const [genre, setGenre] = useState<TrackGenre>('Tümü');
 
-  const borderCls = darkMode ? 'border-neutral-800' : 'border-neutral-200';
-  const cardCls = darkMode ? 'bg-neutral-900/50' : 'bg-white';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
+  const cardCls = darkMode ? 'oz-glass-card' : 'bg-white shadow-xs';
 
   const topTracks = useMemo(() => {
     const filtered = genre === 'Tümü' ? tracks : tracks.filter((t) => t.genre === genre);

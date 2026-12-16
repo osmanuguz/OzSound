@@ -84,13 +84,15 @@ export function PlayerBar({
 
   return (
     <footer
-      className={`fixed inset-x-0 bottom-0 z-40 border-t px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 ${
-        darkMode
-          ? 'border-neutral-800 bg-neutral-950/95 text-neutral-100 backdrop-blur'
-          : 'border-neutral-200 bg-white/95 text-neutral-900 backdrop-blur'
-      }`}
+      className={`fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-4 sm:pb-3`}
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 md:flex-row md:items-center md:justify-between">
+      <div
+        className={`mx-auto flex max-w-6xl flex-col gap-2 rounded-2xl border px-3.5 py-2.5 md:flex-row md:items-center md:justify-between ${
+          darkMode
+            ? 'border-white/10 bg-neutral-950/85 text-neutral-100 shadow-[0_14px_44px_rgba(0,0,0,0.7)] backdrop-blur-xl'
+            : 'border-neutral-200 bg-white/95 text-neutral-900 shadow-lg backdrop-blur-xl'
+        }`}
+      >
         {/* Parça (Tıklayınca Tam Ekran Şu An Çalıyor açılır) */}
         <div className="flex min-w-0 items-center gap-2.5 md:w-60 lg:w-64">
           <button
