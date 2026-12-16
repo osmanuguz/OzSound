@@ -194,6 +194,7 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [tab, setTab] = useState<NavTab>('kesfet');
+  const [libraryView, setLibraryView] = useState<'all' | 'liked'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
@@ -438,8 +439,11 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
-  const handleNavigateTab = (nextTab: NavTab) => {
+  const handleNavigateTab = (nextTab: NavTab, nextLibraryView: 'all' | 'liked' = 'all') => {
     setTab(nextTab);
+    if (nextTab === 'kutuphane') {
+      setLibraryView(nextLibraryView);
+    }
     setSelectedArtist(null);
     setSettingsOpen(false);
     setNotifOpen(false);
@@ -1908,22 +1912,42 @@ export default function App() {
           <div className="space-y-1">
             <button
               type="button"
-              onClick={() => handleNavigateTab('kutuphane')}
+              onClick={() => handleNavigateTab('kutuphane', 'all')}
               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
-                tab === 'kutuphane'
-                  ? 'bg-white/[0.08] text-white'
-                  : 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                tab === 'kutuphane' && libraryView === 'all'
+                  ? darkMode
+                    ? 'bg-white/[0.08] text-white'
+                    : 'bg-neutral-200/80 text-neutral-950'
+                  : darkMode
+                    ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                    : 'text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-950'
               }`}
             >
-              <ListMusic className="h-4 w-4 text-neutral-400" />
+              <ListMusic
+                className={`h-4 w-4 ${
+                  tab === 'kutuphane' && libraryView === 'all' ? 'text-[#ff5500]' : 'text-neutral-400'
+                }`}
+              />
               {lang === 'en' ? 'My Library' : 'Kitaplığım'}
             </button>
             <button
               type="button"
-              onClick={() => handleNavigateTab('kutuphane')}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+              onClick={() => handleNavigateTab('kutuphane', 'liked')}
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                tab === 'kutuphane' && libraryView === 'liked'
+                  ? darkMode
+                    ? 'bg-white/[0.08] text-white'
+                    : 'bg-neutral-200/80 text-neutral-950'
+                  : darkMode
+                    ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                    : 'text-neutral-600 hover:bg-neutral-200/50 hover:text-neutral-950'
+              }`}
             >
-              <Heart className="h-4 w-4 text-neutral-400" />
+              <Heart
+                className={`h-4 w-4 ${
+                  tab === 'kutuphane' && libraryView === 'liked' ? 'text-[#ff5500]' : 'text-neutral-400'
+                }`}
+              />
               {lang === 'en' ? 'Liked Songs' : 'Beğenilenler'}
             </button>
             <button
@@ -3096,7 +3120,7 @@ export default function App() {
 
         {/* 1.5. KÜTÜPHANE (BEĞENİLENLER & SON DİNLENENLER) */}
         {tab === 'kutuphane' && (
-          <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <section className={`grid grid-cols-1 gap-6 ${libraryView === 'all' ? 'md:grid-cols-2' : ''}`}>
             {/* Beğenilen Şarkılar */}
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
@@ -3150,6 +3174,7 @@ export default function App() {
             </div>
 
             {/* Son Dinlenenler */}
+            {libraryView === 'all' && (
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <h2 className="mb-1 text-sm font-semibold">Son Dinlenenler</h2>
               <p className="mb-3 text-xs text-neutral-500">
@@ -3183,6 +3208,7 @@ export default function App() {
                 </div>
               )}
             </div>
+            )}
           </section>
         )}
 
