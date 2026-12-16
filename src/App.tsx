@@ -63,6 +63,7 @@ import {
   normalizeArtistKey,
   publishCommunityComment,
   publishCommunityTrack,
+  publishPublicProfile,
   publishVerifiedArtist,
   saveCloudLibrary,
   sendListeningRoomMessage,
@@ -75,10 +76,12 @@ import {
   subscribeCommunityComments,
   subscribeCommunityTracks,
   subscribeListeningRoom,
+  subscribePublicProfiles,
   subscribeVerifiedArtists,
   toggleCloudArtistFollow,
   updateCommunityTrack,
   uploadCommunityAudioChunks,
+  type PublicAccountProfile,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
 import { UploadTrackModal } from './components/UploadTrackModal';
@@ -334,6 +337,7 @@ export default function App() {
   >({});
   const [aiScanningId, setAiScanningId] = useState<string | null>(null);
   const [cloudFollowerCounts, setCloudFollowerCounts] = useState<Record<string, number>>({});
+  const [publicProfiles, setPublicProfiles] = useState<PublicAccountProfile[]>([]);
   const [verifiedArtistKeys, setVerifiedArtistKeys] = useState<Set<string>>(
     () => new Set(['ozsound', 'ozsound_official', 'ozsoundofficial'])
   );
@@ -444,6 +448,62 @@ export default function App() {
     if (sortBy === 'likes') return [...list].sort((a, b) => b.likes - a.likes);
     return list;
   }, [approvedTracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists, selectedTag]);
+
+  const matchingAccounts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const byKey = new Map<
+      string,
+      {
+        name: string;
+        avatar?: string;
+        bio?: string;
+        trackCount: number;
+        followerCount: number;
+        verified: boolean;
+      }
+    >();
+
+    for (const p of publicProfiles) {
+      const key = normalizeArtistKey(p.displayName);
+      if (!key) continue;
+      byKey.set(key, {
+        name: p.displayName,
+        avatar: p.avatarDataUrl || artistProfiles[p.displayName]?.avatarDataUrl,
+        bio: p.bio || artistProfiles[p.displayName]?.bio,
+        trackCount: 0,
+        followerCount: cloudFollowerCounts[key] ?? 0,
+        verified: Boolean(p.isVerifiedAdmin) || isArtistVerified(p.displayName),
+      });
+    }
+
+    for (const t of approvedTracks) {
+      const key = normalizeArtistKey(t.artist);
+      if (!key) continue;
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.trackCount += 1;
+        if (!existing.avatar && artistProfiles[t.artist]?.avatarDataUrl) {
+          existing.avatar = artistProfiles[t.artist]?.avatarDataUrl;
+        }
+        if (isArtistVerified(t.artist)) existing.verified = true;
+      } else {
+        byKey.set(key, {
+          name: t.artist,
+          avatar: artistProfiles[t.artist]?.avatarDataUrl,
+          bio: artistProfiles[t.artist]?.bio,
+          trackCount: 1,
+          followerCount: cloudFollowerCounts[key] ?? 0,
+          verified: isArtistVerified(t.artist),
+        });
+      }
+    }
+
+    return Array.from(byKey.values())
+      .filter((acc) => acc.name.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.verified) - Number(a.verified) || b.followerCount - a.followerCount)
+      .slice(0, 6);
+  }, [searchQuery, publicProfiles, approvedTracks, artistProfiles, cloudFollowerCounts, verifiedArtistKeys]);
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
@@ -629,6 +689,9 @@ export default function App() {
     const unsubVerified = subscribeVerifiedArtists((keys) => {
       setVerifiedArtistKeys(keys);
     });
+    const unsubPublicProfiles = subscribePublicProfiles((profiles) => {
+      setPublicProfiles(profiles);
+    });
     return () => {
       unsubAuth();
       unsubComments();
@@ -636,6 +699,7 @@ export default function App() {
       unsubCollab();
       unsubFollows();
       unsubVerified();
+      unsubPublicProfiles();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
 
@@ -661,14 +725,20 @@ export default function App() {
 
   // Yapay zeka arka planda zorla çalıştırılmaz; yalnızca sanatçı yüklerken isterse saniyeleme yapar.
 
-  // Yönetici hesabı (ozsoundofficial@gmail.com) giriş yaptığında sanatçı adını doğrulanmış olarak buluta kaydet
+  // Giriş yapan kullanıcının herkese açık profilini arama dizinine kaydet (ve admin ise doğrula)
   useEffect(() => {
-    if (!cloudUser || !isAdmin) return;
-    const adminArtistName = (myProfile.displayName || cloudUser.displayName || 'OzSound').trim();
-    if (adminArtistName) {
-      publishVerifiedArtist(adminArtistName).catch(() => {});
+    if (!cloudUser) return;
+    const displayName = (myProfile.displayName || cloudUser.displayName || '').trim();
+    if (!displayName) return;
+    publishPublicProfile({
+      displayName,
+      bio: myProfile.bio,
+      avatarDataUrl: myProfile.avatarDataUrl,
+    }).catch(() => {});
+    if (isAdmin) {
+      publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.avatarDataUrl]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -2109,6 +2179,73 @@ export default function App() {
                 </select>
               </div>
             </div>
+
+            {/* Arama Sonuçları: Eşleşen Hesaplar / Sanatçılar */}
+            {searchQuery.trim().length > 0 && matchingAccounts.length > 0 && (
+              <div className="oz-glass-card rounded-2xl border p-4 space-y-2.5">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                  {lang === 'en' ? 'Accounts & Artists' : 'Hesaplar & Sanatçılar'} ({matchingAccounts.length})
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {matchingAccounts.map((acc) => {
+                    const followingAcc = followedArtists.includes(acc.name);
+                    return (
+                      <div
+                        key={acc.name}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 transition hover:border-[#ff5500]/50"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedArtist(acc.name);
+                            setSearchQuery('');
+                          }}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+                        >
+                          {acc.avatar ? (
+                            <img
+                              src={acc.avatar}
+                              alt={acc.name}
+                              className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/85 via-[#3a1608] to-[#0e0e12] text-xs font-extrabold text-white">
+                              {acc.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="inline-flex max-w-full items-center gap-1.5 text-sm font-bold">
+                              <span className="truncate">{acc.name}</span>
+                              {acc.verified && <VerifiedBadge size={14} />}
+                            </div>
+                            <div className="truncate text-[11px] text-neutral-400">
+                              {acc.followerCount} takipçi · {acc.trackCount} parça
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFollow(acc.name)}
+                          className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                            followingAcc
+                              ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                              : 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500] hover:text-white'
+                          }`}
+                        >
+                          {followingAcc
+                            ? lang === 'en'
+                              ? 'Following'
+                              : 'Takip Ediliyor'
+                            : lang === 'en'
+                              ? 'Follow'
+                              : 'Takip Et'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {selectedArtist && (
               <ArtistProfilePanel

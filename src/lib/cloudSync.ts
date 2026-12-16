@@ -511,6 +511,63 @@ export function subscribeVerifiedArtists(onKeys: (keys: Set<string>) => void): (
   );
 }
 
+export interface PublicAccountProfile {
+  uid: string;
+  displayName: string;
+  bio?: string;
+  avatarDataUrl?: string;
+  isVerifiedAdmin?: boolean;
+}
+
+/** Kullanıcının herkese açık hesap bilgisini arama ve takip için buluta yazar */
+export async function publishPublicProfile(profile: {
+  displayName: string;
+  bio?: string;
+  avatarDataUrl?: string;
+}): Promise<void> {
+  if (!auth.currentUser) return;
+  const name = profile.displayName.trim();
+  if (!name) return;
+  await setDoc(
+    doc(db, 'public_profiles', auth.currentUser.uid),
+    {
+      uid: auth.currentUser.uid,
+      displayName: name,
+      bio: (profile.bio || '').slice(0, 240),
+      avatarDataUrl: profile.avatarDataUrl || '',
+      isVerifiedAdmin: isAdminEmail(auth.currentUser.email),
+      updatedAtMs: Date.now(),
+    },
+    { merge: true }
+  );
+}
+
+/** Tüm kayıtlı OzSound hesaplarını arama kutusunda göstermek için canlı dinler */
+export function subscribePublicProfiles(
+  onProfiles: (profiles: PublicAccountProfile[]) => void
+): () => void {
+  return onSnapshot(
+    collection(db, 'public_profiles'),
+    (snap) => {
+      const list: PublicAccountProfile[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const displayName = String(d.displayName || '').trim();
+        if (!displayName) return;
+        list.push({
+          uid: String(d.uid || docSnap.id),
+          displayName,
+          bio: d.bio ? String(d.bio) : undefined,
+          avatarDataUrl: d.avatarDataUrl ? String(d.avatarDataUrl) : undefined,
+          isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
+        });
+      });
+      onProfiles(list);
+    },
+    (err) => console.warn('Hesap listesi dinleme uyarısı:', err)
+  );
+}
+
 export { normalizeArtistKey };
 
 export async function updateCommunityTrack(
