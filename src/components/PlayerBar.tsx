@@ -95,12 +95,12 @@ export function PlayerBar({
   };
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pb-3">
+    <footer className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pb-3.5">
       <div
-        className={`mx-auto flex max-w-7xl flex-col gap-2 rounded-2xl border px-4 py-2.5 md:flex-row md:items-center md:justify-between ${
+        className={`mx-auto flex max-w-7xl flex-col gap-2 rounded-2xl border px-4 py-2.5 sm:px-5 md:flex-row md:items-center md:justify-between ${
           darkMode
-            ? 'border-white/10 bg-[#121216]/85 text-neutral-100 shadow-[0_14px_48px_rgba(0,0,0,0.75)] backdrop-blur-xl'
-            : 'border-neutral-200 bg-white/95 text-neutral-900 shadow-lg backdrop-blur-xl'
+            ? 'oz-glass-bar text-neutral-100'
+            : 'border-neutral-200/80 bg-white/80 text-neutral-900 shadow-lg backdrop-blur-2xl'
         }`}
       >
         {/* Sol: Kapak + Ad + Kalp + Sözler */}

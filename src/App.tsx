@@ -1064,9 +1064,15 @@ export default function App() {
 
   return (
     <div className={`min-h-screen pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
-      {/* Seçenek A: Tek Satır Koyu Cam Üst Bar */}
-      <header className={`sticky top-0 z-30 border-b ${borderCls} ${darkMode ? 'bg-[#09090b]/80' : 'bg-white/90'} backdrop-blur-xl`}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-3 sm:px-6">
+      {/* Seçenek A: Yüzen, Yuvarlatılmış Şeffaf Cam Üst Bar */}
+      <header className="sticky top-0 z-30 px-3 pt-2.5 sm:px-6 sm:pt-3.5">
+        <div
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 sm:px-5 ${
+            darkMode
+              ? 'oz-glass-bar text-neutral-100'
+              : 'border-neutral-200/80 bg-white/75 text-neutral-900 shadow-md backdrop-blur-2xl'
+          }`}
+        >
           <div className="flex items-center gap-6">
             <button
               type="button"
@@ -1100,12 +1106,12 @@ export default function App() {
                   className={`relative cursor-pointer py-1 whitespace-nowrap transition ${
                     tab === key
                       ? 'font-semibold text-[#ff5500]'
-                      : 'text-neutral-400 hover:text-current'
+                      : 'text-neutral-300/80 hover:text-current'
                   }`}
                 >
                   {label}
                   {tab === key && (
-                    <span className="absolute inset-x-0 -bottom-[13px] h-[2px] rounded-full bg-[#ff5500]" />
+                    <span className="absolute inset-x-0 -bottom-[11px] h-[2px] rounded-full bg-[#ff5500] shadow-[0_0_12px_rgba(255,85,0,0.9)]" />
                   )}
                 </button>
               ))}

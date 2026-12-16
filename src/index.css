@@ -13,19 +13,33 @@ body {
 }
 
 .oz-ambient-dark {
-  background-color: #09090b;
+  background-color: #08080a;
   background-image:
-    radial-gradient(ellipse 75% 42% at 50% -6%, rgba(255, 85, 0, 0.16), transparent 65%),
-    radial-gradient(ellipse 45% 35% at 8% 92%, rgba(255, 115, 29, 0.08), transparent 65%);
+    radial-gradient(ellipse 68% 36% at 50% -4%, rgba(255, 90, 0, 0.24), transparent 62%),
+    radial-gradient(ellipse 38% 32% at 14% 2%, rgba(255, 115, 29, 0.14), transparent 60%),
+    radial-gradient(ellipse 46% 36% at 8% 96%, rgba(255, 85, 0, 0.22), transparent 62%),
+    radial-gradient(ellipse 36% 28% at 88% 26%, rgba(255, 100, 20, 0.11), transparent 65%);
   background-attachment: fixed;
 }
 
 .oz-glass-card {
-  background: rgba(20, 20, 24, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  background: rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.oz-glass-bar {
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 12px 42px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .no-scrollbar::-webkit-scrollbar {
