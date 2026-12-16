@@ -1116,31 +1116,31 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
-      {/* Seçenek A: Yüzen, Yuvarlatılmış Şeffaf Cam Üst Bar (iPhone Dynamic Island safe-area uyumlu) */}
-      <header className="sticky top-0 z-30 px-3 pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(0.875rem,env(safe-area-inset-top))]">
+    <div className={`min-h-[100dvh] pb-36 md:pb-28 transition-colors ${surfaceCls}`}>
+      {/* Seçenek A: Yüzen, Yuvarlatılmış Şeffaf Cam Üst Bar (Tüm iOS & Android çentik/Dynamic Island uyumlu) */}
+      <header className="sticky top-0 z-30 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.65rem,env(safe-area-inset-top))] sm:px-6 sm:pt-[max(0.875rem,env(safe-area-inset-top))]">
         <div
-          className={`mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 sm:px-5 ${
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-2xl border px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5 ${
             darkMode
               ? 'oz-glass-bar text-neutral-100'
               : 'border-neutral-200/80 bg-white/75 text-neutral-900 shadow-md backdrop-blur-2xl'
           }`}
         >
-          <div className="flex items-center gap-6">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
             <button
               type="button"
               onClick={() => {
                 setTab('kesfet');
                 setSelectedArtist(null);
               }}
-              className="flex shrink-0 cursor-pointer items-center gap-2.5 pr-4 text-base font-bold tracking-tight border-r border-white/10"
+              className="flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight sm:gap-2.5 sm:border-r sm:border-white/10 sm:pr-4"
             >
               <img
                 src="./ozsound-icon.png"
                 alt="OzSound"
                 className="h-7 w-7 rounded-lg object-cover shadow-[0_0_16px_rgba(255,85,0,0.35)]"
               />
-              <span className="text-lg font-extrabold tracking-tight">OzSound</span>
+              <span className="text-base font-extrabold tracking-tight sm:text-lg">OzSound</span>
             </button>
 
             <nav className="hidden items-center gap-5 text-sm lg:flex">
@@ -1559,7 +1559,7 @@ export default function App() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-7xl gap-7 px-3 py-5 sm:px-6">
+      <div className="mx-auto flex max-w-7xl gap-7 py-5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6">
         {/* Seçenek A: Sol Kenar Çubuğu (Masaüstü) */}
         <aside className="hidden w-48 shrink-0 flex-col gap-6 pt-1 lg:flex">
           <div className="space-y-1">

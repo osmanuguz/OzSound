@@ -254,7 +254,7 @@ export function NowPlayingModal({
         opacity: dragY > 0 ? Math.max(0.4, 1 - dragY / 420) : 1,
         transition: isDragging ? 'none' : 'transform 220ms ease-out, opacity 220ms ease-out',
       }}
-      className={`fixed inset-0 z-50 flex flex-col overflow-y-auto pb-10 ${
+      className={`fixed inset-0 z-50 flex min-h-[100dvh] flex-col overflow-y-auto pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
         darkMode ? 'oz-ambient-dark text-neutral-100' : 'bg-neutral-50 text-neutral-900'
       }`}
     >

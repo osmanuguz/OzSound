@@ -187,7 +187,7 @@ export function PlayerBar({
       )}
 
       <footer
-        className={`fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-1 transition-all duration-300 sm:px-6 sm:pb-3.5 ${
+        className={`fixed inset-x-0 bottom-0 z-40 pb-[max(0.65rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-1 transition-all duration-300 sm:px-6 sm:pb-3.5 ${
           collapsed ? 'pointer-events-none translate-y-[120%] opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
