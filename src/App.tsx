@@ -32,6 +32,7 @@ import {
   Search,
   Settings,
   Share2,
+  ShieldCheck,
   Smartphone,
   Sun,
   Trash2,
@@ -56,6 +57,8 @@ import {
   fetchCommunityAudio,
   fetchCommunityTrackById,
   incrementCommunityPlayCount,
+  isAdminEmail,
+  moderateCommunityTrack,
   publishCommunityComment,
   publishCommunityTrack,
   saveCloudLibrary,
@@ -298,9 +301,41 @@ export default function App() {
     return null;
   };
 
+  const isAdmin = isAdminEmail(cloudUser?.email);
+  const approvedTracks = useMemo(
+    () => tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved'),
+    [tracks]
+  );
+  const pendingTracks = useMemo(
+    () => tracks.filter((t) => t.moderationStatus === 'pending'),
+    [tracks]
+  );
+
+  const handleModerateTrack = async (
+    track: Track,
+    status: 'approved' | 'rejected',
+    reason = ''
+  ) => {
+    try {
+      await moderateCommunityTrack(track.id, status, reason);
+      updateTrack(track.id, { moderationStatus: status, moderationReason: reason || undefined });
+      showToast(
+        'success',
+        status === 'approved'
+          ? `"${track.title}" onaylandı ve herkese açık yayınlandı!`
+          : `"${track.title}" reddedildi.`
+      );
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Onay işlemi başarısız oldu.'
+      );
+    }
+  };
+
   const filteredTracks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = tracks.filter((t) => {
+    const list = approvedTracks.filter((t) => {
       if (onlyFollowing && !followedArtists.includes(t.artist)) return false;
       if (selectedTag && !(t.tags || []).includes(selectedTag)) return false;
       if (selectedArtist && t.artist !== selectedArtist) return false;
@@ -322,7 +357,7 @@ export default function App() {
     if (sortBy === 'plays') return [...list].sort((a, b) => b.plays - a.plays);
     if (sortBy === 'likes') return [...list].sort((a, b) => b.likes - a.likes);
     return list;
-  }, [tracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists, selectedTag]);
+  }, [approvedTracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists, selectedTag]);
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
@@ -926,7 +961,7 @@ export default function App() {
   };
 
   const canManageTrack = (track: Track): boolean =>
-    Boolean(cloudUser?.uid && track.ownerUid && track.ownerUid === cloudUser.uid);
+    isAdmin || Boolean(cloudUser?.uid && track.ownerUid && track.ownerUid === cloudUser.uid);
 
   const handleDeleteTrack = (track: Track) => {
     if (!canManageTrack(track)) {
@@ -1163,6 +1198,11 @@ export default function App() {
                   }`}
                 >
                   {label}
+                  {key === 'studyo' && isAdmin && pendingTracks.length > 0 && (
+                    <span className="ml-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff5500] px-1 text-[10px] font-bold text-white">
+                      {pendingTracks.length}
+                    </span>
+                  )}
                   {tab === key && (
                     <span className="absolute inset-x-0 -bottom-[11px] h-[2px] rounded-full bg-[#ff5500] shadow-[0_0_12px_rgba(255,85,0,0.9)]" />
                   )}
@@ -1769,7 +1809,7 @@ export default function App() {
         {/* 1B. HAFTALIK TOP 10 & TRENDLER */}
         {tab === 'trendler' && (
           <ChartsPanel
-            tracks={tracks}
+            tracks={approvedTracks}
             activeTrackId={activeTrackId}
             isPlaying={isPlaying}
             darkMode={darkMode}
@@ -2957,6 +2997,107 @@ export default function App() {
         {/* 4. SANATÇI STÜDYOSU */}
         {tab === 'studyo' && (
           <section className="space-y-5">
+            {/* Yönetici Onay Paneli (Yalnızca ozsoundofficial@gmail.com) */}
+            {isAdmin && (
+              <div className="oz-glass-card rounded-3xl border border-[#ff5500]/35 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+                      <ShieldCheck className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-sm font-extrabold tracking-tight">
+                        Yönetici Onay Paneli — Telif &amp; Kalite İncelemesi
+                      </h2>
+                      <p className="text-[11px] text-neutral-400">
+                        {pendingTracks.length > 0
+                          ? `${pendingTracks.length} parça onayını bekliyor. Dinleyip onaylayabilir veya telif/kural dışıysa reddedebilirsin.`
+                          : 'Şu an onay bekleyen parça yok.'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-3 py-1 text-xs font-bold text-[#ff5500]">
+                    {pendingTracks.length} Bekleyen
+                  </span>
+                </div>
+
+                {pendingTracks.length > 0 && (
+                  <div className="space-y-3">
+                    {pendingTracks.map((pt) => {
+                      const isPlayingThis = activeTrackId === pt.id && isPlaying;
+                      return (
+                        <div
+                          key={pt.id}
+                          className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleTrackPlayClick(pt)}
+                                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_18px_rgba(255,85,0,0.45)] hover:brightness-110"
+                                title={isPlayingThis ? 'Duraklat' : 'Dinle ve İncele'}
+                              >
+                                {isPlayingThis ? (
+                                  <Pause className="h-4 w-4 fill-current" />
+                                ) : (
+                                  <Play className="ml-0.5 h-4 w-4 fill-current" />
+                                )}
+                              </button>
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-bold">{pt.title}</div>
+                                <div className="truncate text-xs text-neutral-400">
+                                  {pt.artist} · {pt.genre} · {formatTime(pt.durationSec)} ·{' '}
+                                  {pt.createdAt}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleModerateTrack(pt, 'approved')}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] hover:bg-emerald-500"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Onayla &amp; Yayınla
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleModerateTrack(
+                                    pt,
+                                    'rejected',
+                                    'Telif hakkı veya platform kurallarına uygun bulunmadı.'
+                                  )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+                              >
+                                <X className="h-3.5 w-3.5" /> Reddet (Telif)
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTrack(pt)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/25"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Sil
+                              </button>
+                            </div>
+                          </div>
+
+                          {pt.lyrics && (
+                            <div className="max-h-24 overflow-y-auto rounded-xl border border-white/[0.07] bg-black/25 p-2.5 text-[11px] leading-relaxed text-neutral-300">
+                              {pt.lyrics.slice(0, 320)}
+                              {pt.lyrics.length > 320 ? '...' : ''}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className={`rounded-lg border p-4 ${cardCls}`}>
                 <div className="text-xs text-neutral-500">Toplam Dinlenme</div>
@@ -3036,10 +3177,32 @@ export default function App() {
                       className={`flex items-center justify-between rounded border px-3 py-2 text-sm ${borderCls}`}
                     >
                       <div>
-                        <div className="font-medium">{t.title}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{t.title}</span>
+                          {(t.moderationStatus ?? 'approved') === 'approved' && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                              ✓ Yayında
+                            </span>
+                          )}
+                          {t.moderationStatus === 'pending' && (
+                            <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                              ⏳ İnceleme Bekliyor
+                            </span>
+                          )}
+                          {t.moderationStatus === 'rejected' && (
+                            <span className="rounded-full border border-red-500/35 bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-400">
+                              ✕ Reddedildi
+                            </span>
+                          )}
+                        </div>
                         <div className="text-xs text-neutral-500">
                           {t.artist} · {t.plays} dinlenme · {t.likes} beğeni
                         </div>
+                        {t.moderationStatus === 'rejected' && t.moderationReason && (
+                          <div className="mt-0.5 text-[11px] text-red-400">
+                            Sebep: {t.moderationReason}
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center gap-1">
                         <button
@@ -3098,13 +3261,19 @@ export default function App() {
         artistName={myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı'}
         onClose={() => setUploadOpen(false)}
         onPublished={async (track, onStatus, options) => {
-          let finalTrack: Track = track;
+          const initialStatus: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending';
+          let finalTrack: Track = { ...track, moderationStatus: initialStatus };
           let aiFailed = false;
           if (cloudUser) {
             onStatus('Ses dosyası buluta hazırlanıyor...');
             const blob = await getAudioBlob(track.id).catch(() => null);
             const pre = await uploadCommunityAudioChunks(track.id, blob);
-            finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio, ownerUid: cloudUser.uid };
+            finalTrack = {
+              ...finalTrack,
+              hasCloudAudio: pre.hasCloudAudio,
+              ownerUid: cloudUser.uid,
+              moderationStatus: initialStatus,
+            };
 
             const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
             const wantsAiSync = Boolean(options?.useAiSync);
@@ -3130,12 +3299,17 @@ export default function App() {
               autoSyncedLyricIdsRef.current.add(track.id);
             }
 
-            onStatus('Parça yayınlanıyor...');
+            onStatus(isAdmin ? 'Parça yayınlanıyor...' : 'Parça incelemeye gönderiliyor...');
             await publishCommunityTrack(finalTrack, null, pre);
           }
           setCurrentTime(0);
           publishTrack(finalTrack);
-          if (aiFailed) {
+          if (!isAdmin) {
+            showToast(
+              'success',
+              `"${finalTrack.title}" incelemeye gönderildi! Telif ve kalite onayından sonra herkese açık yayınlanacak.`
+            );
+          } else if (aiFailed) {
             showToast(
               'success',
               `"${finalTrack.title}" yayınlandı! AI saniyeleyemedi — Elle İnce Ayar ile kolayca saniyeleyebilirsin.`

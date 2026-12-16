@@ -63,6 +63,8 @@ export interface Track {
   isUserUploaded?: boolean;
   hasCloudAudio?: boolean;
   ownerUid?: string;
+  moderationStatus?: 'approved' | 'pending' | 'rejected';
+  moderationReason?: string;
   album?: string;
   tags?: string[];
 }

@@ -184,6 +184,8 @@ interface MusicState {
         | 'musicalKey'
         | 'bpm'
         | 'chords'
+        | 'moderationStatus'
+        | 'moderationReason'
       >
     >
   ) => void;
@@ -589,6 +591,11 @@ export const useMusicStore = create<MusicState>()(
               plays: Math.max(local.plays, cloud.plays),
               hasCloudAudio: local.hasCloudAudio || cloud.hasCloudAudio,
               ownerUid: local.ownerUid || cloud.ownerUid,
+              moderationStatus: cloud.moderationStatus || local.moderationStatus || 'approved',
+              moderationReason:
+                cloud.moderationReason !== undefined
+                  ? cloud.moderationReason
+                  : local.moderationReason,
             };
           });
 

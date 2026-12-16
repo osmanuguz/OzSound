@@ -41,6 +41,13 @@ const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export const ADMIN_EMAILS = ['ozsoundofficial@gmail.com'] as const;
+
+export function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return (ADMIN_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
+}
+
 export interface OzSoundCloudPayload {
   likedTrackIds: string[];
   followedArtists: string[];
@@ -234,6 +241,11 @@ export function subscribeCommunityTracks(
           isUserUploaded: true,
           hasCloudAudio: Boolean(d.hasCloudAudio) || Number(d.chunkCount || 0) > 0,
           ownerUid: d.uid ? String(d.uid) : undefined,
+          moderationStatus:
+            d.moderationStatus === 'pending' || d.moderationStatus === 'rejected'
+              ? d.moderationStatus
+              : 'approved',
+          moderationReason: d.moderationReason ? String(d.moderationReason) : undefined,
         });
       });
       onTracks(list);
@@ -317,6 +329,8 @@ export async function publishCommunityTrack(
     tags: track.tags || [],
     description: track.description || 'Topluluk yayını',
     waveform: track.waveform,
+    moderationStatus: track.moderationStatus || 'approved',
+    moderationReason: track.moderationReason || '',
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -384,12 +398,32 @@ export async function deleteCommunityTrack(trackId: string): Promise<void> {
   }
   const ref = doc(db, 'community_tracks', trackId);
   const snap = await getDoc(ref);
-  if (snap.exists() && snap.data()?.uid && snap.data()?.uid !== auth.currentUser.uid) {
-    throw new Error('Bu parçayı yalnızca yükleyen sanatçı silebilir.');
+  const admin = isAdminEmail(auth.currentUser.email);
+  if (!admin && snap.exists() && snap.data()?.uid && snap.data()?.uid !== auth.currentUser.uid) {
+    throw new Error('Bu parçayı yalnızca yükleyen sanatçı veya yönetici silebilir.');
   }
   if (snap.exists()) {
     await deleteDoc(ref);
   }
+}
+
+export async function moderateCommunityTrack(
+  trackId: string,
+  status: 'approved' | 'rejected',
+  reason = ''
+): Promise<void> {
+  if (!auth.currentUser || !isAdminEmail(auth.currentUser.email)) {
+    throw new Error('Bu işlem için yönetici yetkisi gerekir.');
+  }
+  await setDoc(
+    doc(db, 'community_tracks', trackId),
+    {
+      moderationStatus: status,
+      moderationReason: reason,
+      moderatedAt: new Date().toISOString(),
+    },
+    { merge: true }
+  );
 }
 
 export async function updateCommunityTrack(
