@@ -85,9 +85,7 @@ import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { ChartsPanel } from './components/ChartsPanel';
 import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
-import { TRACK_GENRE_LIST, type Track, type TrackGenre } from './types/music';
-
-const GENRES: TrackGenre[] = ['Tümü', ...TRACK_GENRE_LIST];
+import { type Track } from './types/music';
 
 const EQ_FREQS = [60, 230, 910, 3600, 14000] as const;
 const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'] as const;
@@ -1605,26 +1603,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Tür Sekmeleri + Aktif Sanatçı Filtresi */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {GENRES.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setSelectedGenre(g)}
-                    className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition ${
-                      selectedGenre === g
-                        ? darkMode
-                          ? 'bg-neutral-100 text-neutral-950'
-                          : 'bg-neutral-900 text-white'
-                        : 'text-neutral-500 hover:text-current'
-                    }`}
-                  >
-                    {g === 'Tümü' && lang === 'en' ? 'All' : g}
-                  </button>
-                ))}
-              </div>
+            {/* Takip & Sıralama Barı (Türler artık arama kutusundan aranıyor) */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1651,10 +1631,10 @@ export default function App() {
                   <option value="plays">{lang === 'en' ? 'Trending (Most Played)' : 'Trendler (En Çok Dinlenen)'}</option>
                   <option value="likes">{lang === 'en' ? 'Most Liked' : 'En Çok Beğenilen'}</option>
                 </select>
-                <span className="hidden text-xs text-neutral-500 sm:inline">
-                  {filteredTracks.length} {lang === 'en' ? 'tracks' : 'parça'}
-                </span>
               </div>
+              <span className="text-xs text-neutral-500">
+                {filteredTracks.length} {lang === 'en' ? 'tracks' : 'parça'}
+              </span>
             </div>
 
             {selectedArtist && (
