@@ -37,8 +37,8 @@ export function UploadTrackModal({
   if (!isOpen) return null;
 
   const inputCls = darkMode
-    ? 'w-full rounded border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-neutral-500 focus:outline-none'
-    : 'w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-600 focus:outline-none';
+    ? 'w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-[#ff5500]/70 focus:bg-white/[0.07] focus:outline-none transition'
+    : 'w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#ff5500] focus:outline-none transition';
 
   const handleAudioChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -155,32 +155,36 @@ export function UploadTrackModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="upload-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
       onClick={() => {
         if (!submitting) onClose();
       }}
     >
       <div
-        className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border p-6 ${
+        className={`relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
           darkMode
-            ? 'border-neutral-800 bg-neutral-900 text-neutral-100'
-            : 'border-neutral-200 bg-white text-neutral-900'
+            ? 'border-white/12 bg-[#121216]/90 text-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
+            : 'border-neutral-200 bg-white/95 text-neutral-900'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-5 flex items-center justify-between border-b border-neutral-800/50 pb-3">
+        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
-            <h2 id="upload-title" className="text-base font-semibold">
+            <h2 id="upload-title" className="text-lg font-extrabold tracking-tight">
               Şarkı Yükle
             </h2>
-            <p className="text-xs text-neutral-500">MP3, WAV veya OGG — ücretsiz yayınla.</p>
+            <p className="text-xs text-neutral-400">MP3, WAV veya OGG — ücretsiz yayınla.</p>
           </div>
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
             aria-label="Kapat"
-            className="cursor-pointer rounded p-1 text-neutral-500 hover:text-current disabled:opacity-40"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-40 ${
+              darkMode
+                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
+                : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+            }`}
           >
             <X className="h-4 w-4" />
           </button>
@@ -188,15 +192,15 @@ export function UploadTrackModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <label
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded border border-dashed p-5 text-center transition ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed p-5 text-center transition ${
               darkMode
-                ? 'border-neutral-700 hover:border-neutral-500'
-                : 'border-neutral-300 hover:border-neutral-500'
+                ? 'border-white/15 bg-white/[0.03] hover:border-[#ff5500]/60 hover:bg-[#ff5500]/[0.05]'
+                : 'border-neutral-300 bg-neutral-50 hover:border-[#ff5500]'
             }`}
           >
             <input type="file" accept="audio/*" onChange={handleAudioChange} className="hidden" />
             {audioFile ? (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-500">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
                 <Check className="h-4 w-4" />
                 <span>
                   {audioFile.name} ({Math.round(audioFile.size / 1024)} KB)
@@ -204,9 +208,11 @@ export function UploadTrackModal({
               </div>
             ) : (
               <>
-                <Upload className="h-5 w-5 text-neutral-500" />
-                <span className="text-xs font-medium">Ses dosyası seç</span>
-                <span className="text-[11px] text-neutral-500">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+                  <Upload className="h-5 w-5" />
+                </span>
+                <span className="text-xs font-semibold">Ses dosyası seç</span>
+                <span className="text-[11px] text-neutral-400">
                   Boş bırakılırsa demo ses ile yayınlanır
                 </span>
               </>
@@ -214,18 +220,18 @@ export function UploadTrackModal({
           </label>
 
           <div
-            className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${
+            className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs ${
               darkMode
-                ? 'border-neutral-800 bg-neutral-950 text-neutral-300'
+                ? 'border-white/10 bg-white/[0.04] text-neutral-300'
                 : 'border-neutral-200 bg-neutral-50 text-neutral-700'
             }`}
           >
-            <span className="text-neutral-500">Sanatçı Hesabı</span>
-            <span className="font-semibold text-[#ff5500]">{artistName || 'Bağımsız Sanatçı'}</span>
+            <span className="text-neutral-400">Sanatçı Hesabı</span>
+            <span className="font-bold text-[#ff5500]">{artistName || 'Bağımsız Sanatçı'}</span>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-neutral-500">Şarkı Adı</label>
+            <label className="mb-1.5 block text-xs font-medium text-neutral-400">Şarkı Adı</label>
             <input
               type="text"
               value={title}
@@ -233,16 +239,16 @@ export function UploadTrackModal({
               placeholder="Örn: İstanbul Yağmuru"
               className={inputCls}
             />
-            {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
+            {errors.title && <p className="mt-1 text-xs text-red-400">{errors.title}</p>}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs text-neutral-500">Tür</label>
+              <label className="mb-1.5 block text-xs font-medium text-neutral-400">Tür</label>
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value as (typeof GENRES)[number])}
-                className={inputCls}
+                className={`${inputCls} ${darkMode ? '[&>option]:bg-[#141418]' : ''}`}
               >
                 {GENRES.map((g) => (
                   <option key={g} value={g}>
@@ -253,23 +259,23 @@ export function UploadTrackModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs text-neutral-500">Kapak Görseli</label>
+              <label className="mb-1.5 block text-xs font-medium text-neutral-400">Kapak Görseli</label>
               <label
-                className={`flex cursor-pointer items-center gap-2 rounded border px-3 py-2 text-xs ${
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition ${
                   darkMode
-                    ? 'border-neutral-800 bg-neutral-950 text-neutral-400'
-                    : 'border-neutral-300 bg-white text-neutral-600'
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                    : 'border-neutral-300 bg-white text-neutral-600 hover:border-[#ff5500]'
                 }`}
               >
                 <input type="file" accept="image/*" onChange={handleCoverChange} className="hidden" />
-                <ImageIcon className="h-4 w-4" />
-                <span>{coverDataUrl ? 'Kapak seçildi' : 'Görsel seç'}</span>
+                <ImageIcon className="h-4 w-4 text-[#ff5500]" />
+                <span>{coverDataUrl ? 'Kapak seçildi ✓' : 'Görsel seç'}</span>
               </label>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-neutral-500">Açıklama</label>
+            <label className="mb-1.5 block text-xs font-medium text-neutral-400">Açıklama</label>
             <input
               type="text"
               value={description}
@@ -280,7 +286,7 @@ export function UploadTrackModal({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs text-neutral-500">
+            <label className="mb-1.5 block text-xs font-medium text-neutral-400">
               Şarkı Sözleri (Boş bırakırsan Yapay Zeka otomatik çıkarır)
             </label>
             <textarea
@@ -293,29 +299,33 @@ export function UploadTrackModal({
           </div>
 
           {submitting && prepStatus && (
-            <div className="rounded-lg border border-[#ff5500]/40 bg-[#ff5500]/10 px-3.5 py-2.5 text-xs font-medium text-[#ff5500]">
+            <div className="rounded-xl border border-[#ff5500]/40 bg-[#ff5500]/15 px-3.5 py-2.5 text-xs font-medium text-[#ff5500]">
               {prepStatus}
             </div>
           )}
           {errors.form && (
-            <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs text-red-400">
+            <div className="rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-400">
               {errors.form}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="cursor-pointer rounded border border-neutral-700 px-4 py-2 text-xs font-medium text-neutral-400 hover:text-current disabled:opacity-40"
+              className={`cursor-pointer rounded-full border px-5 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+                darkMode
+                  ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:bg-white/[0.1] hover:text-white'
+                  : 'border-neutral-300 bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+              }`}
             >
               Vazgeç
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="cursor-pointer rounded bg-[#ff5500] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="cursor-pointer rounded-full bg-[#ff5500] px-6 py-2 text-xs font-bold text-white shadow-[0_4px_20px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
             >
               {submitting ? 'Hazırlanıyor...' : 'Yayınla'}
             </button>

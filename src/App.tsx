@@ -1219,29 +1219,37 @@ export default function App() {
                 }}
                 aria-label="Bildirimler"
                 title="Bildirimler"
-                className="relative cursor-pointer p-1.5 text-neutral-400 transition hover:text-white"
+                className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                  notifOpen
+                    ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                    : darkMode
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-white/20 hover:text-white'
+                      : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+                }`}
               >
-                <Bell className="h-4 w-4" />
+                <Bell className="h-3.5 w-3.5" />
                 {unreadNotifs > 0 && (
-                  <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#ff5500]" />
+                  <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_8px_rgba(255,85,0,0.9)]" />
                 )}
               </button>
               {notifOpen && (
                 <div
-                  className={`absolute right-0 z-40 mt-2 w-72 rounded-lg border p-3 shadow-lg ${
-                    darkMode ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-200 bg-white'
+                  className={`absolute right-0 z-40 mt-2.5 w-80 rounded-2xl border p-4 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl ${
+                    darkMode
+                      ? 'border-white/12 bg-[#111115]/92 text-neutral-100'
+                      : 'border-neutral-200 bg-white/95 text-neutral-900'
                   }`}
                 >
-                  <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+                  <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2 text-xs font-bold">
                     <span>{t.notifications}</span>
-                    <span className="text-[11px] font-normal text-neutral-500">
+                    <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-neutral-400">
                       {notifications.length} {t.activities}
                     </span>
                   </div>
                   {notifications.length === 0 ? (
-                    <p className="py-3 text-xs text-neutral-500">{t.noNotifications}</p>
+                    <p className="py-4 text-center text-xs text-neutral-500">{t.noNotifications}</p>
                   ) : (
-                    <div className="max-h-64 space-y-1.5 overflow-y-auto">
+                    <div className="max-h-64 space-y-2 overflow-y-auto pr-0.5">
                       {notifications.map((n) => (
                         <button
                           key={n.id}
@@ -1251,7 +1259,11 @@ export default function App() {
                             setDetailTrackId(n.trackId);
                             setNotifOpen(false);
                           }}
-                          className={`w-full cursor-pointer rounded border p-2 text-left text-xs transition hover:border-[#ff5500] ${borderCls}`}
+                          className={`w-full cursor-pointer rounded-xl border p-2.5 text-left text-xs transition hover:border-[#ff5500]/60 ${
+                            darkMode
+                              ? 'border-white/10 bg-white/[0.04] hover:bg-white/[0.08]'
+                              : 'border-neutral-200 bg-neutral-50 hover:bg-neutral-100'
+                          }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate font-semibold">{n.author}</span>
@@ -1259,7 +1271,9 @@ export default function App() {
                               {n.createdAt}
                             </span>
                           </div>
-                          <div className="truncate text-[11px] text-[#ff5500]">{n.trackTitle}</div>
+                          <div className="truncate text-[11px] font-medium text-[#ff5500]">
+                            {n.trackTitle}
+                          </div>
                           <p className="mt-0.5 line-clamp-2 text-[11px] text-neutral-400">
                             {n.text}
                           </p>
@@ -1280,9 +1294,15 @@ export default function App() {
                 }}
                 aria-label="Oynatıcı ayarları"
                 title="Oynatıcı ayarları"
-                className="cursor-pointer p-1.5 text-neutral-400 transition hover:text-white"
+                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                  settingsOpen
+                    ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                    : darkMode
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-white/20 hover:text-white'
+                      : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+                }`}
               >
-                <Settings className="h-4 w-4" />
+                <Settings className="h-3.5 w-3.5" />
               </button>
               {settingsOpen && (
                 <div
@@ -1365,8 +1385,10 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                  <div className="mb-2.5 text-xs font-semibold">{t.playerSettings}</div>
-                  <label className="flex cursor-pointer items-center justify-between gap-2 py-1.5 text-xs">
+                  <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                    {t.playerSettings}
+                  </div>
+                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs">
                     <span>{t.fadeIn}</span>
                     <input
                       type="checkbox"
@@ -1375,8 +1397,10 @@ export default function App() {
                       className="accent-[#ff5500]"
                     />
                   </label>
-                  <div className="mt-2 border-t pt-2 border-neutral-800/60">
-                    <div className="mb-1.5 text-[11px] text-neutral-500">{t.defaultAudioProfile}</div>
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                      {t.defaultAudioProfile}
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {(
                         [
@@ -1390,10 +1414,10 @@ export default function App() {
                           key={mode}
                           type="button"
                           onClick={() => setSpatialMode(mode)}
-                          className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-medium ${
+                          className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                             spatialMode === mode
-                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                              : `${borderCls} text-neutral-400 hover:text-current`
+                              ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_2px_12px_rgba(255,85,0,0.4)]'
+                              : 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
                           }`}
                         >
                           {label}
@@ -1401,11 +1425,11 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <div className="mt-2.5 border-t pt-2.5 border-neutral-800/60">
-                    <div className="mb-1.5 text-[11px] text-neutral-500">
+                  <div className="mt-3 border-t border-white/10 pt-3">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
                     </div>
-                    <div className="mb-2 flex flex-wrap gap-1">
+                    <div className="mb-2.5 flex flex-wrap gap-1">
                       {Object.entries(EQ_PRESETS).map(([presetName, values]) => {
                         const presetLabel =
                           lang === 'en'
@@ -1419,10 +1443,10 @@ export default function App() {
                             setActiveEqPreset(presetName);
                             setEqGains([...values]);
                           }}
-                          className={`cursor-pointer rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                          className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
                             activeEqPreset === presetName
                               ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                              : `${borderCls} text-neutral-400 hover:text-current`
+                              : 'border-white/10 bg-white/[0.04] text-neutral-400 hover:border-[#ff5500]/50 hover:text-white'
                           }`}
                         >
                           {presetLabel}
@@ -1433,7 +1457,7 @@ export default function App() {
                     <div className="space-y-1.5">
                       {EQ_LABELS.map((lbl, idx) => (
                         <div key={lbl} className="flex items-center gap-2 text-[10px]">
-                          <span className="w-10 text-neutral-500">{lbl}</span>
+                          <span className="w-10 text-neutral-400">{lbl}</span>
                           <input
                             type="range"
                             min={-12}
@@ -1448,27 +1472,27 @@ export default function App() {
                             }}
                             className="h-1 flex-1 accent-[#ff5500]"
                           />
-                          <span className="w-7 text-right tabular-nums text-neutral-400">
+                          <span className="w-7 text-right font-mono tabular-nums text-neutral-400">
                             {eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}
                           </span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-neutral-800/60 pt-2.5">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
                     <button
                       type="button"
                       onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-                      className={`cursor-pointer rounded border px-2 py-1 text-[11px] font-semibold uppercase ${borderCls} text-neutral-300 hover:border-[#ff5500]`}
+                      className="flex-1 cursor-pointer rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold uppercase text-neutral-200 transition hover:border-[#ff5500]/60 hover:text-white"
                     >
                       {lang === 'tr' ? 'Dil: TR' : 'Lang: EN'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setDarkMode((d) => !d)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded border px-2 py-1 text-[11px] ${borderCls} text-neutral-300 hover:border-[#ff5500]`}
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-neutral-200 transition hover:border-[#ff5500]/60 hover:text-white"
                     >
-                      {darkMode ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                      {darkMode ? <Sun className="h-3.5 w-3.5 text-[#ff5500]" /> : <Moon className="h-3.5 w-3.5 text-[#ff5500]" />}
                       {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
                     </button>
                   </div>

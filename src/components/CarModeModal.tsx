@@ -57,18 +57,35 @@ export function CarModeModal({
       role="dialog"
       aria-modal="true"
       aria-label={s.carMode}
-      className="fixed inset-0 z-50 flex flex-col bg-[#080808] px-5 py-4 text-white select-none sm:px-8 sm:py-6"
+      className="oz-ambient-dark fixed inset-0 z-50 flex flex-col px-4 py-3 text-white select-none sm:px-6 sm:py-4"
     >
-      {/* Üst Bar */}
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between pb-4">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#ff5500]">
-          <Car className="h-4 w-4" />
+      {/* Arka plan bulanık kapak ambiyansı */}
+      {track.coverImageUrl && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-25"
+        >
+          <img
+            src={track.coverImageUrl}
+            alt=""
+            className="h-full w-full scale-125 object-cover blur-3xl saturate-150"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#08080a]/70 via-[#08080a]/60 to-[#08080a]/90" />
+        </div>
+      )}
+
+      {/* Yüzen Şeffaf Cam Üst Bar */}
+      <div className="oz-glass-bar mx-auto mb-5 flex w-full max-w-6xl items-center justify-between rounded-2xl border px-4 py-2.5 sm:px-5">
+        <div className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-widest text-[#ff5500]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+            <Car className="h-4 w-4" />
+          </span>
           {s.carMode}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-700 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-white hover:text-white"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.06] px-4 py-1.5 text-xs font-semibold text-neutral-200 transition hover:border-[#ff5500]/60 hover:bg-white/[0.1] hover:text-white"
         >
           <X className="h-4 w-4" /> {s.exit}
         </button>
@@ -79,10 +96,10 @@ export function CarModeModal({
         {/* SOL SÜTUN: Ambiyanslı Albüm Kapağı + Parça Bilgisi + İlerleme + Büyük Kontroller + Beğen */}
         <div className="flex flex-col items-center justify-center gap-5 md:col-span-5">
           {/* Ambiyanslı Albüm Kapağı */}
-          <div className="relative w-full max-w-[260px] sm:max-w-[300px]">
+          <div className="relative w-full max-w-[240px] sm:max-w-[290px]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-4 -z-0 overflow-hidden rounded-3xl opacity-50 blur-3xl"
+              className="pointer-events-none absolute -inset-6 -z-0 overflow-hidden rounded-[2rem] opacity-70 blur-3xl"
             >
               {track.coverImageUrl ? (
                 <img
@@ -95,12 +112,12 @@ export function CarModeModal({
                   className="h-full w-full"
                   style={{
                     background:
-                      'radial-gradient(circle at 35% 35%, rgba(255,85,0,0.45), rgba(24,24,24,0.15) 70%)',
+                      'radial-gradient(circle at 35% 30%, rgba(255,85,0,0.65), rgba(255,115,29,0.2) 55%, transparent 75%)',
                   }}
                 />
               )}
             </div>
-            <div className="relative z-10 aspect-square w-full overflow-hidden rounded-2xl border border-white/10 shadow-2xl">
+            <div className="relative z-10 aspect-square w-full overflow-hidden rounded-3xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
               {track.coverImageUrl ? (
                 <img
                   src={track.coverImageUrl}
@@ -108,7 +125,7 @@ export function CarModeModal({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-5xl font-bold text-neutral-400">
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500]/85 via-[#3a1608] to-[#0e0e12] text-6xl font-extrabold tracking-tight text-white">
                   {track.title.slice(0, 2).toUpperCase()}
                 </div>
               )}
@@ -117,10 +134,10 @@ export function CarModeModal({
 
           {/* Parça & Sanatçı */}
           <div className="w-full max-w-sm text-center">
-            <div className="text-[11px] font-medium uppercase tracking-widest text-neutral-500">
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-[#ff5500]/80">
               {track.genre}
             </div>
-            <h2 className="mt-1 truncate text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 className="mt-1 truncate text-2xl font-extrabold tracking-tight sm:text-3xl">
               {track.title}
             </h2>
             <p className="mt-0.5 truncate text-base font-medium text-neutral-400">{track.artist}</p>
@@ -128,13 +145,13 @@ export function CarModeModal({
 
           {/* İlerleme Çubuğu */}
           <div className="w-full max-w-sm space-y-1.5">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-800">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full bg-[#ff5500] transition-all duration-200"
+                className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-[#ff7a29] shadow-[0_0_14px_rgba(255,85,0,0.75)] transition-all duration-200"
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <div className="flex justify-between text-xs font-medium tabular-nums text-neutral-400">
+            <div className="flex justify-between font-mono text-xs font-medium tabular-nums text-neutral-400">
               <span>{formatTime(currentTime)}</span>
               <span>{formatTime(total)}</span>
             </div>
@@ -147,7 +164,7 @@ export function CarModeModal({
                 type="button"
                 onClick={onPrev}
                 aria-label="Önceki parça"
-                className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900 text-white active:scale-95 sm:h-18 sm:w-18"
+                className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white backdrop-blur-xl transition hover:border-[#ff5500]/60 hover:bg-white/[0.1] active:scale-95 sm:h-18 sm:w-18"
               >
                 <SkipBack className="h-7 w-7" />
               </button>
@@ -156,16 +173,20 @@ export function CarModeModal({
                 type="button"
                 onClick={onTogglePlay}
                 aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
-                className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white active:scale-95 sm:h-22 sm:w-22"
+                className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_38px_rgba(255,85,0,0.6)] transition hover:scale-105 hover:brightness-110 active:scale-95 sm:h-22 sm:w-22"
               >
-                {isPlaying ? <Pause className="h-9 w-9" /> : <Play className="ml-1 h-9 w-9" />}
+                {isPlaying ? (
+                  <Pause className="h-9 w-9 fill-current" />
+                ) : (
+                  <Play className="ml-1 h-9 w-9 fill-current" />
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={onNext}
                 aria-label="Sonraki parça"
-                className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-2xl border border-neutral-800 bg-neutral-900 text-white active:scale-95 sm:h-18 sm:w-18"
+                className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white backdrop-blur-xl transition hover:border-[#ff5500]/60 hover:bg-white/[0.1] active:scale-95 sm:h-18 sm:w-18"
               >
                 <SkipForward className="h-7 w-7" />
               </button>
@@ -174,10 +195,10 @@ export function CarModeModal({
             <button
               type="button"
               onClick={() => onToggleLike(track.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-7 py-2.5 text-sm font-semibold transition active:scale-95 ${
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-7 py-2.5 text-sm font-semibold backdrop-blur-xl transition active:scale-95 ${
                 track.likedByMe
-                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                  : 'border-neutral-800 bg-neutral-900 text-neutral-300'
+                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500] shadow-[0_0_18px_rgba(255,85,0,0.25)]'
+                  : 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]/50'
               }`}
             >
               <Heart className={`h-4 w-4 ${track.likedByMe ? 'fill-[#ff5500] text-[#ff5500]' : ''}`} />
@@ -186,9 +207,9 @@ export function CarModeModal({
           </div>
         </div>
 
-        {/* SAĞ SÜTUN: Büyük Apple Music Tarzı Kelime Kelime Şarkı Sözleri Kutusu */}
-        <div className="flex min-h-[260px] flex-col rounded-2xl border border-neutral-800/80 bg-neutral-900/40 p-5 sm:p-7 md:col-span-7 md:min-h-0">
-          <div className="mb-3 text-xs font-semibold uppercase tracking-widest text-neutral-500">
+        {/* SAĞ SÜTUN: Şeffaf Cam Apple Music Tarzı Kelime Kelime Şarkı Sözleri Kutusu */}
+        <div className="oz-glass-card flex min-h-[260px] flex-col rounded-3xl border p-6 sm:p-8 md:col-span-7 md:min-h-0">
+          <div className="mb-4 border-b border-white/10 pb-3 text-xs font-bold uppercase tracking-widest text-neutral-400">
             {s.timedLyrics}
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto pr-2">

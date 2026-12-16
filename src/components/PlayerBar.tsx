@@ -259,20 +259,25 @@ export function PlayerBar({
               onClick={onOpenCarMode}
               title={s.carMode}
               aria-label={s.carMode}
-              className="cursor-pointer text-neutral-400 hover:text-[#ff5500]"
+              className={`inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide transition hover:border-[#ff5500]/70 hover:text-[#ff5500] ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-300'
+                  : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+              }`}
             >
-              <Car className="h-4 w-4" />
+              <Car className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">{s.carMode}</span>
             </button>
           )}
           <button
             type="button"
             onClick={cycleSpatial}
             title={lang === 'en' ? 'Switch audio profile' : 'Ses profilini değiştir'}
-            className={`cursor-pointer whitespace-nowrap rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide transition hover:border-[#ff5500] hover:text-[#ff5500] ${
+            className={`cursor-pointer whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10px] font-semibold tracking-wide transition hover:border-[#ff5500] hover:text-[#ff5500] ${
               spatialMode !== 'standard'
-                ? 'border-[#ff5500]/50 bg-[#ff5500]/10 text-[#ff5500]'
+                ? 'border-[#ff5500]/50 bg-[#ff5500]/15 text-[#ff5500]'
                 : darkMode
-                  ? 'border-white/10 bg-white/[0.04] text-neutral-300'
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-300'
                   : 'border-neutral-300 bg-neutral-100 text-neutral-700'
             }`}
           >
