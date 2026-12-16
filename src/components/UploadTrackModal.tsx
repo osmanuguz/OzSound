@@ -11,7 +11,11 @@ interface UploadTrackModalProps {
   darkMode: boolean;
   artistName: string;
   onClose: () => void;
-  onPublished: (track: Track, onStatus: (status: string) => void) => Promise<void> | void;
+  onPublished: (
+    track: Track,
+    onStatus: (status: string) => void,
+    options?: { useAiSync: boolean }
+  ) => Promise<void> | void;
 }
 
 const GENRES = TRACK_GENRE_LIST;
@@ -33,8 +37,24 @@ export function UploadTrackModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [prepStatus, setPrepStatus] = useState<string>('');
+  const [useAiSync, setUseAiSync] = useState<boolean>(true);
 
   if (!isOpen) return null;
+
+  const hasTypedLyrics = lyrics.trim().length > 0;
+  const alreadyHasLrc = /^\s*\[\d{1,2}:\d{2}/m.test(lyrics);
+
+  const handleLrcFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setLyrics(reader.result);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
 
   const inputCls = darkMode
     ? 'w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-[#ff5500]/70 focus:bg-white/[0.07] focus:outline-none transition'
@@ -131,7 +151,8 @@ export function UploadTrackModal({
           createdAt: new Date().toISOString().slice(0, 10),
           isUserUploaded: true,
         },
-        (msg) => setPrepStatus(msg)
+        (msg) => setPrepStatus(msg),
+        { useAiSync: hasTypedLyrics && !alreadyHasLrc && useAiSync }
       );
 
       setTitle('');
@@ -286,16 +307,50 @@ export function UploadTrackModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-400">
-              Şarkı Sözleri (Boş bırakırsan Yapay Zeka otomatik çıkarır)
-            </label>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-neutral-400">
+                Şarkı Sözleri (Saniyeli [00:12] veya düz metin)
+              </label>
+              <label className="cursor-pointer rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-semibold text-neutral-300 transition hover:border-[#ff5500]/60 hover:text-white">
+                .LRC Yükle
+                <input
+                  type="file"
+                  accept=".lrc,.txt,text/plain"
+                  onChange={handleLrcFileChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
             <textarea
-              rows={3}
+              rows={4}
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
-              placeholder="İsteğe bağlı — boş bırakırsan Whisper AI şarkıyı dinleyip sözleri kendisi çıkarır ve zamanlar..."
+              placeholder={"[00:12] İlk satır buraya...\n[00:18] İkinci satır...\n(Saniyesiz düz söz yazarsan aşağıdan AI ile saniyeleyebilir veya yayınladıktan sonra Elle İnce Ayar ile damgalayabilirsin)"}
               className={inputCls}
             />
+            {hasTypedLyrics && !alreadyHasLrc && (
+              <label className="mt-2 flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs">
+                <div>
+                  <div className="font-semibold text-neutral-200">
+                    Yapay Zeka ile Saniyele (İsteğe Bağlı)
+                  </div>
+                  <div className="text-[11px] text-neutral-400">
+                    Sözlerini değiştirmeden sadece saniyelerini hizalar; kapalıysa anında yayınlanır.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={useAiSync}
+                  onChange={(e) => setUseAiSync(e.target.checked)}
+                  className="h-4 w-4 accent-[#ff5500]"
+                />
+              </label>
+            )}
+            {alreadyHasLrc && (
+              <div className="mt-1.5 text-[11px] font-medium text-emerald-400">
+                ✓ Saniyeli LRC formatı algılandı — yapay zeka kullanılmadan birebir saniyeleriyle yayınlanacak.
+              </div>
+            )}
           </div>
 
           {submitting && prepStatus && (

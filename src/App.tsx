@@ -511,40 +511,7 @@ export default function App() {
     })();
   }, [cloudUser, cloudTracksLoaded, tracks]);
 
-  // Sözü olup zamanlanmamış tüm şarkıları kullanıcıya sormadan arka planda Gemini ile otomatik eşitle
-  useEffect(() => {
-    if (!cloudUser || !cloudTracksLoaded) return;
-    const pending = tracks.filter(
-      (t) =>
-        t.isUserUploaded &&
-        t.lyrics &&
-        t.lyrics.trim().length > 0 &&
-        !hasTimedLyrics(t.lyrics, t.durationSec) &&
-        !autoSyncedLyricIdsRef.current.has(t.id)
-    );
-    if (pending.length === 0) return;
-
-    let cancelled = false;
-    (async () => {
-      for (const track of pending) {
-        if (cancelled) break;
-        autoSyncedLyricIdsRef.current.add(track.id);
-        setSyncingLyricTrackId(track.id);
-        try {
-          const lrc = await requestGeminiLyricSync(track.id, track.lyrics);
-          updateTrack(track.id, { lyrics: lrc });
-          await updateCommunityTrack(track.id, { lyrics: lrc }).catch(() => {});
-        } catch {
-          // Sessizce geç, sonraki açılışta tekrar denenebilir
-        } finally {
-          setSyncingLyricTrackId((curr) => (curr === track.id ? null : curr));
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [cloudUser, cloudTracksLoaded, tracks, updateTrack]);
+  // Yapay zeka arka planda zorla çalıştırılmaz; yalnızca sanatçı yüklerken isterse saniyeleme yapar.
 
   // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
   useEffect(() => {
@@ -2872,37 +2839,52 @@ export default function App() {
         darkMode={darkMode}
         artistName={myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı'}
         onClose={() => setUploadOpen(false)}
-        onPublished={async (track, onStatus) => {
+        onPublished={async (track, onStatus, options) => {
           let finalTrack: Track = track;
+          let aiFailed = false;
           if (cloudUser) {
-            onStatus('1/3 · Ses dosyası buluta hazırlanıyor...');
+            onStatus('Ses dosyası buluta hazırlanıyor...');
             const blob = await getAudioBlob(track.id).catch(() => null);
             const pre = await uploadCommunityAudioChunks(track.id, blob);
             finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio, ownerUid: cloudUser.uid };
 
             const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
-            if (pre.hasCloudAudio && (!hasManualLyrics || !hasTimedLyrics(track.lyrics, track.durationSec))) {
-              onStatus(
-                hasManualLyrics
-                  ? '2/3 · Yapay Zeka (Whisper) sözleri senkronize ediyor (~5 sn)...'
-                  : '2/3 · Yapay Zeka (Whisper) sözleri çıkarıyor ve senkronize ediyor (~5 sn)...'
-              );
-              const syncedLrc = await requestGeminiLyricSync(
-                track.id,
-                hasManualLyrics ? track.lyrics : undefined,
-                track.durationSec
-              );
-              if (syncedLrc.trim()) {
-                finalTrack = { ...finalTrack, lyrics: syncedLrc };
+            const wantsAiSync = Boolean(options?.useAiSync);
+            if (
+              wantsAiSync &&
+              pre.hasCloudAudio &&
+              hasManualLyrics &&
+              !hasTimedLyrics(track.lyrics, track.durationSec)
+            ) {
+              onStatus('Yapay Zeka yazdığın sözleri saniyeliyor (~5 sn)...');
+              try {
+                const syncedLrc = await requestGeminiLyricSync(
+                  track.id,
+                  track.lyrics,
+                  track.durationSec
+                );
+                if (syncedLrc.trim()) {
+                  finalTrack = { ...finalTrack, lyrics: syncedLrc };
+                }
+              } catch {
+                aiFailed = true;
               }
               autoSyncedLyricIdsRef.current.add(track.id);
             }
 
-            onStatus('3/3 · Senkronize parça yayınlanıyor...');
+            onStatus('Parça yayınlanıyor...');
             await publishCommunityTrack(finalTrack, null, pre);
           }
           setCurrentTime(0);
           publishTrack(finalTrack);
+          if (aiFailed) {
+            showToast(
+              'success',
+              `"${finalTrack.title}" yayınlandı! AI saniyeleyemedi — Elle İnce Ayar ile kolayca saniyeleyebilirsin.`
+            );
+          } else {
+            showToast('success', `"${finalTrack.title}" başarıyla yayınlandı!`);
+          }
         }}
       />
 
