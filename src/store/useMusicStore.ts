@@ -186,6 +186,7 @@ interface MusicState {
         | 'chords'
         | 'moderationStatus'
         | 'moderationReason'
+        | 'isExplicit'
       >
     >
   ) => void;
@@ -596,6 +597,8 @@ export const useMusicStore = create<MusicState>()(
                 cloud.moderationReason !== undefined
                   ? cloud.moderationReason
                   : local.moderationReason,
+              isExplicit:
+                cloud.isExplicit !== undefined ? cloud.isExplicit : local.isExplicit,
             };
           });
 

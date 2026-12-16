@@ -65,6 +65,7 @@ export interface Track {
   ownerUid?: string;
   moderationStatus?: 'approved' | 'pending' | 'rejected';
   moderationReason?: string;
+  isExplicit?: boolean;
   album?: string;
   tags?: string[];
 }

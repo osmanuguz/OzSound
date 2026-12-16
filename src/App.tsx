@@ -34,6 +34,7 @@ import {
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Sun,
   Trash2,
   TrendingUp,
@@ -311,18 +312,65 @@ export default function App() {
     [tracks]
   );
 
+  const [aiReports, setAiReports] = useState<
+    Record<
+      string,
+      {
+        copyrightRisk: 'low' | 'medium' | 'high';
+        copyrightNote: string;
+        explicit: boolean;
+        explicitNote: string;
+        spamOrNonsense: boolean;
+        recommendation: string;
+        summary: string;
+      }
+    >
+  >({});
+  const [aiScanningId, setAiScanningId] = useState<string | null>(null);
+
+  const handleScanWithAi = async (track: Track) => {
+    setAiScanningId(track.id);
+    try {
+      const res = await fetch('https://ozsound-api.vercel.app/api/moderate-track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: track.title,
+          artist: track.artist,
+          genre: track.genre,
+          lyrics: track.lyrics || '',
+          description: track.description || '',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || 'AI inceleme başarısız');
+      setAiReports((prev) => ({ ...prev, [track.id]: data }));
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'AI taraması yapılamadı.');
+    } finally {
+      setAiScanningId(null);
+    }
+  };
+
   const handleModerateTrack = async (
     track: Track,
     status: 'approved' | 'rejected',
-    reason = ''
+    reason = '',
+    isExplicit = false
   ) => {
     try {
-      await moderateCommunityTrack(track.id, status, reason);
-      updateTrack(track.id, { moderationStatus: status, moderationReason: reason || undefined });
+      await moderateCommunityTrack(track.id, status, reason, isExplicit);
+      updateTrack(track.id, {
+        moderationStatus: status,
+        moderationReason: reason || undefined,
+        isExplicit,
+      });
       showToast(
         'success',
         status === 'approved'
-          ? `"${track.title}" onaylandı ve herkese açık yayınlandı!`
+          ? isExplicit
+            ? `"${track.title}" [E] argo uyarısıyla onaylandı ve yayınlandı!`
+            : `"${track.title}" onaylandı ve herkese açık yayınlandı!`
           : `"${track.title}" reddedildi.`
       );
     } catch (err) {
@@ -2099,15 +2147,25 @@ export default function App() {
                       </button>
 
                       <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
-                        <button
-                          type="button"
-                          onClick={() => handleTrackPlayClick(track)}
-                          className={`block max-w-full cursor-pointer truncate text-left text-sm font-semibold hover:text-[#ff5500] ${
-                            isCurrent ? 'text-[#ff5500]' : ''
-                          }`}
-                        >
-                          {track.title}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleTrackPlayClick(track)}
+                            className={`block min-w-0 cursor-pointer truncate text-left text-sm font-semibold hover:text-[#ff5500] ${
+                              isCurrent ? 'text-[#ff5500]' : ''
+                            }`}
+                          >
+                            {track.title}
+                          </button>
+                          {track.isExplicit && (
+                            <span
+                              title={lang === 'en' ? 'Explicit / Parental Advisory' : 'Argo / +18 İçerik Uyarısı'}
+                              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-amber-500/50 bg-amber-500/20 text-[9px] font-black text-amber-300"
+                            >
+                              E
+                            </span>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => setSelectedArtist(track.artist)}
@@ -3056,10 +3114,27 @@ export default function App() {
                             <div className="flex flex-wrap items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => handleModerateTrack(pt, 'approved')}
+                                disabled={aiScanningId === pt.id}
+                                onClick={() => handleScanWithAi(pt)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-500/40 bg-purple-500/15 px-3 py-1.5 text-xs font-semibold text-purple-300 transition hover:bg-purple-500/25 disabled:opacity-50"
+                              >
+                                <Sparkles className="h-3.5 w-3.5" />
+                                {aiScanningId === pt.id ? 'AI Tarıyor...' : 'AI ile İncele'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleModerateTrack(pt, 'approved', '', false)}
                                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] hover:bg-emerald-500"
                               >
-                                <Check className="h-3.5 w-3.5" /> Onayla &amp; Yayınla
+                                <Check className="h-3.5 w-3.5" /> Onayla
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleModerateTrack(pt, 'approved', '', true)}
+                                title="Argo / +18 [E] uyarısı ekleyerek yayınla"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+                              >
+                                <Check className="h-3.5 w-3.5" /> Onayla + [E]
                               </button>
                               <button
                                 type="button"
@@ -3067,22 +3142,72 @@ export default function App() {
                                   handleModerateTrack(
                                     pt,
                                     'rejected',
-                                    'Telif hakkı veya platform kurallarına uygun bulunmadı.'
+                                    aiReports[pt.id]?.copyrightNote ||
+                                      'Telif hakkı veya platform kurallarına uygun bulunmadı.',
+                                    false
                                   )
                                 }
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/25"
                               >
                                 <X className="h-3.5 w-3.5" /> Reddet (Telif)
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleDeleteTrack(pt)}
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-xs font-semibold text-red-400 hover:bg-red-500/25"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-neutral-300 hover:border-red-500/50 hover:text-red-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" /> Sil
                               </button>
                             </div>
                           </div>
+
+                          {/* AI İnceleme Raporu */}
+                          {aiReports[pt.id] && (() => {
+                            const rep = aiReports[pt.id];
+                            return (
+                              <div className="rounded-2xl border border-purple-500/30 bg-purple-500/[0.08] p-3.5 text-xs space-y-2">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="inline-flex items-center gap-1 font-bold text-purple-300">
+                                    <Sparkles className="h-3.5 w-3.5" /> AI İnceleme Raporu
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      rep.copyrightRisk === 'high'
+                                        ? 'bg-red-500/25 text-red-300'
+                                        : rep.copyrightRisk === 'medium'
+                                          ? 'bg-amber-500/25 text-amber-300'
+                                          : 'bg-emerald-500/20 text-emerald-300'
+                                    }`}
+                                  >
+                                    Telif Riski:{' '}
+                                    {rep.copyrightRisk === 'high'
+                                      ? 'YÜKSEK'
+                                      : rep.copyrightRisk === 'medium'
+                                        ? 'ORTA'
+                                        : 'DÜŞÜK'}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      rep.explicit
+                                        ? 'bg-amber-500/25 text-amber-300'
+                                        : 'bg-emerald-500/20 text-emerald-300'
+                                    }`}
+                                  >
+                                    Argo / +18: {rep.explicit ? 'TESPİT EDİLDİ [E]' : 'TEMİZ'}
+                                  </span>
+                                  {rep.spamOrNonsense && (
+                                    <span className="rounded-full bg-red-500/25 px-2 py-0.5 text-[10px] font-bold text-red-300">
+                                      SPAM / ALAKASIZ
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-neutral-200">{rep.summary}</p>
+                                <div className="text-[11px] text-neutral-400">
+                                  Telif: {rep.copyrightNote} · Argo: {rep.explicitNote}
+                                </div>
+                              </div>
+                            );
+                          })()}
 
                           {pt.lyrics && (
                             <div className="max-h-24 overflow-y-auto rounded-xl border border-white/[0.07] bg-black/25 p-2.5 text-[11px] leading-relaxed text-neutral-300">

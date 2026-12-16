@@ -246,6 +246,7 @@ export function subscribeCommunityTracks(
               ? d.moderationStatus
               : 'approved',
           moderationReason: d.moderationReason ? String(d.moderationReason) : undefined,
+          isExplicit: Boolean(d.isExplicit),
         });
       });
       onTracks(list);
@@ -331,6 +332,7 @@ export async function publishCommunityTrack(
     waveform: track.waveform,
     moderationStatus: track.moderationStatus || 'approved',
     moderationReason: track.moderationReason || '',
+    isExplicit: Boolean(track.isExplicit),
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -410,7 +412,8 @@ export async function deleteCommunityTrack(trackId: string): Promise<void> {
 export async function moderateCommunityTrack(
   trackId: string,
   status: 'approved' | 'rejected',
-  reason = ''
+  reason = '',
+  isExplicit = false
 ): Promise<void> {
   if (!auth.currentUser || !isAdminEmail(auth.currentUser.email)) {
     throw new Error('Bu işlem için yönetici yetkisi gerekir.');
@@ -420,6 +423,7 @@ export async function moderateCommunityTrack(
     {
       moderationStatus: status,
       moderationReason: reason,
+      isExplicit,
       moderatedAt: new Date().toISOString(),
     },
     { merge: true }
