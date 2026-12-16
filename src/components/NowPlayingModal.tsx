@@ -91,6 +91,11 @@ export function NowPlayingModal({
   const [stampCursor, setStampCursor] = useState(0);
   const [syncSaved, setSyncSaved] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const touchStartYRef = useRef<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const lyricsScrollRef = useRef<HTMLDivElement | null>(null);
   const activeLineRef = useRef<HTMLButtonElement | null>(null);
 
   const parsedRawLines = useMemo(
@@ -119,6 +124,14 @@ export function NowPlayingModal({
     if (!isOpen || syncMode) return;
     activeLineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [activeLyricIdx, isOpen, syncMode]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setDragY(0);
+      setIsDragging(false);
+      touchStartYRef.current = null;
+    }
+  }, [isOpen]);
 
   if (!isOpen || !track) return null;
   const s = UI_STRINGS[lang];
@@ -177,15 +190,64 @@ export function NowPlayingModal({
     ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:bg-white/[0.09] hover:text-white'
     : 'border-neutral-200 bg-white/80 text-neutral-700 hover:border-[#ff5500] hover:text-[#ff5500]';
 
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select')) return;
+    const dialogEl = dialogRef.current;
+    if (dialogEl && dialogEl.scrollTop > 4) return;
+    const lyricsEl = lyricsScrollRef.current;
+    if (lyricsEl && target && lyricsEl.contains(target) && lyricsEl.scrollTop > 4) return;
+    touchStartYRef.current = e.touches[0].clientY;
+    setIsDragging(true);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartYRef.current === null) return;
+    const deltaY = e.touches[0].clientY - touchStartYRef.current;
+    if (deltaY > 0) {
+      setDragY(Math.min(deltaY, 320));
+    } else {
+      setDragY(0);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartYRef.current === null) return;
+    const finalY = dragY;
+    touchStartYRef.current = null;
+    setIsDragging(false);
+    if (finalY >= 85) {
+      setDragY(0);
+      onClose();
+    } else {
+      setDragY(0);
+    }
+  };
+
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Şu an çalıyor"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      style={{
+        transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+        opacity: dragY > 0 ? Math.max(0.4, 1 - dragY / 420) : 1,
+        transition: isDragging ? 'none' : 'transform 220ms ease-out, opacity 220ms ease-out',
+      }}
       className={`fixed inset-0 z-50 flex flex-col overflow-y-auto pb-10 ${
         darkMode ? 'oz-ambient-dark text-neutral-100' : 'bg-neutral-50 text-neutral-900'
       }`}
     >
+      {/* Mobilde aşağı kaydırarak kapatma tutamacı */}
+      <div className="flex justify-center pt-2 sm:hidden">
+        <span className="h-1 w-10 rounded-full bg-white/25" />
+      </div>
       {/* Arka plan bulanık kapak ambiyansı */}
       {darkMode && track.coverImageUrl && (
         <div
@@ -662,7 +724,7 @@ export function NowPlayingModal({
           {track.description && !syncMode && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
-          <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
+          <div ref={lyricsScrollRef} className="flex-1 space-y-2.5 overflow-y-auto pr-1">
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
                 if (!line.isInterlude && !line.text.trim()) return null;
