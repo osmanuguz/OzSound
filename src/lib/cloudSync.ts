@@ -330,9 +330,11 @@ export async function publishCommunityTrack(
     tags: track.tags || [],
     description: track.description || 'Topluluk yayını',
     waveform: track.waveform,
-    moderationStatus: track.moderationStatus || 'approved',
-    moderationReason: track.moderationReason || '',
-    isExplicit: Boolean(track.isExplicit),
+    moderationStatus: isAdminEmail(auth.currentUser.email)
+      ? track.moderationStatus || 'approved'
+      : 'pending',
+    moderationReason: '',
+    isExplicit: isAdminEmail(auth.currentUser.email) ? Boolean(track.isExplicit) : false,
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -577,8 +579,14 @@ export async function updateCommunityTrack(
   >
 ): Promise<void> {
   if (!auth.currentUser) return;
+  const ref = doc(db, 'community_tracks', trackId);
+  const snap = await getDoc(ref);
+  const admin = isAdminEmail(auth.currentUser.email);
+  if (!admin && snap.exists() && snap.data()?.uid && snap.data()?.uid !== auth.currentUser.uid) {
+    throw new Error('Bu parçayı yalnızca yükleyen sanatçı veya yönetici düzenleyebilir.');
+  }
   await setDoc(
-    doc(db, 'community_tracks', trackId),
+    ref,
     {
       ...patch,
       updatedAt: new Date().toISOString(),

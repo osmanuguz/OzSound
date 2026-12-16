@@ -31,6 +31,24 @@ const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   },
 };
 
+function safeExternalUrl(raw?: string, prefix?: string): string | null {
+  if (!raw || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  const candidate =
+    /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : prefix
+        ? `${prefix}${trimmed.replace(/^@/, '')}`
+        : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 function compressAvatarToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -213,48 +231,48 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             <p className="max-w-xl text-xs leading-relaxed text-neutral-400">{activeBio}</p>
             {(customProfile?.instagram || customProfile?.youtube || customProfile?.website) && (
               <div className="flex flex-wrap gap-2 pt-1">
-                {customProfile.instagram && (
-                  <a
-                    href={
-                      customProfile.instagram.startsWith('http')
-                        ? customProfile.instagram
-                        : `https://instagram.com/${customProfile.instagram.replace(/^@/, '')}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                  >
-                    Instagram <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                {customProfile.youtube && (
-                  <a
-                    href={
-                      customProfile.youtube.startsWith('http')
-                        ? customProfile.youtube
-                        : `https://${customProfile.youtube}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                  >
-                    YouTube <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-                {customProfile.website && (
-                  <a
-                    href={
-                      customProfile.website.startsWith('http')
-                        ? customProfile.website
-                        : `https://${customProfile.website}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
-                  >
-                    Web <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
+                {(() => {
+                  const igUrl = safeExternalUrl(customProfile.instagram, 'https://instagram.com/');
+                  if (!igUrl) return null;
+                  return (
+                    <a
+                      href={igUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
+                    >
+                      Instagram <ExternalLink className="h-3 w-3" />
+                    </a>
+                  );
+                })()}
+                {(() => {
+                  const ytUrl = safeExternalUrl(customProfile.youtube);
+                  if (!ytUrl) return null;
+                  return (
+                    <a
+                      href={ytUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
+                    >
+                      YouTube <ExternalLink className="h-3 w-3" />
+                    </a>
+                  );
+                })()}
+                {(() => {
+                  const webUrl = safeExternalUrl(customProfile.website);
+                  if (!webUrl) return null;
+                  return (
+                    <a
+                      href={webUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition ${pillCls}`}
+                    >
+                      Web <ExternalLink className="h-3 w-3" />
+                    </a>
+                  );
+                })()}
               </div>
             )}
             <div className="flex flex-wrap gap-4 pt-1 text-xs text-neutral-400">
@@ -500,20 +518,20 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 )}
               </button>
             )}
-            {customProfile.supportLink && (
-              <a
-                href={
-                  customProfile.supportLink.startsWith('http')
-                    ? customProfile.supportLink
-                    : `https://${customProfile.supportLink}`
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.35)] hover:brightness-110"
-              >
-                Destek Linki <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
+            {(() => {
+              const supUrl = safeExternalUrl(customProfile.supportLink);
+              if (!supUrl) return null;
+              return (
+                <a
+                  href={supUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.35)] hover:brightness-110"
+                >
+                  Destek Linki <ExternalLink className="h-3 w-3" />
+                </a>
+              );
+            })()}
           </div>
         </div>
       )}

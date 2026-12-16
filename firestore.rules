@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'ozsoundofficial@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // Kullanıcıların özel kütüphane, beğeni ve profil verileri
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Herkese açık arama profil dizini
+    match /public_profiles/{uid} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.auth.uid == uid
+        && (isAdmin() || request.resource.data.isVerifiedAdmin != true);
+      allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+    }
+
+    // Doğrulanmış hesaplar listesi — yalnızca yönetici yazabilir
+    match /verified_artists/{artistKey} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Hesaplar arası takip kayıtları (herkes sadece kendi takibini açar/kapatır)
+    match /artist_follows/{followId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.resource.data.followerUid == request.auth.uid;
+      allow delete: if isSignedIn()
+        && (resource.data.followerUid == request.auth.uid || isAdmin());
+    }
+
+    // Topluluk şarkıları + telif/kalite onay koruması
+    match /community_tracks/{trackId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && (isAdmin() || request.resource.data.moderationStatus == 'pending');
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && resource.data.uid == request.auth.uid
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'uid', 'moderationStatus', 'moderationReason', 'isExplicit', 'moderatedAt'
+          ])
+        )
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
+        );
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      match /audio_chunks/{chunkId} {
+        allow read: if true;
+        allow create: if isSignedIn();
+        allow update, delete: if isAdmin()
+          || (
+            isSignedIn()
+            && get(/databases/$(database)/documents/community_tracks/$(trackId)).data.uid == request.auth.uid
+          );
+      }
+    }
+
+    // Yorumlar
+    match /community_comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Müzisyen iş birliği panosu (Collab)
+    match /collab_posts/{postId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Canlı dinleme odaları
+    match /listening_rooms/{roomCode} {
+      allow read: if true;
+      allow create, update: if isSignedIn();
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.hostUid == request.auth.uid);
+    }
+  }
+}
