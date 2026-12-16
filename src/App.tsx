@@ -423,22 +423,36 @@ export default function App() {
     }
   };
 
+  const foldSearch = (raw: string): string =>
+    raw
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i')
+      .replace(/İ/g, 'i')
+      .replace(/\u0307/g, '')
+      .replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u')
+      .replace(/ş/g, 's')
+      .replace(/ö/g, 'o')
+      .replace(/ç/g, 'c')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   const filteredTracks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = foldSearch(searchQuery);
     const list = approvedTracks.filter((t) => {
       if (onlyFollowing && !followedArtists.includes(t.artist)) return false;
       if (selectedTag && !(t.tags || []).includes(selectedTag)) return false;
       if (selectedArtist && t.artist !== selectedArtist) return false;
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (q) {
-        const cleanLyrics = (t.lyrics || '')
-          .replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, ' ')
-          .toLowerCase();
+        const cleanLyrics = foldSearch(
+          (t.lyrics || '').replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, ' ')
+        );
         const matches =
-          t.title.toLowerCase().includes(q) ||
-          t.artist.toLowerCase().includes(q) ||
-          t.genre.toLowerCase().includes(q) ||
-          (t.tags || []).some((tg) => tg.toLowerCase().includes(q)) ||
+          foldSearch(t.title).includes(q) ||
+          foldSearch(t.artist).includes(q) ||
+          foldSearch(t.genre).includes(q) ||
+          (t.tags || []).some((tg) => foldSearch(tg).includes(q)) ||
           cleanLyrics.includes(q);
         if (!matches) return false;
       }
@@ -450,7 +464,7 @@ export default function App() {
   }, [approvedTracks, selectedGenre, searchQuery, selectedArtist, sortBy, onlyFollowing, followedArtists, selectedTag]);
 
   const matchingAccounts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = foldSearch(searchQuery);
     if (!q) return [];
     const byKey = new Map<
       string,
@@ -477,6 +491,35 @@ export default function App() {
       });
     }
 
+    // Giriş yapmış kullanıcının kendi profilini ve yerel sanatçı profillerini de ekle
+    const selfName = (myProfile.displayName || cloudUser?.displayName || '').trim();
+    if (selfName) {
+      const selfKey = normalizeArtistKey(selfName);
+      if (selfKey && !byKey.has(selfKey)) {
+        byKey.set(selfKey, {
+          name: selfName,
+          avatar: myProfile.avatarDataUrl,
+          bio: myProfile.bio,
+          trackCount: 0,
+          followerCount: cloudFollowerCounts[selfKey] ?? 0,
+          verified: isAdmin || isArtistVerified(selfName),
+        });
+      }
+    }
+
+    for (const [aName, aProf] of Object.entries(artistProfiles)) {
+      const key = normalizeArtistKey(aName);
+      if (!key || byKey.has(key)) continue;
+      byKey.set(key, {
+        name: aName,
+        avatar: aProf.avatarDataUrl,
+        bio: aProf.bio,
+        trackCount: 0,
+        followerCount: cloudFollowerCounts[key] ?? 0,
+        verified: isArtistVerified(aName),
+      });
+    }
+
     for (const t of approvedTracks) {
       const key = normalizeArtistKey(t.artist);
       if (!key) continue;
@@ -500,10 +543,15 @@ export default function App() {
     }
 
     return Array.from(byKey.values())
-      .filter((acc) => acc.name.toLowerCase().includes(q))
+      .filter((acc) => {
+        const foldedName = foldSearch(acc.name);
+        const compactName = foldedName.replace(/\s+/g, '');
+        const compactQ = q.replace(/\s+/g, '');
+        return foldedName.includes(q) || compactName.includes(compactQ);
+      })
       .sort((a, b) => Number(b.verified) - Number(a.verified) || b.followerCount - a.followerCount)
       .slice(0, 6);
-  }, [searchQuery, publicProfiles, approvedTracks, artistProfiles, cloudFollowerCounts, verifiedArtistKeys]);
+  }, [searchQuery, publicProfiles, approvedTracks, artistProfiles, cloudFollowerCounts, verifiedArtistKeys, myProfile.displayName, myProfile.avatarDataUrl, myProfile.bio, cloudUser?.displayName, isAdmin]);
 
   // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
   const deepLinkHandledRef = useRef(false);
