@@ -906,7 +906,11 @@ export default function App() {
     setTimeout(() => setCopiedId(null), 1800);
   };
 
+  const canManageTrack = (track: Track): boolean =>
+    Boolean(cloudUser?.uid && track.ownerUid && track.ownerUid === cloudUser.uid);
+
   const handleDeleteTrack = async (track: Track) => {
+    if (!canManageTrack(track)) return;
     if (!window.confirm(`"${track.title}" parçasını silmek istediğine emin misin?`)) return;
     await deleteAudioBlob(track.id).catch(() => {});
     if (cloudUser) {
@@ -947,9 +951,11 @@ export default function App() {
   const studioStats = useMemo(() => {
     const totalPlays = tracks.reduce((sum, t) => sum + t.plays, 0);
     const totalLikes = tracks.reduce((sum, t) => sum + t.likes, 0);
-    const myTracks = tracks.filter((t) => t.isUserUploaded);
+    const myTracks = tracks.filter(
+      (t) => Boolean(cloudUser?.uid && t.ownerUid && t.ownerUid === cloudUser.uid)
+    );
     return { totalPlays, totalLikes, myTracks };
-  }, [tracks]);
+  }, [tracks, cloudUser?.uid]);
 
   const notifications = useMemo(() => {
     const items: { id: string; trackId: string; trackTitle: string; author: string; text: string; createdAt: string }[] = [];
@@ -1861,7 +1867,7 @@ export default function App() {
                             </button>
                           )}
 
-                          {track.isUserUploaded && (
+                          {canManageTrack(track) && (
                             <>
                               <button
                                 type="button"
@@ -2437,7 +2443,7 @@ export default function App() {
             onStatus('1/3 · Ses dosyası buluta hazırlanıyor...');
             const blob = await getAudioBlob(track.id).catch(() => null);
             const pre = await uploadCommunityAudioChunks(track.id, blob);
-            finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio };
+            finalTrack = { ...finalTrack, hasCloudAudio: pre.hasCloudAudio, ownerUid: cloudUser.uid };
 
             const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
             if (pre.hasCloudAudio && (!hasManualLyrics || !hasTimedLyrics(track.lyrics, track.durationSec))) {
