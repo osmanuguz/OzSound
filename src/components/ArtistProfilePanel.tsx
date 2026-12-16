@@ -107,10 +107,12 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onPlayTrack,
   onClose,
 }) => {
-  const artistTracks = useMemo(
-    () => tracks.filter((t) => t.artist === artist).sort((a, b) => b.plays - a.plays),
-    [tracks, artist]
-  );
+  const artistTracks = useMemo(() => {
+    const target = artist.trim().toLocaleLowerCase('tr-TR');
+    return tracks
+      .filter((t) => t.artist.trim().toLocaleLowerCase('tr-TR') === target)
+      .sort((a, b) => b.plays - a.plays);
+  }, [tracks, artist]);
 
   const totalPlays = artistTracks.reduce((s, t) => s + t.plays, 0);
   const totalLikes = artistTracks.reduce((s, t) => s + t.likes, 0);

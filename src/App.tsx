@@ -437,12 +437,62 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
+  const handleNavigateTab = (nextTab: NavTab) => {
+    setTab(nextTab);
+    setSelectedArtist(null);
+    setSettingsOpen(false);
+    setNotifOpen(false);
+    if (nextTab === 'kesfet') {
+      setSearchQuery('');
+      setSelectedTag(null);
+      setOnlyFollowing(false);
+      setSelectedGenre('Tümü');
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('artist')) {
+          url.searchParams.delete('artist');
+          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
+      } catch {
+        // ignore
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openArtistProfile = (artistName: string) => {
+    setSelectedArtist(artistName);
+    setTab('kesfet');
+    setSearchQuery('');
+    setSelectedTag(null);
+    setOnlyFollowing(false);
+    setSelectedGenre('Tümü');
+    setSettingsOpen(false);
+    setNotifOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const closeArtistProfile = () => {
+    setSelectedArtist(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('artist')) {
+        url.searchParams.delete('artist');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
   const filteredTracks = useMemo(() => {
     const q = foldSearch(searchQuery);
     const list = approvedTracks.filter((t) => {
       if (onlyFollowing && !followedArtists.includes(t.artist)) return false;
       if (selectedTag && !(t.tags || []).includes(selectedTag)) return false;
-      if (selectedArtist && t.artist !== selectedArtist) return false;
+      if (selectedArtist && normalizeArtistKey(t.artist) !== normalizeArtistKey(selectedArtist)) {
+        return false;
+      }
       if (selectedGenre !== 'Tümü' && t.genre !== selectedGenre) return false;
       if (q) {
         const cleanLyrics = foldSearch(
@@ -559,11 +609,6 @@ export default function App() {
   useEffect(() => {
     if (deepLinkHandledRef.current) return;
     const params = new URLSearchParams(window.location.search);
-    const artistParam = params.get('artist');
-    if (artistParam && !selectedArtist) {
-      setSelectedArtist(artistParam);
-      setTab('kesfet');
-    }
     const hashMatch = window.location.hash.match(/track=([^&]+)/);
     const targetId = params.get('track') || (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
     if (!targetId) return;
@@ -1385,10 +1430,7 @@ export default function App() {
           <div className="flex min-w-0 items-center gap-4 sm:gap-6">
             <button
               type="button"
-              onClick={() => {
-                setTab('kesfet');
-                setSelectedArtist(null);
-              }}
+              onClick={() => handleNavigateTab('kesfet')}
               className="flex shrink-0 cursor-pointer items-center gap-2 text-base font-bold tracking-tight sm:gap-2.5 sm:border-r sm:border-white/10 sm:pr-4"
             >
               <img
@@ -1411,7 +1453,7 @@ export default function App() {
                 <button
                   key={key}
                   type="button"
-                  onClick={() => setTab(key)}
+                  onClick={() => handleNavigateTab(key)}
                   className={`relative cursor-pointer py-1 whitespace-nowrap transition ${
                     tab === key
                       ? 'font-semibold text-[#ff5500]'
@@ -1448,7 +1490,9 @@ export default function App() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => {
-                  setSearchQuery(e.target.value);
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  if (val.trim() && selectedArtist) setSelectedArtist(null);
                   if (tab !== 'kesfet') setTab('kesfet');
                 }}
                 placeholder={t.searchPlaceholder}
@@ -1569,6 +1613,11 @@ export default function App() {
                           key={n.id}
                           type="button"
                           onClick={() => {
+                            setSelectedArtist(null);
+                            setSearchQuery('');
+                            setSelectedTag(null);
+                            setOnlyFollowing(false);
+                            setSelectedGenre('Tümü');
                             setTab('kesfet');
                             setDetailTrackId(n.trackId);
                             setNotifOpen(false);
@@ -1826,7 +1875,7 @@ export default function App() {
           <div className="space-y-1">
             <button
               type="button"
-              onClick={() => setTab('kutuphane')}
+              onClick={() => handleNavigateTab('kutuphane')}
               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                 tab === 'kutuphane'
                   ? 'bg-white/[0.08] text-white'
@@ -1838,7 +1887,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('kutuphane')}
+              onClick={() => handleNavigateTab('kutuphane')}
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
             >
               <Heart className="h-4 w-4 text-neutral-400" />
@@ -1846,7 +1895,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setTab('kuyruk')}
+              onClick={() => handleNavigateTab('kuyruk')}
               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                 tab === 'kuyruk'
                   ? 'bg-white/[0.08] text-white'
@@ -1869,7 +1918,7 @@ export default function App() {
           <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
             <button
               type="button"
-              onClick={() => setTab('listeler')}
+              onClick={() => handleNavigateTab('listeler')}
               className="px-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300"
             >
               {lang === 'en' ? 'Playlists' : 'Çalma Listeleri'}
@@ -1878,7 +1927,7 @@ export default function App() {
               <button
                 key={pl.id}
                 type="button"
-                onClick={() => setTab('listeler')}
+                onClick={() => handleNavigateTab('listeler')}
                 className="flex w-full cursor-pointer items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-xs text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
               >
                 <ListMusic className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
@@ -1945,7 +1994,9 @@ export default function App() {
               type="search"
               value={searchQuery}
               onChange={(e) => {
-                setSearchQuery(e.target.value);
+                const val = e.target.value;
+                setSearchQuery(val);
+                if (val.trim() && selectedArtist) setSelectedArtist(null);
                 if (tab !== 'kesfet') setTab('kesfet');
               }}
               placeholder={t.searchPlaceholder}
@@ -2013,7 +2064,7 @@ export default function App() {
             <button
               key={key}
               type="button"
-              onClick={() => setTab(key)}
+              onClick={() => handleNavigateTab(key)}
               className={`flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 tab === key
                   ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_4px_14px_rgba(255,85,0,0.35)]'
@@ -2047,10 +2098,7 @@ export default function App() {
               if (first) handleTrackPlayClick(first);
             }}
             onToggleLike={toggleLike}
-            onSelectArtist={(artist) => {
-              setSelectedArtist(artist);
-              setTab('kesfet');
-            }}
+            onSelectArtist={(artist) => openArtistProfile(artist)}
           />
         )}
 
@@ -2058,8 +2106,11 @@ export default function App() {
         {tab === 'kesfet' && (
           <section className="space-y-5">
             {/* Option A: Sahne Işığı & Koyu Cam Hero Vitrini */}
-            {!selectedArtist && !searchQuery.trim() && tracks.length > 0 && (() => {
-              const hero = activeTrack || tracks[0];
+            {!selectedArtist && !searchQuery.trim() && approvedTracks.length > 0 && (() => {
+              const hero =
+                (activeTrack && (activeTrack.moderationStatus ?? 'approved') === 'approved'
+                  ? activeTrack
+                  : null) || approvedTracks[0];
               const heroPlaying = activeTrackId === hero.id && isPlaying;
               return (
                 <div
@@ -2145,54 +2196,56 @@ export default function App() {
               );
             })()}
 
-            {/* Seçenek A: Hızlı Miks Bölümü */}
-            <div className="space-y-2.5">
-              <h2 className="text-sm font-bold tracking-tight">
-                {lang === 'en' ? 'Quick Mix' : 'Hızlı Miks'}
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                {MOOD_MIXES.map((mood) => {
-                  const moodLabel =
-                    lang === 'en'
-                      ? ({
-                          gece: 'Night Drive',
-                          odak: 'Focus & Coding',
-                          enerji: 'Energetic',
-                          sakin: 'Calm Acoustic',
-                        }[mood.id] || mood.label)
-                      : mood.label;
-                  return (
+            {/* Seçenek A: Hızlı Miks Bölümü (Yalnızca ana Keşfet akışında) */}
+            {!selectedArtist && !searchQuery.trim() && (
+              <div className="space-y-2.5">
+                <h2 className="text-sm font-bold tracking-tight">
+                  {lang === 'en' ? 'Quick Mix' : 'Hızlı Miks'}
+                </h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  {MOOD_MIXES.map((mood) => {
+                    const moodLabel =
+                      lang === 'en'
+                        ? ({
+                            gece: 'Night Drive',
+                            odak: 'Focus & Coding',
+                            enerji: 'Energetic',
+                            sakin: 'Calm Acoustic',
+                          }[mood.id] || mood.label)
+                        : mood.label;
+                    return (
+                      <button
+                        key={mood.id}
+                        type="button"
+                        onClick={() => {
+                          const matched = approvedTracks.filter((t) => mood.genres.includes(t.genre));
+                          if (matched.length === 0) return;
+                          matched.slice(1).forEach((t) => addToUpNext(t.id));
+                          handleTrackPlayClick(matched[0]);
+                        }}
+                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 hover:text-white ${
+                          darkMode
+                            ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md'
+                            : 'border-neutral-200 bg-white text-neutral-800'
+                        }`}
+                      >
+                        <Play className="h-3 w-3 fill-current text-[#ff5500]" />
+                        {moodLabel}
+                      </button>
+                    );
+                  })}
+                  {selectedTag && (
                     <button
-                      key={mood.id}
                       type="button"
-                      onClick={() => {
-                        const matched = tracks.filter((t) => mood.genres.includes(t.genre));
-                        if (matched.length === 0) return;
-                        matched.slice(1).forEach((t) => addToUpNext(t.id));
-                        handleTrackPlayClick(matched[0]);
-                      }}
-                      className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 hover:text-white ${
-                        darkMode
-                          ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md'
-                          : 'border-neutral-200 bg-white text-neutral-800'
-                      }`}
+                      onClick={() => setSelectedTag(null)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white"
                     >
-                      <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                      {moodLabel}
+                      #{selectedTag} <X className="h-3 w-3" />
                     </button>
-                  );
-                })}
-                {selectedTag && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTag(null)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white"
-                  >
-                    #{selectedTag} <X className="h-3 w-3" />
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Öne Çıkan Parçalar Başlık + Sıralama */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -2244,10 +2297,7 @@ export default function App() {
                       >
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedArtist(acc.name);
-                            setSearchQuery('');
-                          }}
+                          onClick={() => openArtistProfile(acc.name)}
                           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                         >
                           {acc.avatar ? (
@@ -2316,13 +2366,24 @@ export default function App() {
                         (t) => t.artist === selectedArtist && t.ownerUid === cloudUser.uid
                       ))
                 )}
-                customProfile={artistProfiles[selectedArtist]}
+                customProfile={(() => {
+                  const localProf = artistProfiles[selectedArtist];
+                  const pubProf = publicProfiles.find(
+                    (p) => normalizeArtistKey(p.displayName) === normalizeArtistKey(selectedArtist)
+                  );
+                  if (!localProf && !pubProf) return undefined;
+                  return {
+                    ...localProf,
+                    bio: localProf?.bio || pubProf?.bio,
+                    avatarDataUrl: localProf?.avatarDataUrl || pubProf?.avatarDataUrl,
+                  };
+                })()}
                 onSaveProfile={(patch) =>
                   updateArtistProfile(selectedArtist, { ...patch, ownerUid: cloudUser?.uid })
                 }
                 onToggleFollow={() => handleToggleFollow(selectedArtist)}
                 onPlayTrack={handleTrackPlayClick}
-                onClose={() => setSelectedArtist(null)}
+                onClose={closeArtistProfile}
               />
             )}
 
@@ -2410,7 +2471,7 @@ export default function App() {
                         </div>
                         <button
                           type="button"
-                          onClick={() => setSelectedArtist(track.artist)}
+                          onClick={() => openArtistProfile(track.artist)}
                           className="inline-flex max-w-full cursor-pointer items-center gap-1 truncate text-left text-xs text-neutral-400 hover:text-white hover:underline"
                         >
                           <span className="truncate">{track.artist}</span>
@@ -2953,23 +3014,37 @@ export default function App() {
               {filteredTracks.length === 0 && (
                 <div className={`rounded-lg border p-8 text-center ${cardCls}`}>
                   <p className="text-sm text-neutral-500">
-                    {lang === 'en'
-                      ? 'No tracks match this genre or search yet.'
-                      : 'Bu türde veya aramada henüz parça bulunamadı.'}
+                    {selectedArtist
+                      ? lang === 'en'
+                        ? 'This artist has no published tracks yet.'
+                        : 'Bu hesabın henüz yayınlanmış parçası yok.'
+                      : lang === 'en'
+                        ? 'No tracks match this genre or search yet.'
+                        : 'Bu türde veya aramada henüz parça bulunamadı.'}
                   </p>
-                  {(selectedGenre !== 'Tümü' || searchQuery || selectedTag || onlyFollowing) && (
+                  {selectedArtist ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedGenre('Tümü');
-                        setSearchQuery('');
-                        setSelectedTag(null);
-                        setOnlyFollowing(false);
-                      }}
-                      className="mt-3 cursor-pointer rounded border border-[#ff5500] px-3 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
+                      onClick={() => handleNavigateTab('kesfet')}
+                      className="mt-3 cursor-pointer rounded-full border border-[#ff5500] bg-[#ff5500]/10 px-4 py-1.5 text-xs font-semibold text-[#ff5500] transition hover:bg-[#ff5500]/20"
                     >
-                      {lang === 'en' ? 'Clear Filters' : 'Filtreleri Temizle'}
+                      {lang === 'en' ? 'Back to Discover' : 'Keşfet’e Dön'}
                     </button>
+                  ) : (
+                    (selectedGenre !== 'Tümü' || searchQuery || selectedTag || onlyFollowing) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedGenre('Tümü');
+                          setSearchQuery('');
+                          setSelectedTag(null);
+                          setOnlyFollowing(false);
+                        }}
+                        className="mt-3 cursor-pointer rounded border border-[#ff5500] px-3 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
+                      >
+                        {lang === 'en' ? 'Clear Filters' : 'Filtreleri Temizle'}
+                      </button>
+                    )
                   )}
                 </div>
               )}
