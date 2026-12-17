@@ -181,9 +181,12 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     setEditing(false);
     setAddingEvent(false);
     setActiveSubTab('tracks');
+  }, [artist]);
+
+  useEffect(() => {
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
     setDraftAvatar(customProfile?.avatarDataUrl);
-  }, [artist, customProfile, meta.bio]);
+  }, [artist, customProfile?.bio, customProfile?.avatarDataUrl, meta.bio]);
 
   const cardCls = darkMode
     ? 'oz-glass-card text-neutral-100'
