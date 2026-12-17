@@ -504,7 +504,11 @@ export function NowPlayingModal({
                   style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
                 />
               </div>
-              <div className="flex justify-between text-[11px] font-medium tracking-tight tabular-nums text-neutral-400">
+              <div
+                className={`flex justify-between text-[11px] font-medium tracking-tight tabular-nums ${
+                  darkMode ? 'text-neutral-400' : 'text-neutral-600'
+                }`}
+              >
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(track.durationSec)}</span>
               </div>

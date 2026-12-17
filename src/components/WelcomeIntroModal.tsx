@@ -149,7 +149,13 @@ export function WelcomeIntroModal({
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#ff5500]/35 bg-[#ff5500]/15 text-[#ff5500]">
               <Icon className="h-5 w-5" />
             </div>
-            <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold tracking-wider tabular-nums text-neutral-400">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wider tabular-nums ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-400'
+                  : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+              }`}
+            >
               {slide.badge}
             </span>
           </div>
@@ -184,7 +190,7 @@ export function WelcomeIntroModal({
                 aria-label={isEn ? `Step ${idx + 1}` : `Adım ${idx + 1}`}
                 onClick={() => setStep(idx)}
                 className={`h-1.5 cursor-pointer rounded-full transition-all ${
-                  idx === step ? 'w-6 bg-[#ff5500]' : 'w-2 bg-white/20'
+                  idx === step ? 'w-6 bg-[#ff5500]' : darkMode ? 'w-2 bg-white/20' : 'w-2 bg-neutral-300'
                 }`}
               />
             ))}

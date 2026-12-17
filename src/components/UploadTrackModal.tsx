@@ -198,7 +198,11 @@ export function UploadTrackModal({
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
+        <div
+          className={`mb-5 flex items-center justify-between border-b pb-3.5 ${
+            darkMode ? 'border-white/10' : 'border-neutral-200'
+          }`}
+        >
           <div>
             <h2 id="upload-title" className="text-lg font-extrabold tracking-tight">
               {isEn ? 'Upload Track' : 'Şarkı Yükle'}

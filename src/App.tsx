@@ -1838,9 +1838,15 @@ export default function App() {
                       : 'border-neutral-200 bg-white/95 text-neutral-900'
                   }`}
                 >
-                  <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2 text-xs font-bold">
+                  <div className={`mb-3 flex items-center justify-between border-b pb-2 text-xs font-bold ${borderCls}`}>
                     <span>{t.notifications}</span>
-                    <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-neutral-400">
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                        darkMode
+                          ? 'border-white/10 bg-white/[0.05] text-neutral-400'
+                          : 'border-neutral-200 bg-neutral-100 text-neutral-600'
+                      }`}
+                    >
                       {notifications.length} {t.activities}
                     </span>
                   </div>
@@ -1921,7 +1927,7 @@ export default function App() {
                   }`}
                 >
                   {/* Telefon için Hızlı Araçlar (Canlı Oda, Collab, Tanıtım, Çıkış) */}
-                  <div className="mb-3 space-y-1.5 border-b border-white/10 pb-3 sm:hidden">
+                  <div className={`mb-3 space-y-1.5 border-b pb-3 sm:hidden ${borderCls}`}>
                     <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {lang === 'en' ? 'Quick Menu' : 'Hızlı Menü'}
                     </div>
@@ -1935,7 +1941,9 @@ export default function App() {
                         className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
                           activeRoom
                             ? 'border-[#ff5500] bg-[#ff5500]/10 text-[#ff5500]'
-                            : `${borderCls} bg-white/[0.03] text-neutral-200`
+                            : darkMode
+                              ? `${borderCls} bg-white/[0.03] text-neutral-200`
+                              : 'border-neutral-200 bg-neutral-100 text-neutral-800'
                         }`}
                       >
                         <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
@@ -1949,7 +1957,11 @@ export default function App() {
                           setCollabOpen(true);
                           setSettingsOpen(false);
                         }}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${borderCls} bg-white/[0.03] text-neutral-200`}
+                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
+                          darkMode
+                            ? `${borderCls} bg-white/[0.03] text-neutral-200`
+                            : 'border-neutral-200 bg-neutral-100 text-neutral-800'
+                        }`}
                       >
                         <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
                         <span>Collab</span>
@@ -1962,7 +1974,11 @@ export default function App() {
                           setIntroOpen(true);
                           setSettingsOpen(false);
                         }}
-                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] text-neutral-400 hover:text-white ${borderCls}`}
+                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] transition ${
+                          darkMode
+                            ? `${borderCls} text-neutral-400 hover:text-white`
+                            : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:text-neutral-950'
+                        }`}
                       >
                         <HelpCircle className="h-3.5 w-3.5" />
                         {lang === 'en' ? 'Intro' : 'Tanıtım'}
@@ -2181,19 +2197,31 @@ export default function App() {
               onClick={() => handleNavigateTab('kuyruk')}
               className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
                 tab === 'kuyruk'
-                  ? 'bg-white/[0.08] text-white'
-                  : 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                  ? darkMode
+                    ? 'bg-white/[0.08] text-white'
+                    : 'bg-neutral-200/80 text-neutral-950'
+                  : darkMode
+                    ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                    : 'text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950'
               }`}
             >
-              <ListOrdered className="h-4 w-4 text-neutral-400" />
+              <ListOrdered
+                className={`h-4 w-4 ${
+                  tab === 'kuyruk' ? 'text-[#ff5500]' : darkMode ? 'text-neutral-400' : 'text-neutral-600'
+                }`}
+              />
               {t.queue}
             </button>
             <button
               type="button"
               onClick={() => setCollabOpen(true)}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                darkMode
+                  ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                  : 'text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950'
+              }`}
             >
-              <Handshake className="h-4 w-4 text-neutral-400" />
+              <Handshake className={`h-4 w-4 ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`} />
               Collab
             </button>
             <button
@@ -2206,11 +2234,13 @@ export default function App() {
             </button>
           </div>
 
-          <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
+          <div className={`space-y-1.5 border-t pt-4 ${darkMode ? 'border-white/[0.07]' : 'border-neutral-200'}`}>
             <button
               type="button"
               onClick={() => handleNavigateTab('listeler')}
-              className="px-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300"
+              className={`px-2.5 text-[10px] font-bold uppercase tracking-widest transition ${
+                darkMode ? 'text-neutral-500 hover:text-neutral-300' : 'text-neutral-500 hover:text-neutral-900'
+              }`}
             >
               {lang === 'en' ? 'Playlists' : 'Çalma Listeleri'}
             </button>
@@ -2219,15 +2249,19 @@ export default function App() {
                 key={pl.id}
                 type="button"
                 onClick={() => handleNavigateTab('listeler')}
-                className="flex w-full cursor-pointer items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-xs text-neutral-400 transition hover:bg-white/[0.04] hover:text-white"
+                className={`flex w-full cursor-pointer items-center gap-2 truncate rounded-lg px-2.5 py-1.5 text-xs transition ${
+                  darkMode
+                    ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                    : 'text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950'
+                }`}
               >
-                <ListMusic className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
+                <ListMusic className={`h-3.5 w-3.5 shrink-0 ${darkMode ? 'text-neutral-500' : 'text-neutral-600'}`} />
                 <span className="truncate">{pl.name}</span>
               </button>
             ))}
           </div>
 
-          <div className="mt-auto space-y-1 border-t border-white/[0.07] pt-4">
+          <div className={`mt-auto space-y-1 border-t pt-4 ${darkMode ? 'border-white/[0.07]' : 'border-neutral-200'}`}>
             {pwaPrompt && (
               <button
                 type="button"
@@ -2257,7 +2291,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIntroOpen(true)}
-              className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-200"
+              className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition ${
+                darkMode ? 'text-neutral-500 hover:text-neutral-200' : 'text-neutral-600 hover:text-neutral-950'
+              }`}
             >
               <HelpCircle className="h-3.5 w-3.5" />
               {lang === 'en' ? 'OzSound Intro' : 'Tanıtım'}
@@ -2537,10 +2573,10 @@ export default function App() {
                           matched.slice(1).forEach((t) => addToUpNext(t.id));
                           handleTrackPlayClick(matched[0]);
                         }}
-                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 hover:text-white ${
+                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 ${
                           darkMode
-                            ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md'
-                            : 'border-neutral-200 bg-white text-neutral-800'
+                            ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md hover:text-white'
+                            : 'border-neutral-200 bg-white text-neutral-800 hover:text-[#ff5500]'
                         }`}
                       >
                         <Play className="h-3 w-3 fill-current text-[#ff5500]" />
@@ -2679,7 +2715,9 @@ export default function App() {
                             className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
                               followedArtists.includes(art.name)
                                 ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
-                                : 'border-white/12 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                                : darkMode
+                                  ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                                  : 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-[#ff5500] hover:text-[#ff5500]'
                             }`}
                           >
                             {followedArtists.includes(art.name)
@@ -2710,7 +2748,9 @@ export default function App() {
                   className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition ${
                     onlyFollowing
                       ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                      : `${borderCls} text-neutral-400 hover:text-current`
+                      : darkMode
+                        ? `${borderCls} text-neutral-400 hover:text-white`
+                        : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#ff5500] hover:text-neutral-950'
                   }`}
                 >
                   {lang === 'en' ? 'Following' : 'Takip Ettiklerim'} ({followedArtists.length})
@@ -2734,8 +2774,12 @@ export default function App() {
 
             {/* Arama Sonuçları: Eşleşen Hesaplar / Sanatçılar */}
             {searchQuery.trim().length > 0 && matchingAccounts.length > 0 && (
-              <div className="oz-glass-card rounded-2xl border p-4 space-y-2.5">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+              <div
+                className={`rounded-2xl border p-4 space-y-2.5 ${
+                  darkMode ? 'oz-glass-card' : 'border-neutral-200 bg-white shadow-sm'
+                }`}
+              >
+                <div className={`text-[10px] font-bold uppercase tracking-widest ${darkMode ? 'text-neutral-400' : 'text-neutral-500'}`}>
                   {lang === 'en' ? 'Accounts & Artists' : 'Hesaplar & Sanatçılar'} ({matchingAccounts.length})
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -2744,7 +2788,11 @@ export default function App() {
                     return (
                       <div
                         key={acc.name}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 transition hover:border-[#ff5500]/50"
+                        className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition hover:border-[#ff5500]/50 ${
+                          darkMode
+                            ? 'border-white/10 bg-white/[0.04]'
+                            : 'border-neutral-200 bg-neutral-50'
+                        }`}
                       >
                         <button
                           type="button"
@@ -2778,7 +2826,9 @@ export default function App() {
                           className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
                             followingAcc
                               ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
-                              : 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500] hover:text-white'
+                              : darkMode
+                                ? 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500] hover:text-white'
+                                : 'border-neutral-300 bg-white text-neutral-800 hover:border-[#ff5500] hover:text-[#ff5500]'
                           }`}
                         >
                           {followingAcc
@@ -3044,7 +3094,9 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => openArtistProfile(track.artist)}
-                          className="inline-flex max-w-full cursor-pointer items-center gap-1 truncate text-left text-xs text-neutral-400 hover:text-white hover:underline"
+                          className={`inline-flex max-w-full cursor-pointer items-center gap-1 truncate text-left text-xs hover:underline ${
+                            darkMode ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-950'
+                          }`}
                         >
                           <span className="truncate">{track.artist}</span>
                           {isArtistVerified(track.artist) && <VerifiedBadge size={13} />}
@@ -3068,7 +3120,11 @@ export default function App() {
                         />
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-2.5 text-xs text-neutral-400">
+                      <div
+                        className={`flex shrink-0 items-center gap-2.5 text-xs ${
+                          darkMode ? 'text-neutral-400' : 'text-neutral-600'
+                        }`}
+                      >
                         <span className="hidden text-xs font-medium tracking-tight tabular-nums sm:inline">
                           {formatTime(track.durationSec)}
                         </span>
@@ -3089,7 +3145,9 @@ export default function App() {
                           onClick={() => handleShare(track.id)}
                           aria-label="Paylaş"
                           title={copiedId === track.id ? 'Kopyalandı' : 'Paylaş'}
-                          className="cursor-pointer p-1 hover:text-white"
+                          className={`cursor-pointer p-1 transition ${
+                            darkMode ? 'hover:text-white' : 'hover:text-neutral-950'
+                          }`}
                         >
                           {copiedId === track.id ? (
                             <Check className="h-4 w-4 text-emerald-500" />
@@ -3103,7 +3161,11 @@ export default function App() {
                           aria-label="Daha fazla ve detaylar"
                           title={lang === 'en' ? 'Lyrics, comments & actions' : 'Sözler, yorumlar ve işlemler'}
                           className={`cursor-pointer rounded-full p-1 transition ${
-                            isExpanded ? 'bg-[#ff5500]/20 text-[#ff5500]' : 'hover:bg-white/10 hover:text-white'
+                            isExpanded
+                              ? 'bg-[#ff5500]/20 text-[#ff5500]'
+                              : darkMode
+                                ? 'hover:bg-white/10 hover:text-white'
+                                : 'hover:bg-neutral-200 hover:text-neutral-950'
                           }`}
                         >
                           <MoreHorizontal className="h-4 w-4" />
@@ -3132,7 +3194,7 @@ export default function App() {
                         }`}
                       >
                         {/* Üst Sekme Çubuğu + Hızlı İkonlar */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+                        <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-3 ${borderCls}`}>
                           <div
                             className={`inline-flex flex-wrap items-center gap-1 rounded-full border p-1 ${
                               darkMode

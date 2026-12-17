@@ -362,7 +362,9 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
             <button
               type="button"
               onClick={handleTapTempo}
-              className="cursor-pointer rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-300 hover:text-[#ff5500]"
+              className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-semibold hover:text-[#ff5500] ${
+                darkMode ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-200 text-neutral-700'
+              }`}
             >
               TAP
             </button>
@@ -494,7 +496,9 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
                     className={`h-5 w-5 cursor-pointer rounded text-[10px] font-bold ${
                       ch.muted
                         ? 'bg-red-600 text-white'
-                        : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                        : darkMode
+                          ? 'bg-neutral-800 text-neutral-400 hover:text-white'
+                          : 'bg-neutral-200 text-neutral-700 hover:text-neutral-950'
                     }`}
                     title="Mute"
                   >
@@ -510,7 +514,9 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
                     className={`h-5 w-5 cursor-pointer rounded text-[10px] font-bold ${
                       ch.solo
                         ? 'bg-amber-500 text-black'
-                        : 'bg-neutral-800 text-neutral-400 hover:text-white'
+                        : darkMode
+                          ? 'bg-neutral-800 text-neutral-400 hover:text-white'
+                          : 'bg-neutral-200 text-neutral-700 hover:text-neutral-950'
                     }`}
                     title="Solo"
                   >
