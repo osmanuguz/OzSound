@@ -255,31 +255,32 @@ export const useMusicStore = create<MusicState>()(
       playNext: () => {
         const { tracks, activeTrackId, shuffle, repeatOne, radioMode, upNextIds, recentlyPlayedIds } =
           get();
-        if (tracks.length === 0) return;
-        if (repeatOne && activeTrackId) {
+        const playable = tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+        if (playable.length === 0) return;
+        if (repeatOne && activeTrackId && playable.some((t) => t.id === activeTrackId)) {
           get().playTrack(activeTrackId);
           return;
         }
         if (upNextIds.length > 0) {
           const [nextId, ...rest] = upNextIds;
           set({ upNextIds: rest });
-          if (tracks.some((t) => t.id === nextId)) {
+          if (playable.some((t) => t.id === nextId)) {
             get().playTrack(nextId);
             return;
           }
         }
-        if (shuffle && tracks.length > 1) {
-          const others = tracks.filter((t) => t.id !== activeTrackId);
+        if (shuffle && playable.length > 1) {
+          const others = playable.filter((t) => t.id !== activeTrackId);
           const pick = others[Math.floor(Math.random() * others.length)];
           get().playTrack(pick.id);
           return;
         }
-        if (radioMode && tracks.length > 1 && activeTrackId) {
-          const current = tracks.find((t) => t.id === activeTrackId);
+        if (radioMode && playable.length > 1 && activeTrackId) {
+          const current = playable.find((t) => t.id === activeTrackId);
           if (current) {
             const currentTags = new Set((current.tags || []).map((tag) => tag.toLowerCase()));
             const recentSet = new Set(recentlyPlayedIds.slice(0, 3));
-            const candidates = tracks
+            const candidates = playable
               .filter((t) => t.id !== activeTrackId)
               .map((t) => {
                 let score = 0;
@@ -298,8 +299,8 @@ export const useMusicStore = create<MusicState>()(
             }
           }
         }
-        const idx = tracks.findIndex((t) => t.id === activeTrackId);
-        const next = tracks[(idx + 1) % tracks.length];
+        const idx = playable.findIndex((t) => t.id === activeTrackId);
+        const next = playable[(idx + 1) % playable.length];
         get().playTrack(next.id);
       },
 
@@ -327,9 +328,10 @@ export const useMusicStore = create<MusicState>()(
 
       playPrev: () => {
         const { tracks, activeTrackId } = get();
-        if (tracks.length === 0) return;
-        const idx = tracks.findIndex((t) => t.id === activeTrackId);
-        const prev = tracks[(idx - 1 + tracks.length) % tracks.length];
+        const playable = tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+        if (playable.length === 0) return;
+        const idx = playable.findIndex((t) => t.id === activeTrackId);
+        const prev = playable[(idx - 1 + playable.length) % playable.length];
         get().playTrack(prev.id);
       },
 
@@ -477,7 +479,8 @@ export const useMusicStore = create<MusicState>()(
         const { playlists, tracks } = get();
         const pl = playlists.find((p) => p.id === playlistId);
         if (!pl) return;
-        const validIds = pl.trackIds.filter((id) => tracks.some((t) => t.id === id));
+        const playable = tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+        const validIds = pl.trackIds.filter((id) => playable.some((t) => t.id === id));
         if (validIds.length === 0) return;
         const [first, ...rest] = validIds;
         set({ upNextIds: rest });
@@ -575,13 +578,18 @@ export const useMusicStore = create<MusicState>()(
 
       mergeCommunityTracks: (communityTracks, replaceCloud = false) =>
         set((state) => {
-          if (!replaceCloud && communityTracks.length === 0) return state;
-          const byId = new Map(communityTracks.map((ct) => [ct.id, ct]));
+          const validIncoming = communityTracks.filter((ct) => ct.moderationStatus !== 'rejected');
+          if (!replaceCloud && validIncoming.length === 0) return state;
+          const byId = new Map(validIncoming.map((ct) => [ct.id, ct]));
 
           // Buluttan silinmiş veya reddedilmiş yüklemeleri yerel listeden de temizle
           const survivingLocal = replaceCloud
-            ? state.tracks.filter((local) => !local.isUserUploaded || byId.has(local.id))
-            : state.tracks;
+            ? state.tracks.filter(
+                (local) =>
+                  local.moderationStatus !== 'rejected' &&
+                  (!local.isUserUploaded || byId.has(local.id))
+              )
+            : state.tracks.filter((local) => local.moderationStatus !== 'rejected');
 
           const existingIds = new Set(survivingLocal.map((t) => t.id));
 
@@ -613,7 +621,7 @@ export const useMusicStore = create<MusicState>()(
             };
           });
 
-          const fresh = communityTracks
+          const fresh = validIncoming
             .filter((ct) => !existingIds.has(ct.id))
             .map((ct) => ({
               ...ct,

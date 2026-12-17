@@ -219,6 +219,7 @@ export function subscribeCommunityTracks(
       const list: Track[] = [];
       snap.forEach((docSnap) => {
         const d = docSnap.data();
+        if (d.moderationStatus === 'rejected') return;
         list.push({
           id: docSnap.id,
           title: String(d.title || 'İsimsiz Parça'),

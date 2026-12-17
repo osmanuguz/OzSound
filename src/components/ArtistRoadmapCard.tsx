@@ -91,7 +91,7 @@ export function ArtistRoadmapCard({
           </div>
         </div>
         <span className="rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-3 py-1 text-xs font-bold tabular-nums text-[#ff5500]">
-          %{pct} · {completedCount}/{steps.length}
+          {isEn ? `${pct}%` : `%${pct}`} · {completedCount}/{steps.length}
         </span>
       </div>
 

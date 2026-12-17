@@ -283,6 +283,7 @@ export default function App() {
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
   const [currentTime, setCurrentTime] = useState(0);
+  const [actualAudioDuration, setActualAudioDuration] = useState<number | null>(null);
   const [volume, setVolume] = useState(0.75);
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('standard');
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -775,10 +776,11 @@ export default function App() {
     }
   }, [playbackRate]);
 
-  // Parça değişince A-B döngüsünü sıfırla
+  // Parça değişince A-B döngüsünü ve gerçek süreyi sıfırla
   useEffect(() => {
     setLoopA(null);
     setLoopB(null);
+    setActualAudioDuration(null);
   }, [activeTrackId]);
 
   // A-B döngüsü kontrolü
@@ -1142,6 +1144,16 @@ export default function App() {
               setCurrentTime(audio.currentTime);
             }
           });
+          audio.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              setActualAudioDuration(Math.round(audio.duration));
+            }
+          });
+          audio.addEventListener('durationchange', () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              setActualAudioDuration(Math.round(audio.duration));
+            }
+          });
           audio.addEventListener('ended', () => {
             playNextRef.current();
           });
@@ -1468,8 +1480,8 @@ export default function App() {
       }
     }
 
-    // 4. Yorumlar & geri bildirimler
-    for (const t of tracks) {
+    // 4. Yorumlar & geri bildirimler (yalnızca onaylanmış parçalardan)
+    for (const t of approvedTracks) {
       for (const c of t.comments) {
         items.push({
           id: `${t.id}-${c.id}`,
@@ -1483,7 +1495,7 @@ export default function App() {
       }
     }
     return items.slice(0, 15);
-  }, [tracks, reposts, cloudFollowEvents, publicProfiles, cloudUser, myProfile.displayName, lang]);
+  }, [tracks, approvedTracks, reposts, cloudFollowEvents, publicProfiles, cloudUser, myProfile.displayName, lang]);
   const unreadNotifs = Math.max(0, notifications.length - seenNotifCount);
 
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
@@ -4632,7 +4644,7 @@ export default function App() {
         currentTime={currentTime}
         isPlaying={isPlaying}
         onCreateRoom={async () => {
-          const track = activeTrack || tracks[0];
+          const track = activeTrack || approvedTracks[0];
           if (!track) return;
           const code = `OZ-${1000 + Math.floor(Math.random() * 9000)}`;
           await createOrUpdateListeningRoom({
@@ -5022,7 +5034,7 @@ export default function App() {
         darkMode={darkMode}
         lang={lang}
         currentTime={currentTime}
-        duration={activeTrack?.durationSec || 180}
+        duration={actualAudioDuration || activeTrack?.durationSec || 180}
         volume={volume}
         spatialMode={spatialMode}
         playbackRate={playbackRate}
