@@ -237,7 +237,9 @@ export function PlayerBar({
             onClick={onOpenNowPlaying}
             aria-label="Sözler"
             title={lang === 'en' ? 'Lyrics & Full Screen' : 'Sözler & Tam Ekran'}
-            className="hidden cursor-pointer p-1 text-neutral-400 hover:text-white sm:inline-flex"
+            className={`hidden cursor-pointer p-1 sm:inline-flex ${
+              darkMode ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-950'
+            }`}
           >
             <MessageSquareText className="h-4 w-4" />
           </button>
@@ -250,7 +252,9 @@ export function PlayerBar({
               type="button"
               onClick={onPrev}
               aria-label="Önceki"
-              className="cursor-pointer text-neutral-300 hover:text-white"
+              className={`cursor-pointer transition ${
+                darkMode ? 'text-neutral-300 hover:text-white' : 'text-neutral-700 hover:text-neutral-950'
+              }`}
             >
               <SkipBack className="h-4 w-4" />
             </button>
@@ -270,7 +274,9 @@ export function PlayerBar({
               type="button"
               onClick={onNext}
               aria-label="Sonraki"
-              className="cursor-pointer text-neutral-300 hover:text-white"
+              className={`cursor-pointer transition ${
+                darkMode ? 'text-neutral-300 hover:text-white' : 'text-neutral-700 hover:text-neutral-950'
+              }`}
             >
               <SkipForward className="h-4 w-4" />
             </button>
@@ -278,8 +284,12 @@ export function PlayerBar({
               type="button"
               onClick={onToggleShuffle}
               aria-label="Karıştır"
-              className={`cursor-pointer ${
-                shuffle ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
+              className={`cursor-pointer transition ${
+                shuffle
+                  ? 'text-[#ff5500]'
+                  : darkMode
+                    ? 'text-neutral-400 hover:text-white'
+                    : 'text-neutral-600 hover:text-neutral-950'
               }`}
             >
               <Shuffle className="h-3.5 w-3.5" />
@@ -288,8 +298,12 @@ export function PlayerBar({
               type="button"
               onClick={onToggleRepeatOne}
               aria-label="Parçayı tekrarla"
-              className={`cursor-pointer ${
-                repeatOne ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
+              className={`cursor-pointer transition ${
+                repeatOne
+                  ? 'text-[#ff5500]'
+                  : darkMode
+                    ? 'text-neutral-400 hover:text-white'
+                    : 'text-neutral-600 hover:text-neutral-950'
               }`}
             >
               <Repeat1 className="h-3.5 w-3.5" />
@@ -304,8 +318,12 @@ export function PlayerBar({
                     : 'Benzer Şarkılar Radyosu (Otomatik Akış)'
                 }
                 aria-label="Benzer şarkılar radyosu"
-                className={`cursor-pointer ${
-                  radioMode ? 'text-[#ff5500]' : 'text-neutral-400 hover:text-white'
+                className={`cursor-pointer transition ${
+                  radioMode
+                    ? 'text-[#ff5500]'
+                    : darkMode
+                      ? 'text-neutral-400 hover:text-white'
+                      : 'text-neutral-600 hover:text-neutral-950'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5" />
@@ -313,7 +331,11 @@ export function PlayerBar({
             )}
           </div>
 
-          <div className="flex w-full max-w-lg items-center gap-2.5 text-[11px] font-medium tracking-tight tabular-nums text-neutral-400">
+          <div
+            className={`flex w-full max-w-lg items-center gap-2.5 text-[11px] font-medium tracking-tight tabular-nums ${
+              darkMode ? 'text-neutral-400' : 'text-neutral-600'
+            }`}
+          >
             <span className="min-w-[2.25rem] text-right">{formatTime(currentTime)}</span>
             <input
               type="range"
@@ -335,7 +357,9 @@ export function PlayerBar({
             type="button"
             onClick={() => onVolumeChange(volume > 0 ? 0 : 0.75)}
             aria-label="Ses"
-            className="cursor-pointer text-neutral-400 hover:text-white"
+            className={`cursor-pointer transition ${
+              darkMode ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-950'
+            }`}
           >
             {volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -384,7 +408,9 @@ export function PlayerBar({
             onClick={onOpenNowPlaying}
             aria-label="Tam ekran"
             title={lang === 'en' ? 'Full screen' : 'Tam ekran'}
-            className="cursor-pointer text-neutral-400 hover:text-white"
+            className={`cursor-pointer transition ${
+              darkMode ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-950'
+            }`}
           >
             <Maximize2 className="h-4 w-4" />
           </button>

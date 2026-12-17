@@ -300,6 +300,10 @@ export const useMusicStore = create<MusicState>()(
           }
         }
         const idx = playable.findIndex((t) => t.id === activeTrackId);
+        if (playable.length <= 1) {
+          set({ isPlaying: false });
+          return;
+        }
         const next = playable[(idx + 1) % playable.length];
         get().playTrack(next.id);
       },

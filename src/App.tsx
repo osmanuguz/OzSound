@@ -1070,9 +1070,61 @@ export default function App() {
     nodes.karaokeGain.gain.setTargetAtTime(karaokeMode ? 1 : 0, now, 0.08);
   }, [karaokeMode]);
 
-  // Oynatma zamanlayıcısı + harf harf Apple Music söz akışı için kesintisiz sayaç (Alt Bar + Tam Ekran)
-  const playNextRef = useRef(playNext);
-  playNextRef.current = playNext;
+  // Oynatma zamanlayıcısı + tekil bitiş/tekrar yöneticisi (Alt Bar + Tam Ekran)
+  const handleTrackEndedRef = useRef<() => void>(() => {});
+  handleTrackEndedRef.current = () => {
+    const st = useMusicStore.getState();
+    const playable = st.tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+    const audio = htmlAudioRef.current;
+
+    if (st.repeatOne) {
+      if (audio) {
+        audio.currentTime = 0;
+        setCurrentTime(0);
+        audio.play().catch(() => st.setIsPlaying(false));
+      } else {
+        setCurrentTime(0);
+      }
+      return;
+    }
+
+    const hasQueued = st.upNextIds.some((id) => playable.some((t) => t.id === id));
+    const hasOtherTrack = playable.some((t) => t.id !== st.activeTrackId);
+
+    if (hasQueued || hasOtherTrack) {
+      setCurrentTime(0);
+      st.playNext();
+    } else {
+      // Sırada başka parça yoksa oynatmayı temizce durdur (buton ▶ Oynat durumuna geçsin)
+      st.setIsPlaying(false);
+    }
+  };
+
+  const handlePrevTrack = () => {
+    const st = useMusicStore.getState();
+    const playable = st.tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+    if (currentTime > 3 || playable.length <= 1) {
+      handleSeek(0);
+      return;
+    }
+    setCurrentTime(0);
+    playPrev();
+  };
+
+  const handleNextTrack = () => {
+    const st = useMusicStore.getState();
+    const playable = st.tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved');
+    const hasQueued = st.upNextIds.some((id) => playable.some((t) => t.id === id));
+    if (!hasQueued && playable.length <= 1) {
+      handleSeek(0);
+      if (htmlAudioRef.current && htmlAudioRef.current.paused && isPlaying) {
+        htmlAudioRef.current.play().catch(() => setIsPlaying(false));
+      }
+      return;
+    }
+    setCurrentTime(0);
+    playNext();
+  };
 
   useEffect(() => {
     if (!isPlaying || !activeTrackId) return;
@@ -1085,15 +1137,16 @@ export default function App() {
         if (!Number.isNaN(audio.currentTime)) {
           setCurrentTime(audio.currentTime);
         }
-        if (audio.ended) {
-          playNextRef.current();
+        // Tarayıcı ended olayını kaçırdıysa güvenli yakalama (yalnızca tek sefer)
+        if (audio.ended && useMusicStore.getState().isPlaying) {
+          handleTrackEndedRef.current();
         }
       } else {
         setCurrentTime((prev) => {
           const next = prev + tickMs / 1000;
           if (next >= track.durationSec) {
-            playNextRef.current();
-            return 0;
+            handleTrackEndedRef.current();
+            return track.durationSec;
           }
           return next;
         });
@@ -1155,7 +1208,10 @@ export default function App() {
             }
           });
           audio.addEventListener('ended', () => {
-            playNextRef.current();
+            handleTrackEndedRef.current();
+          });
+          audio.addEventListener('error', () => {
+            useMusicStore.getState().setIsPlaying(false);
           });
           htmlAudioRef.current = audio;
           try {
@@ -1230,7 +1286,17 @@ export default function App() {
         if (!isSameTrackLoaded) {
           audio.src = srcUrl;
           audio.currentTime = 0;
+          setCurrentTime(0);
           loadedAudioTrackIdRef.current = activeTrack.id;
+        } else if (
+          audio.ended ||
+          (Number.isFinite(audio.duration) &&
+            audio.duration > 0 &&
+            audio.currentTime >= audio.duration - 0.35)
+        ) {
+          // Şarkı bittikten sonra tekrar Oynat'a basılınca baştan başlasın
+          audio.currentTime = 0;
+          setCurrentTime(0);
         }
         audio.volume = crossfadeEnabled ? 0.05 : volume;
         audio.playbackRate = playbackRate;
@@ -4468,14 +4534,8 @@ export default function App() {
         }}
         onClose={() => setNowPlayingOpen(false)}
         onTogglePlay={togglePlayPause}
-        onPrev={() => {
-          setCurrentTime(0);
-          playPrev();
-        }}
-        onNext={() => {
-          setCurrentTime(0);
-          playNext();
-        }}
+        onPrev={handlePrevTrack}
+        onNext={handleNextTrack}
         onSeek={handleSeek}
         onToggleLike={toggleLike}
         onSpatialModeChange={setSpatialMode}
@@ -4505,14 +4565,8 @@ export default function App() {
         currentTime={currentTime}
         onClose={() => setCarModeOpen(false)}
         onTogglePlay={togglePlayPause}
-        onPrev={() => {
-          setCurrentTime(0);
-          playPrev();
-        }}
-        onNext={() => {
-          setCurrentTime(0);
-          playNext();
-        }}
+        onPrev={handlePrevTrack}
+        onNext={handleNextTrack}
         onSeek={handleSeek}
         onToggleLike={toggleLike}
       />
@@ -5043,14 +5097,8 @@ export default function App() {
         onToggleShuffle={toggleShuffle}
         onToggleRepeatOne={toggleRepeatOne}
         onToggleRadioMode={toggleRadioMode}
-        onPrev={() => {
-          setCurrentTime(0);
-          playPrev();
-        }}
-        onNext={() => {
-          setCurrentTime(0);
-          playNext();
-        }}
+        onPrev={handlePrevTrack}
+        onNext={handleNextTrack}
         onSeek={handleSeek}
         onVolumeChange={setVolume}
         onSpatialModeChange={setSpatialMode}
