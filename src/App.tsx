@@ -2572,6 +2572,9 @@ export default function App() {
               <ArtistProfilePanel
                 artist={selectedArtist}
                 tracks={approvedTracks}
+                reposts={reposts}
+                currentUserUid={cloudUser?.uid}
+                isAdmin={isAdmin}
                 isFollowed={followedArtists.includes(selectedArtist)}
                 cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
                 isVerified={isArtistVerified(selectedArtist)}
@@ -2607,6 +2610,16 @@ export default function App() {
                 }
                 onToggleFollow={() => handleToggleFollow(selectedArtist)}
                 onPlayTrack={handleTrackPlayClick}
+                onUndoRepost={(repostId) => {
+                  deleteCommunityRepost(repostId)
+                    .then(() =>
+                      showToast(
+                        'success',
+                        lang === 'en' ? 'Repost removed.' : 'Tekrar paylaşım geri alındı.'
+                      )
+                    )
+                    .catch(() => {});
+                }}
                 onClose={closeArtistProfile}
               />
             )}

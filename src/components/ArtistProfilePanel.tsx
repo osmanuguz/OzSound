@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, Pencil, Play, Plus, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, Pencil, Play, Plus, Repeat2, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
+import type { CloudRepost } from '../lib/cloudSync';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -82,6 +83,9 @@ function compressAvatarToDataUrl(file: File): Promise<string> {
 interface ArtistProfilePanelProps {
   artist: string;
   tracks: Track[];
+  reposts?: CloudRepost[];
+  currentUserUid?: string;
+  isAdmin?: boolean;
   isFollowed: boolean;
   cloudFollowerCount?: number;
   isVerified?: boolean;
@@ -92,12 +96,16 @@ interface ArtistProfilePanelProps {
   onSaveProfile: (patch: ArtistProfileCustomization) => void;
   onToggleFollow: () => void;
   onPlayTrack: (track: Track) => void;
+  onUndoRepost?: (repostId: string) => void;
   onClose: () => void;
 }
 
 export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   artist,
   tracks,
+  reposts = [],
+  currentUserUid,
+  isAdmin = false,
   isFollowed,
   cloudFollowerCount,
   isVerified = false,
@@ -108,6 +116,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onSaveProfile,
   onToggleFollow,
   onPlayTrack,
+  onUndoRepost,
   onClose,
 }) => {
   const isEn = lang === 'en';
@@ -149,7 +158,15 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const followerCount =
     cloudFollowerCount !== undefined ? cloudFollowerCount : (isFollowed ? 1 : 0);
 
-  const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'events' | 'about'>('tracks');
+  const artistRepostItems = useMemo(() => {
+    const target = artist.trim().toLocaleLowerCase('tr-TR');
+    return reposts
+      .filter((r) => r.authorName.trim().toLocaleLowerCase('tr-TR') === target)
+      .map((r) => ({ repost: r, track: tracks.find((t) => t.id === r.trackId) }))
+      .filter((x): x is { repost: CloudRepost; track: Track } => Boolean(x.track));
+  }, [reposts, artist, tracks]);
+
+  const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'reposts' | 'events' | 'about'>('tracks');
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
@@ -491,6 +508,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             {(
               [
                 ['tracks', `${isEn ? 'Tracks' : 'Parçalar'} (${artistTracks.length})`],
+                ['reposts', `${isEn ? 'Reposts' : 'Tekrar Paylaşımlar'} (${artistRepostItems.length})`],
                 ['events', `${isEn ? 'Live & Shows' : 'Konser & Sahne'} (${events.length})`],
                 ['about', isEn ? 'About' : 'Hakkında'],
               ] as const
@@ -591,6 +609,82 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   ? 'This artist has not published any tracks yet.'
                   : 'Bu sanatçı henüz parça yayınlamadı.'}
               </p>
+            )}
+          </div>
+        )}
+
+        {/* Sekme 1B: Tekrar Paylaşımlar (Reposts) */}
+        {activeSubTab === 'reposts' && (
+          <div className="pt-4 space-y-3">
+            {artistRepostItems.length === 0 ? (
+              <div className="flex items-center gap-2 text-xs text-neutral-400">
+                <Repeat2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                <span>
+                  {isEn
+                    ? 'This account has not reposted any tracks yet.'
+                    : 'Bu hesap henüz bir parça tekrar paylaşmadı.'}
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {artistRepostItems.map(({ repost, track }) => (
+                  <div
+                    key={repost.id}
+                    className={`rounded-2xl border p-3.5 transition ${
+                      darkMode
+                        ? 'border-white/10 bg-white/[0.035] hover:border-[#ff5500]/50'
+                        : 'border-neutral-200 bg-neutral-50 hover:border-[#ff5500]/50'
+                    }`}
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-neutral-400">
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <Repeat2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                        {isEn ? 'Reposted' : 'Tekrar paylaştı'}
+                      </span>
+                      {onUndoRepost &&
+                        currentUserUid &&
+                        (repost.uid === currentUserUid || isAdmin) && (
+                          <button
+                            type="button"
+                            onClick={() => onUndoRepost(repost.id)}
+                            className="cursor-pointer text-[10px] text-neutral-500 hover:text-red-400"
+                          >
+                            {isEn ? 'Undo' : 'Geri Al'}
+                          </button>
+                        )}
+                    </div>
+                    {repost.note && (
+                      <p
+                        className={`mb-2.5 rounded-xl border-l-2 border-[#ff5500] px-3 py-1.5 text-xs italic ${
+                          darkMode ? 'bg-white/[0.04] text-neutral-200' : 'bg-orange-50/70 text-neutral-700'
+                        }`}
+                      >
+                        “{repost.note}”
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onPlayTrack(track)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2.5 text-left"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_14px_rgba(255,85,0,0.45)]">
+                          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-bold">{track.title}</div>
+                          <div className="truncate text-[11px] text-neutral-400">
+                            {track.artist}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-[11px] font-medium tracking-tight tabular-nums text-neutral-400">
+                        {formatTime(track.durationSec)}
+                      </span>
+                    </button>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         )}
