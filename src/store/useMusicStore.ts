@@ -205,7 +205,8 @@ interface MusicState {
     myProfile?: Partial<UserProfileData>;
   }) => void;
   mergeCommunityComments: (byTrack: Record<string, TrackComment[]>) => void;
-  mergeCommunityTracks: (communityTracks: Track[]) => void;
+  mergeCommunityTracks: (communityTracks: Track[], replaceCloud?: boolean) => void;
+  resetUserSession: () => void;
 }
 
 export const useMusicStore = create<MusicState>()(
@@ -431,6 +432,12 @@ export const useMusicStore = create<MusicState>()(
       deleteTrack: (id) =>
         set((state) => ({
           tracks: state.tracks.filter((t) => t.id !== id),
+          upNextIds: state.upNextIds.filter((tid) => tid !== id),
+          recentlyPlayedIds: state.recentlyPlayedIds.filter((tid) => tid !== id),
+          playlists: state.playlists.map((pl) => ({
+            ...pl,
+            trackIds: pl.trackIds.filter((tid) => tid !== id),
+          })),
           activeTrackId: state.activeTrackId === id ? null : state.activeTrackId,
           isPlaying: state.activeTrackId === id ? false : state.isPlaying,
         })),
@@ -566,14 +573,20 @@ export const useMusicStore = create<MusicState>()(
           }),
         })),
 
-      mergeCommunityTracks: (communityTracks) =>
+      mergeCommunityTracks: (communityTracks, replaceCloud = false) =>
         set((state) => {
-          if (communityTracks.length === 0) return state;
+          if (!replaceCloud && communityTracks.length === 0) return state;
           const byId = new Map(communityTracks.map((ct) => [ct.id, ct]));
-          const existingIds = new Set(state.tracks.map((t) => t.id));
+
+          // Buluttan silinmiş veya reddedilmiş yüklemeleri yerel listeden de temizle
+          const survivingLocal = replaceCloud
+            ? state.tracks.filter((local) => !local.isUserUploaded || byId.has(local.id))
+            : state.tracks;
+
+          const existingIds = new Set(survivingLocal.map((t) => t.id));
 
           // Mevcut parçaları buluttan gelen güncel söz, kapak, albüm, etiket ve oynatma sayısıyla güncelle
-          const updatedExisting = state.tracks.map((local) => {
+          const updatedExisting = survivingLocal.map((local) => {
             const cloud = byId.get(local.id);
             if (!cloud) return local;
             return {
@@ -608,12 +621,38 @@ export const useMusicStore = create<MusicState>()(
             }));
 
           const merged = [...fresh, ...updatedExisting];
-          const nextActiveId =
-            state.activeTrackId && merged.some((t) => t.id === state.activeTrackId)
-              ? state.activeTrackId
-              : merged[0]?.id || null;
-          return { tracks: merged, activeTrackId: nextActiveId };
+          const activeStillExists =
+            state.activeTrackId && merged.some((t) => t.id === state.activeTrackId);
+          const nextActiveId = activeStillExists
+            ? state.activeTrackId
+            : merged.find((t) => (t.moderationStatus ?? 'approved') === 'approved')?.id ||
+              merged[0]?.id ||
+              null;
+          return {
+            tracks: merged,
+            activeTrackId: nextActiveId,
+            isPlaying: activeStillExists ? state.isPlaying : false,
+          };
         }),
+
+      resetUserSession: () =>
+        set((state) => ({
+          tracks: state.tracks.map((t) => ({ ...t, likedByMe: false })),
+          playlists: INITIAL_PLAYLISTS.map((p) => ({ ...p, trackIds: [] })),
+          followedArtists: [],
+          recentlyPlayedIds: [],
+          upNextIds: [],
+          artistProfiles: {},
+          myProfile: {
+            displayName: '',
+            bio: '',
+            avatarDataUrl: undefined,
+            instagram: '',
+            youtube: '',
+            website: '',
+          },
+          isPlaying: false,
+        })),
     }),
     {
       name: 'ozsound-store-v4',

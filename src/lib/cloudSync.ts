@@ -406,9 +406,83 @@ export async function deleteCommunityTrack(trackId: string): Promise<void> {
   if (!admin && snap.exists() && snap.data()?.uid && snap.data()?.uid !== auth.currentUser.uid) {
     throw new Error('Bu parçayı yalnızca yükleyen sanatçı veya yönetici silebilir.');
   }
+  // Önce ses parçacıklarını (audio_chunks) Firebase'den tamamen temizle
+  try {
+    const chunksSnap = await getDocs(collection(db, 'community_tracks', trackId, 'audio_chunks'));
+    for (const chunkDoc of chunksSnap.docs) {
+      await deleteDoc(chunkDoc.ref).catch(() => {});
+    }
+  } catch {
+    // Sessizce devam et ve ana belgeyi sil
+  }
   if (snap.exists()) {
     await deleteDoc(ref);
   }
+}
+
+// --- Tekrar Paylaşma (Repost / Söz Paylaşımı) ---
+export interface CloudRepost {
+  id: string;
+  trackId: string;
+  uid: string;
+  authorName: string;
+  authorAvatar?: string;
+  note?: string;
+  createdAtMs: number;
+}
+
+export function subscribeCommunityReposts(
+  onReposts: (reposts: CloudRepost[]) => void
+): () => void {
+  const q = query(collection(db, 'community_reposts'), orderBy('createdAtMs', 'desc'), limit(60));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: CloudRepost[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const trackId = String(d.trackId || '');
+        const authorName = String(d.authorName || '').trim();
+        if (!trackId || !authorName) return;
+        list.push({
+          id: docSnap.id,
+          trackId,
+          uid: String(d.uid || ''),
+          authorName,
+          authorAvatar: d.authorAvatar ? String(d.authorAvatar) : undefined,
+          note: d.note ? String(d.note) : undefined,
+          createdAtMs: Number(d.createdAtMs || Date.now()),
+        });
+      });
+      onReposts(list);
+    },
+    (err) => console.warn('Tekrar paylaşım dinleme uyarısı:', err)
+  );
+}
+
+export async function publishCommunityRepost(payload: {
+  trackId: string;
+  authorName: string;
+  authorAvatar?: string;
+  note?: string;
+}): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Tekrar paylaşmak için önce giriş yapmalısın.');
+  }
+  const repostId = `${auth.currentUser.uid}__${payload.trackId}`;
+  await setDoc(doc(db, 'community_reposts', repostId), {
+    trackId: payload.trackId,
+    uid: auth.currentUser.uid,
+    authorName: payload.authorName.trim() || auth.currentUser.displayName || 'Sanatçı',
+    authorAvatar: payload.authorAvatar || '',
+    note: (payload.note || '').trim().slice(0, 220),
+    createdAtMs: Date.now(),
+  });
+}
+
+export async function deleteCommunityRepost(repostId: string): Promise<void> {
+  if (!auth.currentUser) return;
+  await deleteDoc(doc(db, 'community_reposts', repostId));
 }
 
 export async function moderateCommunityTrack(

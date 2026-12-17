@@ -29,6 +29,7 @@ import {
   Plus,
   QrCode,
   Radio,
+  Repeat2,
   Search,
   Settings,
   Share2,
@@ -54,6 +55,7 @@ import {
   createCollabPost,
   createOrUpdateListeningRoom,
   deleteCollabPost,
+  deleteCommunityRepost,
   deleteCommunityTrack,
   fetchCommunityAudio,
   fetchCommunityTrackById,
@@ -62,6 +64,7 @@ import {
   moderateCommunityTrack,
   normalizeArtistKey,
   publishCommunityComment,
+  publishCommunityRepost,
   publishCommunityTrack,
   publishPublicProfile,
   publishVerifiedArtist,
@@ -74,6 +77,7 @@ import {
   subscribeCloudLibrary,
   subscribeCollabPosts,
   subscribeCommunityComments,
+  subscribeCommunityReposts,
   subscribeCommunityTracks,
   subscribeListeningRoom,
   subscribePublicProfiles,
@@ -81,6 +85,7 @@ import {
   toggleCloudArtistFollow,
   updateCommunityTrack,
   uploadCommunityAudioChunks,
+  type CloudRepost,
   type PublicAccountProfile,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
@@ -171,6 +176,7 @@ export default function App() {
     hydrateFromCloud,
     mergeCommunityComments,
     mergeCommunityTracks,
+    resetUserSession,
   } = useMusicStore();
 
   const [cloudUser, setCloudUser] = useState<User | null>(null);
@@ -224,6 +230,10 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Track | null>(null);
   const [deletePlaylistTarget, setDeletePlaylistTarget] = useState<{ id: string; name: string } | null>(null);
+  const [reposts, setReposts] = useState<CloudRepost[]>([]);
+  const [repostTarget, setRepostTarget] = useState<Track | null>(null);
+  const [repostNote, setRepostNote] = useState('');
+  const [reposting, setReposting] = useState(false);
 
   const handleInstallAppClick = async () => {
     setSettingsOpen(false);
@@ -403,6 +413,26 @@ export default function App() {
     isExplicit = false
   ) => {
     try {
+      if (status === 'rejected') {
+        backfilledTrackIdsRef.current.add(track.id);
+        await deleteCommunityTrack(track.id);
+        await deleteAudioBlob(track.id).catch(() => {});
+        if (activeTrackId === track.id && htmlAudioRef.current) {
+          htmlAudioRef.current.pause();
+          htmlAudioRef.current.removeAttribute('src');
+          htmlAudioRef.current.load();
+          loadedAudioTrackIdRef.current = null;
+          setCurrentTime(0);
+        }
+        deleteTrack(track.id);
+        showToast(
+          'success',
+          lang === 'en'
+            ? `"${track.title}" was rejected and permanently deleted from Firebase.`
+            : `"${track.title}" reddedildi ve Firebase'den kalıcı olarak silindi.`
+        );
+        return;
+      }
       await moderateCommunityTrack(track.id, status, reason, isExplicit);
       updateTrack(track.id, {
         moderationStatus: status,
@@ -411,16 +441,18 @@ export default function App() {
       });
       showToast(
         'success',
-        status === 'approved'
-          ? isExplicit
-            ? `"${track.title}" [E] argo uyarısıyla onaylandı ve yayınlandı!`
+        isExplicit
+          ? lang === 'en'
+            ? `"${track.title}" approved with [E] explicit tag!`
+            : `"${track.title}" [E] argo uyarısıyla onaylandı ve yayınlandı!`
+          : lang === 'en'
+            ? `"${track.title}" approved and published!`
             : `"${track.title}" onaylandı ve herkese açık yayınlandı!`
-          : `"${track.title}" reddedildi.`
       );
     } catch (err) {
       showToast(
         'error',
-        err instanceof Error ? err.message : 'Onay işlemi başarısız oldu.'
+        err instanceof Error ? err.message : lang === 'en' ? 'Moderation failed.' : 'Onay işlemi başarısız oldu.'
       );
     }
   };
@@ -776,7 +808,10 @@ export default function App() {
     const unsubTracks = subscribeCommunityTracks((communityTracks) => {
       cloudTrackIdsRef.current = new Set(communityTracks.map((t) => t.id));
       setCloudTracksLoaded(true);
-      mergeCommunityTracks(communityTracks);
+      mergeCommunityTracks(communityTracks, true);
+    });
+    const unsubReposts = subscribeCommunityReposts((list) => {
+      setReposts(list);
     });
     const unsubCollab = subscribeCollabPosts((posts) => {
       setCollabPosts(posts);
@@ -794,6 +829,7 @@ export default function App() {
       unsubAuth();
       unsubComments();
       unsubTracks();
+      unsubReposts();
       unsubCollab();
       unsubFollows();
       unsubVerified();
@@ -801,25 +837,7 @@ export default function App() {
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
 
-  // Daha önce yerel olarak yüklenmiş ama bulutta olmayan tüm şarkıları otomatik senkronize et
-  useEffect(() => {
-    if (!cloudUser || !cloudTracksLoaded) return;
-    const localUploaded = tracks.filter(
-      (t) =>
-        t.isUserUploaded &&
-        !cloudTrackIdsRef.current.has(t.id) &&
-        !backfilledTrackIdsRef.current.has(t.id)
-    );
-    if (localUploaded.length === 0) return;
-
-    (async () => {
-      for (const track of localUploaded) {
-        backfilledTrackIdsRef.current.add(track.id);
-        const blob = await getAudioBlob(track.id).catch(() => null);
-        await publishCommunityTrack(track, blob).catch(() => {});
-      }
-    })();
-  }, [cloudUser, cloudTracksLoaded, tracks]);
+  // Not: Silinen/reddedilen şarkıların geri yüklenmemesi için otomatik backfill kapalıdır.
 
   // Yapay zeka arka planda zorla çalıştırılmaz; yalnızca sanatçı yüklerken isterse saniyeleme yapar.
 
@@ -973,7 +991,24 @@ export default function App() {
   const handleSignOut = async () => {
     setAuthBusy(true);
     try {
+      cloudReadyRef.current = false;
+      lastSyncedJsonRef.current = '';
+      if (htmlAudioRef.current) {
+        htmlAudioRef.current.pause();
+      }
+      synthRef.current?.stop();
       await signOutUser();
+      resetUserSession();
+      setSelectedArtist(null);
+      setOnlyFollowing(false);
+      setProfileOpen(false);
+      setCurrentTime(0);
+      showToast(
+        'success',
+        lang === 'en'
+          ? 'Signed out and session data cleared.'
+          : 'Çıkış yapıldı ve hesap verilerin temizlendi.'
+      );
     } finally {
       setAuthBusy(false);
     }
@@ -1263,6 +1298,13 @@ export default function App() {
         await deleteCommunityTrack(target.id);
       }
       await deleteAudioBlob(target.id).catch(() => {});
+      if (activeTrackId === target.id && htmlAudioRef.current) {
+        htmlAudioRef.current.pause();
+        htmlAudioRef.current.removeAttribute('src');
+        htmlAudioRef.current.load();
+        loadedAudioTrackIdRef.current = null;
+        setCurrentTime(0);
+      }
       deleteTrack(target.id);
       if (detailTrackId === target.id) setDetailTrackId(null);
       setDeleteTarget(null);
@@ -2116,12 +2158,12 @@ export default function App() {
         <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           {(
             [
-              ['kesfet', 'Keşfet', Compass],
-              ['trendler', 'Trendler', TrendingUp],
-              ['kutuphane', 'Kütüphane', Heart],
-              ['kuyruk', 'Kuyruk', ListOrdered],
-              ['listeler', 'Listeler', ListMusic],
-              ['studyo', 'Stüdyo', BarChart3],
+              ['kesfet', lang === 'en' ? 'Discover' : 'Keşfet', Compass],
+              ['trendler', lang === 'en' ? 'Charts' : 'Trendler', TrendingUp],
+              ['kutuphane', lang === 'en' ? 'Library' : 'Kütüphane', Heart],
+              ['kuyruk', lang === 'en' ? 'Queue' : 'Kuyruk', ListOrdered],
+              ['listeler', lang === 'en' ? 'Playlists' : 'Listeler', ListMusic],
+              ['studyo', lang === 'en' ? 'Studio' : 'Stüdyo', BarChart3],
             ] as const
           ).map(([key, label, Icon]) => (
             <button
@@ -2215,7 +2257,9 @@ export default function App() {
                             : 'border-[#ff5500]/30 bg-[#ff5500]/10 text-[#ff5500]'
                         }`}
                       >
-                        {lang === 'en' ? 'Featured Single' : 'Öne Çıkan Single'}
+                        {lang === 'en'
+                          ? 'Open Stage for Emerging Artists'
+                          : 'Yeni Sanatçılara Açık Sahne'}
                       </span>
                       <div>
                         <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-3xl">
@@ -2417,6 +2461,113 @@ export default function App() {
               </div>
             )}
 
+            {/* Takip Edilen Hesapların Tekrar Paylaşımları (Repost Akışı) */}
+            {!selectedArtist && !searchQuery.trim() && (() => {
+              const followedKeys = new Set(followedArtists.map((a) => normalizeArtistKey(a)));
+              const visibleReposts = reposts
+                .filter((rp) => {
+                  const isMine = Boolean(cloudUser && rp.uid === cloudUser.uid);
+                  const isFollowedReposter = followedKeys.has(normalizeArtistKey(rp.authorName));
+                  return isMine || isFollowedReposter;
+                })
+                .map((rp) => ({
+                  repost: rp,
+                  track: approvedTracks.find((tr) => tr.id === rp.trackId),
+                }))
+                .filter((x): x is { repost: CloudRepost; track: Track } => Boolean(x.track))
+                .slice(0, 6);
+
+              if (visibleReposts.length === 0) return null;
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-400">
+                    <Repeat2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                    <span>
+                      {lang === 'en'
+                        ? 'Reposted by People You Follow'
+                        : 'Takip Ettiklerinden Tekrar Paylaşımlar'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {visibleReposts.map(({ repost, track }) => (
+                      <div
+                        key={repost.id}
+                        className={`rounded-2xl border p-3.5 transition ${
+                          darkMode
+                            ? 'border-white/10 bg-white/[0.035] hover:border-[#ff5500]/45'
+                            : 'border-neutral-200 bg-white hover:border-[#ff5500]/50'
+                        }`}
+                      >
+                        <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-neutral-400">
+                          <button
+                            type="button"
+                            onClick={() => openArtistProfile(repost.authorName)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 font-semibold hover:text-[#ff5500]"
+                          >
+                            <Repeat2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                            <span>
+                              <strong className={darkMode ? 'text-neutral-200' : 'text-neutral-900'}>
+                                {repost.authorName}
+                              </strong>{' '}
+                              {lang === 'en' ? 'reposted' : 'tekrar paylaştı'}
+                            </span>
+                          </button>
+                          {cloudUser && (repost.uid === cloudUser.uid || isAdmin) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteCommunityRepost(repost.id)
+                                  .then(() =>
+                                    showToast(
+                                      'success',
+                                      lang === 'en' ? 'Repost removed.' : 'Tekrar paylaşım geri alındı.'
+                                    )
+                                  )
+                                  .catch(() => {});
+                              }}
+                              className="cursor-pointer text-[10px] text-neutral-500 hover:text-red-400"
+                            >
+                              {lang === 'en' ? 'Undo' : 'Geri Al'}
+                            </button>
+                          )}
+                        </div>
+                        {repost.note && (
+                          <p
+                            className={`mb-2.5 rounded-xl border-l-2 border-[#ff5500] px-3 py-1.5 text-xs italic ${
+                              darkMode ? 'bg-white/[0.04] text-neutral-200' : 'bg-orange-50/70 text-neutral-700'
+                            }`}
+                          >
+                            “{repost.note}”
+                          </p>
+                        )}
+                        <div className="flex items-center justify-between gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleTrackPlayClick(track)}
+                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                          >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_14px_rgba(255,85,0,0.45)]">
+                              {activeTrackId === track.id && isPlaying ? (
+                                <Pause className="h-3.5 w-3.5 fill-current" />
+                              ) : (
+                                <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-bold">{track.title}</div>
+                              <div className="truncate text-[11px] text-neutral-400">
+                                {track.artist} · {formatTime(track.durationSec)}
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
             {selectedArtist && (
               <ArtistProfilePanel
                 artist={selectedArtist}
@@ -2425,6 +2576,7 @@ export default function App() {
                 cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
                 isVerified={isArtistVerified(selectedArtist)}
                 darkMode={darkMode}
+                lang={lang}
                 canEdit={Boolean(
                   cloudUser &&
                     (artistProfiles[selectedArtist]?.ownerUid === cloudUser.uid ||
@@ -2933,25 +3085,69 @@ export default function App() {
                         {/* SEKME 3: PAYLAŞ & ARAÇLAR */}
                         {detailSubTab === 'tools' && (
                           <div className="flex flex-wrap gap-2">
-                            {playlists[0] && (
-                              <button
-                                type="button"
-                                onClick={() => toggleTrackInPlaylist(playlists[0].id, track.id)}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500] ${
-                                  darkMode
-                                    ? 'border-white/10 bg-white/[0.04] text-neutral-200'
-                                    : 'border-neutral-200 bg-white text-neutral-700'
-                                }`}
-                              >
-                                <ListMusic className="h-3.5 w-3.5 text-[#ff5500]" />
-                                {playlists[0].trackIds.includes(track.id)
-                                  ? t.inPlaylist
-                                  : t.addToPlaylist}
-                              </button>
-                            )}
+                            {(() => {
+                              const defaultPl = playlists[0];
+                              const inPl = Boolean(defaultPl && defaultPl.trackIds.includes(track.id));
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!defaultPl) {
+                                      createPlaylist(lang === 'en' ? 'Favorites' : 'Favorilerim');
+                                      window.setTimeout(() => {
+                                        const firstPl = useMusicStore.getState().playlists[0];
+                                        if (firstPl) toggleTrackInPlaylist(firstPl.id, track.id);
+                                      }, 0);
+                                      showToast(
+                                        'success',
+                                        lang === 'en'
+                                          ? 'Added to Favorites playlist.'
+                                          : 'Favorilerim listesine eklendi.'
+                                      );
+                                      return;
+                                    }
+                                    toggleTrackInPlaylist(defaultPl.id, track.id);
+                                    showToast(
+                                      'success',
+                                      inPl
+                                        ? lang === 'en'
+                                          ? `Removed from "${defaultPl.name}".`
+                                          : `"${defaultPl.name}" listesinden çıkarıldı.`
+                                        : lang === 'en'
+                                          ? `Added to "${defaultPl.name}".`
+                                          : `"${defaultPl.name}" listesine eklendi.`
+                                    );
+                                  }}
+                                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500] ${
+                                    inPl
+                                      ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                                      : darkMode
+                                        ? 'border-white/10 bg-white/[0.04] text-neutral-200'
+                                        : 'border-neutral-200 bg-white text-neutral-700'
+                                  }`}
+                                >
+                                  <ListMusic className="h-3.5 w-3.5 text-[#ff5500]" />
+                                  {inPl ? t.inPlaylist : t.addToPlaylist}
+                                </button>
+                              );
+                            })()}
                             <button
                               type="button"
-                              onClick={() => addToUpNext(track.id)}
+                              onClick={() => {
+                                if (upNextIds.includes(track.id)) {
+                                  removeFromUpNext(track.id);
+                                  showToast(
+                                    'success',
+                                    lang === 'en' ? 'Removed from Up Next queue.' : 'Sıradaki kuyruğundan çıkarıldı.'
+                                  );
+                                } else {
+                                  addToUpNext(track.id);
+                                  showToast(
+                                    'success',
+                                    lang === 'en' ? 'Added to Up Next queue.' : 'Sıradaki kuyruğuna eklendi.'
+                                  );
+                                }
+                              }}
                               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500] ${
                                 upNextIds.includes(track.id)
                                   ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
@@ -2962,6 +3158,32 @@ export default function App() {
                             >
                               <ListPlus className="h-3.5 w-3.5 text-[#ff5500]" />
                               {upNextIds.includes(track.id) ? t.queued : t.upNext}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!cloudUser) {
+                                  showToast(
+                                    'error',
+                                    lang === 'en'
+                                      ? 'Sign in with Google to repost tracks to your followers.'
+                                      : 'Takipçilerine tekrar paylaşmak için önce Google ile giriş yap.'
+                                  );
+                                  return;
+                                }
+                                setRepostNote('');
+                                setRepostTarget(track);
+                              }}
+                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500] ${
+                                reposts.some((r) => r.trackId === track.id && r.uid === cloudUser?.uid)
+                                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                                  : darkMode
+                                    ? 'border-white/10 bg-white/[0.04] text-neutral-200'
+                                    : 'border-neutral-200 bg-white text-neutral-700'
+                              }`}
+                            >
+                              <Repeat2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                              {lang === 'en' ? 'Repost' : 'Tekrar Paylaş'}
                             </button>
                             <button
                               type="button"
@@ -3131,9 +3353,11 @@ export default function App() {
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold">Beğenilen Şarkılar</h2>
+                  <h2 className="text-sm font-semibold">
+                    {lang === 'en' ? 'Liked Songs' : 'Beğenilen Şarkılar'}
+                  </h2>
                   <p className="text-xs text-neutral-500">
-                    {tracks.filter((t) => t.likedByMe).length} parça
+                    {tracks.filter((t) => t.likedByMe).length} {lang === 'en' ? 'tracks' : 'parça'}
                   </p>
                 </div>
                 {tracks.some((t) => t.likedByMe) && (
@@ -3145,13 +3369,15 @@ export default function App() {
                     }}
                     className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                   >
-                    Beğenilenleri Çal
+                    {lang === 'en' ? 'Play Liked' : 'Beğenilenleri Çal'}
                   </button>
                 )}
               </div>
               {tracks.filter((t) => t.likedByMe).length === 0 ? (
                 <p className="text-xs text-neutral-500">
-                  Henüz beğendiğin parça yok. Keşfet sekmesinden kalp ikonuna basabilirsin.
+                  {lang === 'en'
+                    ? 'No liked tracks yet. Tap the heart icon on any track in Discover.'
+                    : 'Henüz beğendiğin parça yok. Keşfet sekmesinden kalp ikonuna basabilirsin.'}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -3182,12 +3408,16 @@ export default function App() {
             {/* Son Dinlenenler */}
             {libraryView === 'all' && (
             <div className={`rounded-lg border p-4 ${cardCls}`}>
-              <h2 className="mb-1 text-sm font-semibold">Son Dinlenenler</h2>
+              <h2 className="mb-1 text-sm font-semibold">
+                {lang === 'en' ? 'Recently Played' : 'Son Dinlenenler'}
+              </h2>
               <p className="mb-3 text-xs text-neutral-500">
-                {recentlyPlayedIds.length} geçmiş kaydı
+                {recentlyPlayedIds.length} {lang === 'en' ? 'history items' : 'geçmiş kaydı'}
               </p>
               {recentlyPlayedIds.length === 0 ? (
-                <p className="text-xs text-neutral-500">Henüz bir parça çalmadın.</p>
+                <p className="text-xs text-neutral-500">
+                  {lang === 'en' ? 'You have not played any tracks yet.' : 'Henüz bir parça çalmadın.'}
+                </p>
               ) : (
                 <div className="space-y-2">
                   {recentlyPlayedIds
@@ -3225,14 +3455,16 @@ export default function App() {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-[#ff5500]">
-                    Sıradaki (Öncelikli · {upNextIds.length})
+                    {lang === 'en'
+                      ? `Up Next (Priority · ${upNextIds.length})`
+                      : `Sıradaki (Öncelikli · ${upNextIds.length})`}
                   </h2>
                   <button
                     type="button"
                     onClick={clearUpNext}
                     className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
                   >
-                    Temizle
+                    {lang === 'en' ? 'Clear' : 'Temizle'}
                   </button>
                 </div>
                 <div className={`divide-y rounded-lg border border-[#ff5500]/40 ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
@@ -3295,9 +3527,13 @@ export default function App() {
             )}
 
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold">Çalma Kuyruğu ({tracks.length} parça)</h2>
+              <h2 className="text-sm font-semibold">
+                {lang === 'en'
+                  ? `Play Queue (${approvedTracks.length} tracks)`
+                  : `Çalma Kuyruğu (${approvedTracks.length} parça)`}
+              </h2>
               <div className={`divide-y rounded-lg border ${borderCls} ${darkMode ? 'divide-neutral-800' : 'divide-neutral-200'}`}>
-                {tracks.map((t, i) => (
+                {approvedTracks.map((t, i) => (
                   <div
                     key={t.id}
                     onClick={() => handleTrackPlayClick(t)}
@@ -3342,14 +3578,14 @@ export default function App() {
                 type="text"
                 value={newPlaylistName}
                 onChange={(e) => setNewPlaylistName(e.target.value)}
-                placeholder="Yeni çalma listesi adı..."
+                placeholder={lang === 'en' ? 'New playlist name...' : 'Yeni çalma listesi adı...'}
                 className={`w-full max-w-xs rounded border px-3 py-1.5 text-xs ${borderCls} bg-transparent`}
               />
               <button
                 type="submit"
                 className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-3 py-1.5 text-xs font-medium text-white"
               >
-                <Plus className="h-3.5 w-3.5" /> Oluştur
+                <Plus className="h-3.5 w-3.5" /> {lang === 'en' ? 'Create' : 'Oluştur'}
               </button>
             </form>
 
@@ -3361,7 +3597,9 @@ export default function App() {
                     <div className="mb-3 flex items-start justify-between gap-2">
                       <div>
                         <div className="font-semibold text-sm">{pl.name}</div>
-                        <div className="text-xs text-neutral-500">{plTracks.length} parça</div>
+                        <div className="text-xs text-neutral-500">
+                          {plTracks.length} {lang === 'en' ? 'tracks' : 'parça'}
+                        </div>
                       </div>
                       <div className="flex items-center gap-1">
                         {plTracks.length > 0 && (
@@ -3373,7 +3611,8 @@ export default function App() {
                             }}
                             className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#ff5500] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
                           >
-                            <Play className="h-3 w-3 fill-current" /> Tümünü Çal
+                            <Play className="h-3 w-3 fill-current" />{' '}
+                            {lang === 'en' ? 'Play All' : 'Tümünü Çal'}
                           </button>
                         )}
                         <button
@@ -3384,7 +3623,7 @@ export default function App() {
                             setCopiedId(pl.id);
                             setTimeout(() => setCopiedId(null), 1800);
                           }}
-                          title="Listeyi paylaş"
+                          title={lang === 'en' ? 'Share playlist' : 'Listeyi paylaş'}
                           className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-current ${borderCls}`}
                         >
                           {copiedId === pl.id ? (
@@ -3396,10 +3635,13 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => {
-                            const nextName = window.prompt('Yeni liste adı:', pl.name);
+                            const nextName = window.prompt(
+                              lang === 'en' ? 'New playlist name:' : 'Yeni liste adı:',
+                              pl.name
+                            );
                             if (nextName) renamePlaylist(pl.id, nextName);
                           }}
-                          title="Yeniden adlandır"
+                          title={lang === 'en' ? 'Rename' : 'Yeniden adlandır'}
                           className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-current ${borderCls}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -3407,8 +3649,8 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setDeletePlaylistTarget({ id: pl.id, name: pl.name })}
-                          aria-label="Listeyi sil"
-                          title="Listeyi sil"
+                          aria-label={lang === 'en' ? 'Delete playlist' : 'Listeyi sil'}
+                          title={lang === 'en' ? 'Delete playlist' : 'Listeyi sil'}
                           className={`cursor-pointer rounded border p-1 text-neutral-500 hover:text-red-500 ${borderCls}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -3430,7 +3672,7 @@ export default function App() {
                             onClick={() => toggleTrackInPlaylist(pl.id, t.id)}
                             className="cursor-pointer text-neutral-500 hover:text-red-500"
                           >
-                            Çıkar
+                            {lang === 'en' ? 'Remove' : 'Çıkar'}
                           </button>
                         </div>
                       ))}
@@ -3615,19 +3857,25 @@ export default function App() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className={`rounded-lg border p-4 ${cardCls}`}>
-                <div className="text-xs text-neutral-500">Toplam Dinlenme</div>
+                <div className="text-xs text-neutral-500">
+                  {lang === 'en' ? 'Total Plays' : 'Toplam Dinlenme'}
+                </div>
                 <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.totalPlays.toLocaleString('tr-TR')}
                 </div>
               </div>
               <div className={`rounded-lg border p-4 ${cardCls}`}>
-                <div className="text-xs text-neutral-500">Toplam Beğeni</div>
+                <div className="text-xs text-neutral-500">
+                  {lang === 'en' ? 'Total Likes' : 'Toplam Beğeni'}
+                </div>
                 <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.totalLikes.toLocaleString('tr-TR')}
                 </div>
               </div>
               <div className={`rounded-lg border p-4 ${cardCls}`}>
-                <div className="text-xs text-neutral-500">Yüklenen Parçalarım</div>
+                <div className="text-xs text-neutral-500">
+                  {lang === 'en' ? 'My Uploaded Tracks' : 'Yüklenen Parçalarım'}
+                </div>
                 <div className="mt-1 text-xl font-bold tabular-nums">
                   {studioStats.myTracks.length}
                 </div>
@@ -3638,12 +3886,16 @@ export default function App() {
 
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold">Dinlenme &amp; Etkileşim Grafiği</h2>
-                <span className="text-[11px] text-neutral-500">En çok dinlenen 6 parça</span>
+                <h2 className="text-sm font-semibold">
+                  {lang === 'en' ? 'Plays & Engagement Chart' : 'Dinlenme & Etkileşim Grafiği'}
+                </h2>
+                <span className="text-[11px] text-neutral-500">
+                  {lang === 'en' ? 'Top 6 most played tracks' : 'En çok dinlenen 6 parça'}
+                </span>
               </div>
               <div className="space-y-3">
                 {(() => {
-                  const top = [...tracks].sort((a, b) => b.plays - a.plays).slice(0, 6);
+                  const top = [...approvedTracks].sort((a, b) => b.plays - a.plays).slice(0, 6);
                   const maxPlays = Math.max(1, ...top.map((t) => t.plays));
                   return top.map((t) => {
                     const pct = Math.max(6, Math.round((t.plays / maxPlays) * 100));
@@ -3655,7 +3907,8 @@ export default function App() {
                             {t.title} <span className="text-neutral-500">· {t.artist}</span>
                           </span>
                           <span className="shrink-0 tabular-nums text-neutral-500">
-                            {t.plays.toLocaleString('tr-TR')} dinlenme · %{rate} beğeni
+                            {t.plays.toLocaleString('tr-TR')} {lang === 'en' ? 'plays' : 'dinlenme'} ·{' '}
+                            {lang === 'en' ? `${rate}% likes` : `%${rate} beğeni`}
                           </span>
                         </div>
                         <div className={`h-2 w-full overflow-hidden rounded-full ${darkMode ? 'bg-neutral-800' : 'bg-neutral-200'}`}>
@@ -3673,17 +3926,23 @@ export default function App() {
 
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold">Yayınladığın Parçalar</h2>
+                <h2 className="text-sm font-semibold">
+                  {lang === 'en' ? 'Your Published Tracks' : 'Yayınladığın Parçalar'}
+                </h2>
                 <button
                   type="button"
                   onClick={() => setUploadOpen(true)}
                   className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                 >
-                  Yeni Yükle
+                  {lang === 'en' ? 'Upload New' : 'Yeni Yükle'}
                 </button>
               </div>
               {studioStats.myTracks.length === 0 ? (
-                <p className="text-xs text-neutral-500">Henüz yüklenmiş parçan yok.</p>
+                <p className="text-xs text-neutral-500">
+                  {lang === 'en'
+                    ? 'No uploaded tracks yet. Share your first song to be heard!'
+                    : 'Henüz yüklenmiş parçan yok. Sesini duyurmak için ilk şarkını hemen yükle!'}
+                </p>
               ) : (
                 <div className="space-y-2">
                   {studioStats.myTracks.map((t) => (
@@ -3918,6 +4177,7 @@ export default function App() {
       <UserProfileModal
         isOpen={profileOpen}
         darkMode={darkMode}
+        lang={lang}
         user={cloudUser}
         profile={myProfile}
         stats={(() => {
@@ -3976,6 +4236,7 @@ export default function App() {
       <CollabBoardModal
         isOpen={collabOpen}
         darkMode={darkMode}
+        lang={lang}
         posts={collabPosts}
         currentUserUid={cloudUser?.uid}
         currentUserName={myProfile.displayName || cloudUser?.displayName || undefined}
@@ -3991,6 +4252,7 @@ export default function App() {
       <WelcomeIntroModal
         isOpen={introOpen}
         darkMode={darkMode}
+        lang={lang}
         onFinish={() => {
           try {
             window.localStorage.setItem('ozsound-intro-seen-v1', '1');
@@ -4004,6 +4266,7 @@ export default function App() {
       <ListeningRoomModal
         isOpen={roomModalOpen}
         darkMode={darkMode}
+        lang={lang}
         room={activeRoom}
         currentUserUid={cloudUser?.uid}
         activeTrack={activeTrack}
@@ -4248,6 +4511,123 @@ export default function App() {
                 className="cursor-pointer rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(220,38,38,0.45)] transition hover:bg-red-500"
               >
                 {lang === 'en' ? 'Delete' : 'Evet, Sil'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tekrar Paylaş (Repost / Söz Paylaşımı) Modalı */}
+      {repostTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'en' ? 'Repost Track' : 'Şarkıyı Tekrar Paylaş'}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={() => {
+            if (!reposting) setRepostTarget(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl border p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+              darkMode
+                ? 'border-white/12 bg-[#121216]/95 text-neutral-100'
+                : 'border-neutral-200 bg-white/95 text-neutral-900'
+            }`}
+          >
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+                <Repeat2 className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-extrabold tracking-tight">
+                  {lang === 'en' ? 'Repost to Your Followers' : 'Takipçilerinle Tekrar Paylaş'}
+                </h3>
+                <p className="text-[11px] text-neutral-400">
+                  {repostTarget.title} — {repostTarget.artist}
+                </p>
+              </div>
+            </div>
+
+            <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
+              {lang === 'en'
+                ? 'Add a favorite lyric line or note (optional)'
+                : 'Sevdiğin bir söz satırı veya not ekle (isteğe bağlı)'}
+            </label>
+            <textarea
+              rows={3}
+              maxLength={220}
+              value={repostNote}
+              onChange={(e) => setRepostNote(e.target.value)}
+              placeholder={
+                lang === 'en'
+                  ? 'e.g. "This chorus hits different at night..."'
+                  : 'Örn: "Bu nakarat gece sürüşünde harika gidiyor..."'
+              }
+              className={`mb-4 w-full rounded-2xl border px-3.5 py-2.5 text-xs focus:border-[#ff5500] focus:outline-none ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-100 placeholder:text-neutral-500'
+                  : 'border-neutral-300 bg-neutral-50 text-neutral-900 placeholder:text-neutral-400'
+              }`}
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={reposting}
+                onClick={() => setRepostTarget(null)}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:bg-white/[0.1]'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
+              >
+                {lang === 'en' ? 'Cancel' : 'Vazgeç'}
+              </button>
+              <button
+                type="button"
+                disabled={reposting}
+                onClick={async () => {
+                  setReposting(true);
+                  try {
+                    await publishCommunityRepost({
+                      trackId: repostTarget.id,
+                      authorName:
+                        myProfile.displayName || cloudUser?.displayName || 'Sanatçı',
+                      authorAvatar: myProfile.avatarDataUrl,
+                      note: repostNote,
+                    });
+                    showToast(
+                      'success',
+                      lang === 'en'
+                        ? `"${repostTarget.title}" reposted to your followers!`
+                        : `"${repostTarget.title}" takipçilerinle tekrar paylaşıldı!`
+                    );
+                    setRepostTarget(null);
+                    setRepostNote('');
+                  } catch (err) {
+                    showToast(
+                      'error',
+                      err instanceof Error
+                        ? err.message
+                        : lang === 'en'
+                          ? 'Repost failed.'
+                          : 'Tekrar paylaşım yapılamadı.'
+                    );
+                  } finally {
+                    setReposting(false);
+                  }
+                }}
+                className="cursor-pointer rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
+              >
+                {reposting
+                  ? lang === 'en'
+                    ? 'Sharing...'
+                    : 'Paylaşılıyor...'
+                  : lang === 'en'
+                    ? 'Repost Now'
+                    : 'Tekrar Paylaş'}
               </button>
             </div>
           </div>

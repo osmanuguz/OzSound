@@ -1,54 +1,114 @@
 import React, { useState } from 'react';
 import { ArrowRight, ChevronLeft, Headphones, Radio, Sparkles, X } from 'lucide-react';
+import type { AppLang } from '../lib/i18n';
 
 interface WelcomeIntroModalProps {
   isOpen: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   onFinish: () => void;
 }
 
-const SLIDES = [
+const SLIDES_TR = [
   {
     badge: '01 / 03',
     icon: Sparkles,
-    title: 'Bağımsız Müziğin Özgür Sahnesi',
+    title: 'Yeni Başlayan Sanatçılara Açık Sahne',
     description:
-      'Kendi şarkılarını ücretsiz yayınla, albüm ve EP oluştur, #etiketlerle dinleyicilere ulaş ve stüdyo analizleriyle dinlenme verilerini anlık takip et.',
-    highlights: ['Ücretsiz MP3 / WAV Yayınlama', 'Albüm & EP Gruplama', 'Sanatçı Rozetleri & Konser Takvimi'],
+      'OzSound; sesini duyurmak isteyen genç, bağımsız ve yeni başlayan sanatçıların önünü açmak için kuruldu. İlk şarkını ücretsiz yayınla, profilini oluştur ve gerçek dinleyicilere ulaş.',
+    highlights: [
+      'Ücretsiz MP3 / WAV Yayınlama & Keşfedilme',
+      '10 Onaylı Şarkıda Gümüş Doğrulanmış Rozet',
+      'Takipçi Kazanma, Tekrar Paylaşım & Konser Takvimi',
+    ],
   },
   {
     badge: '02 / 03',
     icon: Headphones,
-    title: '3D Atmos, 5-Bant EQ ve Sürüş Modu',
+    title: 'Stüdyo Kalitesinde Dinleme & Üretim',
     description:
-      'Stüdyo kalitesinde 3D Atmos (HRTF), 5 bant manuel ekolayzer, satıra tıklayıp sarılabilen zamanlı şarkı sözleri ve dev butonlu Sürüş Modu ile dinle.',
-    highlights: ['3D Atmos & Konser Salonu', 'Zamanlı Şarkı Sözleri', 'A-B Bölüm Tekrarı & Sürüş Modu'],
+      'Tarayıcı içindeki OzSound DAW ile beat ve vokal kaydet, zamanlı şarkı sözleri ekle; dinleyicilerin 3D Atmos, 5-Bant EQ ve Sürüş Modu ile parçanı en net haliyle dinlesin.',
+    highlights: [
+      'Ücretsiz Web Stüdyo (Channel Rack, Piano Roll, Mikser)',
+      'Senkronize Şarkı Sözleri & Söz Kartı Paylaşımı',
+      '3D Atmos, 5-Bant Manuel EQ & Sürüş Modu',
+    ],
   },
   {
     badge: '03 / 03',
     icon: Radio,
-    title: 'Canlı Dinleme Odası ve İş Birliği',
+    title: 'Birlikte Üret, Birlikte Büyü',
     description:
-      'Arkadaşlarınla aynı saniyede şarkı dinleyip sohbet et, Collab panosunda vokal veya prodüktör bul, Instagram Story, QR ve Embed ile her yerde paylaş.',
-    highlights: ['Canlı Dinleme Odası (Listening Party)', 'Müzisyen İş Birliği Panosu', 'Instagram Story & Embed Oynatıcı'],
+      'Collab panosunda yeni vokalist ve prodüktörlerle tanış, Canlı Dinleme Odalarında ilk dinletini yap ve Instagram Story / QR kartlarıyla müziğini her yerde duyur.',
+    highlights: [
+      'Sanatçı İş Birliği Panosu (Collab)',
+      'Canlı Dinleme Odası (Listening Party)',
+      'Instagram Story, QR & Profil Linki Paylaşımı',
+    ],
   },
 ];
 
-export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroModalProps) {
+const SLIDES_EN = [
+  {
+    badge: '01 / 03',
+    icon: Sparkles,
+    title: 'An Open Stage for Emerging Artists',
+    description:
+      'OzSound is built to empower new and independent artists who want their voice to be heard. Publish your first track for free, build your artist profile, and reach real listeners.',
+    highlights: [
+      'Free MP3 / WAV Publishing & Discovery',
+      'Silver Verified Badge at 10 Approved Tracks',
+      'Followers, Track Reposts & Live Show Calendar',
+    ],
+  },
+  {
+    badge: '02 / 03',
+    icon: Headphones,
+    title: 'Studio-Grade Creation & Listening',
+    description:
+      'Produce beats and record vocals right inside the built-in OzSound DAW, add synced lyrics, and let listeners enjoy your music in 3D Atmos, 5-Band EQ, and Car Mode.',
+    highlights: [
+      'Built-in Web DAW (Channel Rack, Piano Roll, Mixer)',
+      'Synced Lyrics & Lyric Quote Cards',
+      '3D Atmos, 5-Band Manual EQ & Car Mode',
+    ],
+  },
+  {
+    badge: '03 / 03',
+    icon: Radio,
+    title: 'Create Together, Grow Together',
+    description:
+      'Meet fellow vocalists and producers on the Collab Board, host your release party in Live Listening Rooms, and share Instagram Story & QR cards everywhere.',
+    highlights: [
+      'Emerging Artists Collab Board',
+      'Live Listening Rooms (Listening Party)',
+      'Instagram Story, QR & Link-in-Bio Sharing',
+    ],
+  },
+];
+
+export function WelcomeIntroModal({
+  isOpen,
+  darkMode,
+  lang = 'tr',
+  onFinish,
+}: WelcomeIntroModalProps) {
   const [step, setStep] = useState(0);
 
   if (!isOpen) return null;
 
-  const slide = SLIDES[step];
+  const isEn = lang === 'en';
+  const slides = isEn ? SLIDES_EN : SLIDES_TR;
+  const slide = slides[step];
   const Icon = slide.icon;
-  const isLast = step === SLIDES.length - 1;
+  const isLast = step === slides.length - 1;
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="OzSound Tanıtım"
+      aria-label={isEn ? 'Welcome to OzSound' : 'OzSound Tanıtım'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
     >
       <div
@@ -66,14 +126,20 @@ export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroMo
               alt="OzSound"
               className="h-6 w-6 rounded-lg object-cover shadow-[0_0_12px_rgba(255,85,0,0.4)]"
             />
-            <span className="text-sm font-extrabold tracking-tight">OzSound’a Hoş Geldin</span>
+            <span className="text-sm font-extrabold tracking-tight">
+              {isEn ? 'Welcome to OzSound' : 'OzSound’a Hoş Geldin'}
+            </span>
           </div>
           <button
             type="button"
             onClick={onFinish}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-neutral-300 hover:border-[#ff5500]/60 hover:text-white"
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-xs transition ${
+              darkMode
+                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
+                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:border-[#ff5500]'
+            }`}
           >
-            Atla <X className="h-3.5 w-3.5" />
+            {isEn ? 'Skip' : 'Atla'} <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -83,7 +149,7 @@ export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroMo
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#ff5500]/35 bg-[#ff5500]/15 text-[#ff5500]">
               <Icon className="h-5 w-5" />
             </div>
-            <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-neutral-400">
+            <span className="rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-semibold tracking-wider tabular-nums text-neutral-400">
               {slide.badge}
             </span>
           </div>
@@ -111,11 +177,11 @@ export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroMo
         {/* Alt Kontroller */}
         <div className={`flex items-center justify-between border-t px-6 py-4 ${borderCls}`}>
           <div className="flex items-center gap-1.5">
-            {SLIDES.map((_, idx) => (
+            {slides.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
-                aria-label={`Adım ${idx + 1}`}
+                aria-label={isEn ? `Step ${idx + 1}` : `Adım ${idx + 1}`}
                 onClick={() => setStep(idx)}
                 className={`h-1.5 cursor-pointer rounded-full transition-all ${
                   idx === step ? 'w-6 bg-[#ff5500]' : 'w-2 bg-white/20'
@@ -129,9 +195,13 @@ export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroMo
               <button
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-xs font-semibold text-neutral-300 hover:bg-white/[0.1] hover:text-white"
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:bg-white/[0.1] hover:text-white'
+                    : 'border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
               >
-                <ChevronLeft className="h-3.5 w-3.5" /> Geri
+                <ChevronLeft className="h-3.5 w-3.5" /> {isEn ? 'Back' : 'Geri'}
               </button>
             )}
             <button
@@ -146,7 +216,7 @@ export function WelcomeIntroModal({ isOpen, darkMode, onFinish }: WelcomeIntroMo
               }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-5 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] hover:brightness-110"
             >
-              {isLast ? 'Keşfetmeye Başla' : 'İleri'}
+              {isLast ? (isEn ? 'Start Exploring' : 'Keşfetmeye Başla') : isEn ? 'Next' : 'İleri'}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

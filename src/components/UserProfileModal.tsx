@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Camera, Check, Download, Share2, User as UserIcon, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { UserProfileData } from '../store/useMusicStore';
+import type { AppLang } from '../lib/i18n';
 
 function compressAvatar(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -35,6 +36,7 @@ function compressAvatar(file: File): Promise<string> {
 interface UserProfileModalProps {
   isOpen: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   user: User | null;
   profile: UserProfileData;
   stats: {
@@ -53,13 +55,15 @@ interface UserProfileModalProps {
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   isOpen,
   darkMode,
+  lang = 'tr',
   user,
   profile,
   stats,
   onSave,
   onClose,
 }) => {
-  const defaultName = profile.displayName.trim() || user?.displayName || 'Sanatçı';
+  const isEn = lang === 'en';
+  const defaultName = profile.displayName.trim() || user?.displayName || (isEn ? 'Artist' : 'Sanatçı');
   const [name, setName] = useState(defaultName);
   const [bio, setBio] = useState(profile.bio || '');
   const [instagram, setInstagram] = useState(profile.instagram || '');
@@ -135,12 +139,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
               <UserIcon className="h-3.5 w-3.5" />
             </span>
-            Profilim
+            {isEn ? 'My Profile' : 'Profilim'}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={isEn ? 'Close' : 'Kapat'}
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
               darkMode
                 ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
@@ -171,7 +175,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <label
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium ${borderCls} hover:border-[#ff5500]`}
                 >
-                  <Camera className="h-3.5 w-3.5" /> Fotoğraf Değiştir
+                  <Camera className="h-3.5 w-3.5" /> {isEn ? 'Change Photo' : 'Fotoğraf Değiştir'}
                   <input
                     type="file"
                     accept="image/*"
@@ -185,7 +189,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     onClick={() => setAvatar(undefined)}
                     className="cursor-pointer text-xs text-neutral-500 hover:text-red-500"
                   >
-                    Kaldır
+                    {isEn ? 'Remove' : 'Kaldır'}
                   </button>
                 )}
               </div>
@@ -196,19 +200,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div className={`grid grid-cols-4 gap-2 rounded border p-2.5 text-center ${borderCls}`}>
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.uploadedCount}</div>
-              <div className="text-[10px] text-neutral-500">Parça</div>
+              <div className="text-[10px] text-neutral-500">{isEn ? 'Tracks' : 'Parça'}</div>
             </div>
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.likedCount}</div>
-              <div className="text-[10px] text-neutral-500">Beğeni</div>
+              <div className="text-[10px] text-neutral-500">{isEn ? 'Likes' : 'Beğeni'}</div>
             </div>
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.followingCount}</div>
-              <div className="text-[10px] text-neutral-500">Takip</div>
+              <div className="text-[10px] text-neutral-500">{isEn ? 'Following' : 'Takip'}</div>
             </div>
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.playlistCount}</div>
-              <div className="text-[10px] text-neutral-500">Liste</div>
+              <div className="text-[10px] text-neutral-500">{isEn ? 'Playlists' : 'Liste'}</div>
             </div>
           </div>
 
@@ -216,7 +220,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div className={`rounded-lg border p-3.5 ${borderCls} ${darkMode ? 'bg-neutral-900/60' : 'bg-neutral-50'}`}>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5500]">
-                OzSound Dinleme Özeti
+                {isEn ? 'OzSound Listening Summary' : 'OzSound Dinleme Özeti'}
               </span>
               <div className="flex items-center gap-3">
                 <button
@@ -311,12 +315,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   }}
                   className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#ff5500] hover:underline"
                 >
-                  <Download className="h-3 w-3" /> PNG Kart
+                  <Download className="h-3 w-3" /> {isEn ? 'PNG Card' : 'PNG Kart'}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    const summary = `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://ozsound.com/`;
+                    const summary = isEn
+                      ? `My OzSound Summary — ${name}\nTop Genre: ${stats.topGenre}\nTop Artist: ${stats.topArtist}\nListening Time: ~${stats.listeningMinutes} min · ${stats.likedCount} likes\nhttps://ozsound.com/`
+                      : `OzSound Dinleme Özetim — ${name}\nFavori Tür: ${stats.topGenre}\nEn Çok Dinlenen Sanatçı: ${stats.topArtist}\nDinleme Süresi: ~${stats.listeningMinutes} dk · ${stats.likedCount} beğeni\nhttps://ozsound.com/`;
                     navigator.clipboard?.writeText(summary).catch(() => {});
                     setWrappedCopied(true);
                     window.setTimeout(() => setWrappedCopied(false), 2000);
@@ -325,11 +331,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 >
                   {wrappedCopied ? (
                     <>
-                      <Check className="h-3 w-3 text-emerald-500" /> Kopyalandı
+                      <Check className="h-3 w-3 text-emerald-500" /> {isEn ? 'Copied' : 'Kopyalandı'}
                     </>
                   ) : (
                     <>
-                      <Share2 className="h-3 w-3" /> Özeti Paylaş
+                      <Share2 className="h-3 w-3" /> {isEn ? 'Share Summary' : 'Özeti Paylaş'}
                     </>
                   )}
                 </button>
@@ -337,23 +343,25 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs">
               <div>
-                <div className="text-[10px] text-neutral-500">Favori Tür</div>
+                <div className="text-[10px] text-neutral-500">{isEn ? 'Top Genre' : 'Favori Tür'}</div>
                 <div className="truncate font-semibold">{stats.topGenre}</div>
               </div>
               <div>
-                <div className="text-[10px] text-neutral-500">Top Sanatçı</div>
+                <div className="text-[10px] text-neutral-500">{isEn ? 'Top Artist' : 'Top Sanatçı'}</div>
                 <div className="truncate font-semibold">{stats.topArtist}</div>
               </div>
               <div>
-                <div className="text-[10px] text-neutral-500">Tahmini Süre</div>
-                <div className="font-semibold tabular-nums">{stats.listeningMinutes} dk</div>
+                <div className="text-[10px] text-neutral-500">{isEn ? 'Est. Time' : 'Tahmini Süre'}</div>
+                <div className="font-semibold tabular-nums">
+                  {stats.listeningMinutes} {isEn ? 'min' : 'dk'}
+                </div>
               </div>
             </div>
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-medium text-neutral-500">
-              Görünen Ad / Sanatçı Adı
+              {isEn ? 'Display Name / Artist Name' : 'Görünen Ad / Sanatçı Adı'}
             </label>
             <input
               type="text"
@@ -366,14 +374,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           <div>
             <label className="mb-1 block text-[11px] font-medium text-neutral-500">
-              Biyografi
+              {isEn ? 'Bio' : 'Biyografi'}
             </label>
             <textarea
               rows={2}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={240}
-              placeholder="Kendinden veya müziğinden bahset..."
+              placeholder={isEn ? 'Tell listeners about yourself and your music...' : 'Kendinden veya müziğinden bahset...'}
               className={inputCls}
             />
           </div>
@@ -387,7 +395,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 type="text"
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
-                placeholder="@kullanici"
+                placeholder={isEn ? '@username' : '@kullanici'}
                 className={inputCls}
               />
             </div>
@@ -405,7 +413,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
             <div>
               <label className="mb-1 block text-[10px] font-medium text-neutral-500">
-                Web Sitesi
+                {isEn ? 'Website' : 'Web Sitesi'}
               </label>
               <input
                 type="text"
@@ -419,7 +427,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-neutral-500">
-              Profilini yalnızca kendi hesabın düzenleyebilir.
+              {isEn
+                ? 'Only your account can edit this profile.'
+                : 'Profilini yalnızca kendi hesabın düzenleyebilir.'}
             </span>
             <button
               type="submit"
@@ -427,8 +437,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             >
               {saved ? (
                 <>
-                  <Check className="h-3.5 w-3.5" /> Kaydedildi
+                  <Check className="h-3.5 w-3.5" /> {isEn ? 'Saved' : 'Kaydedildi'}
                 </>
+              ) : isEn ? (
+                'Save'
               ) : (
                 'Kaydet'
               )}

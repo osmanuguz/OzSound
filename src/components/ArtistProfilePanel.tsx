@@ -3,6 +3,7 @@ import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, Pencil, Play, Plu
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
+import type { AppLang } from '../lib/i18n';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -85,6 +86,7 @@ interface ArtistProfilePanelProps {
   cloudFollowerCount?: number;
   isVerified?: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   canEdit: boolean;
   customProfile?: ArtistProfileCustomization;
   onSaveProfile: (patch: ArtistProfileCustomization) => void;
@@ -100,6 +102,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   cloudFollowerCount,
   isVerified = false,
   darkMode,
+  lang = 'tr',
   canEdit,
   customProfile,
   onSaveProfile,
@@ -107,6 +110,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onPlayTrack,
   onClose,
 }) => {
+  const isEn = lang === 'en';
   const artistTracks = useMemo(() => {
     const target = artist.trim().toLocaleLowerCase('tr-TR');
     return tracks
@@ -118,9 +122,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const totalLikes = artistTracks.reduce((s, t) => s + t.likes, 0);
   const totalComments = artistTracks.reduce((s, t) => s + t.comments.length, 0);
   const badges: string[] = [];
-  if (artistTracks.length > 0) badges.push('İlk Yayın');
-  if (totalPlays >= 2000) badges.push('Haftanın Trendi');
-  if (totalLikes >= 350 || totalComments >= 2) badges.push('Topluluk Favorisi');
+  if (artistTracks.length > 0) badges.push(isEn ? 'First Release' : 'İlk Yayın');
+  if (totalPlays >= 2000) badges.push(isEn ? 'Trending' : 'Haftanın Trendi');
+  if (totalLikes >= 350 || totalComments >= 2) badges.push(isEn ? 'Community Favorite' : 'Topluluk Favorisi');
   const albums = useMemo(() => {
     const map = new Map<string, Track[]>();
     for (const t of artistTracks) {
@@ -133,7 +137,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     return Array.from(map.entries());
   }, [artistTracks]);
   const meta = ARTIST_BIOS[artist] || {
-    bio: 'OzSound üzerinde bağımsız olarak müziklerini yayınlayan sanatçı.',
+    bio: isEn
+      ? 'Emerging independent artist sharing original music on OzSound.'
+      : 'OzSound üzerinde sesini duyuran bağımsız sanatçı.',
     baseFollowers: 120,
   };
   const activeBio = customProfile?.bio?.trim() ? customProfile.bio : meta.bio;
@@ -224,7 +230,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               onClick={() => onPlayTrack(artistTracks[0])}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_6px_20px_rgba(255,85,0,0.42)] transition hover:brightness-110"
             >
-              <Play className="h-3.5 w-3.5 fill-current" /> Tümünü Çal
+              <Play className="h-3.5 w-3.5 fill-current" /> {isEn ? 'Play All' : 'Tümünü Çal'}
             </button>
           )}
           <button
@@ -238,27 +244,27 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           >
             {isFollowed ? (
               <>
-                <UserCheck className="h-3.5 w-3.5" /> Takip Ediliyor
+                <UserCheck className="h-3.5 w-3.5" /> {isEn ? 'Following' : 'Takip Ediliyor'}
               </>
             ) : (
               <>
-                <UserPlus className="h-3.5 w-3.5" /> Takip Et
+                <UserPlus className="h-3.5 w-3.5" /> {isEn ? 'Follow' : 'Takip Et'}
               </>
             )}
           </button>
           <button
             type="button"
             onClick={handleCopyProfileLink}
-            title="Sanatçı profil linkini kopyala"
+            title={isEn ? 'Copy artist profile link' : 'Sanatçı profil linkini kopyala'}
             className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
           >
             {copiedBioLink ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" /> Kopyalandı
+                <Check className="h-3.5 w-3.5 text-emerald-400" /> {isEn ? 'Copied' : 'Kopyalandı'}
               </>
             ) : (
               <>
-                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> Paylaş
+                <Link2 className="h-3.5 w-3.5 text-[#ff5500]" /> {isEn ? 'Share' : 'Paylaş'}
               </>
             )}
           </button>
@@ -268,13 +274,13 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               onClick={() => setEditing((v) => !v)}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
             >
-              <Pencil className="h-3.5 w-3.5" /> Düzenle
+              <Pencil className="h-3.5 w-3.5" /> {isEn ? 'Edit' : 'Düzenle'}
             </button>
           )}
           <button
             type="button"
             onClick={onClose}
-            aria-label="Sanatçı profilini kapat"
+            aria-label={isEn ? 'Close artist profile' : 'Sanatçı profilini kapat'}
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${pillCls}`}
           >
             <X className="h-4 w-4" />
@@ -311,7 +317,13 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                       : 'border-neutral-200 bg-neutral-100 text-neutral-600'
                   }`}
                 >
-                  {effectiveVerified ? 'Doğrulanmış Sanatçı' : 'Bağımsız Sanatçı'}
+                  {effectiveVerified
+                    ? isEn
+                      ? 'Verified Artist'
+                      : 'Doğrulanmış Sanatçı'
+                    : isEn
+                      ? 'Emerging Artist'
+                      : 'Bağımsız Sanatçı'}
                 </span>
                 {badges.map((b) => (
                   <span
@@ -370,25 +382,25 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             <div className="text-lg font-extrabold tabular-nums sm:text-xl">
               {followerCount.toLocaleString('tr-TR')}
             </div>
-            <div className="text-[11px] text-neutral-400">Takipçi</div>
+            <div className="text-[11px] text-neutral-400">{isEn ? 'Followers' : 'Takipçi'}</div>
           </div>
           <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
             <div className="text-lg font-extrabold tabular-nums sm:text-xl">
               {totalPlays.toLocaleString('tr-TR')}
             </div>
-            <div className="text-[11px] text-neutral-400">Toplam Dinlenme</div>
+            <div className="text-[11px] text-neutral-400">{isEn ? 'Total Plays' : 'Toplam Dinlenme'}</div>
           </div>
           <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
             <div className="text-lg font-extrabold tabular-nums sm:text-xl">
               {totalLikes.toLocaleString('tr-TR')}
             </div>
-            <div className="text-[11px] text-neutral-400">Toplam Beğeni</div>
+            <div className="text-[11px] text-neutral-400">{isEn ? 'Total Likes' : 'Toplam Beğeni'}</div>
           </div>
           <div className={`rounded-2xl border px-4 py-3 ${statCardCls}`}>
             <div className="text-lg font-extrabold tabular-nums sm:text-xl">
               {artistTracks.length}
             </div>
-            <div className="text-[11px] text-neutral-400">Yayınlanan Parça</div>
+            <div className="text-[11px] text-neutral-400">{isEn ? 'Published Tracks' : 'Yayınlanan Parça'}</div>
           </div>
         </div>
 
@@ -415,7 +427,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 <label
                   className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${pillCls}`}
                 >
-                  <Camera className="h-3.5 w-3.5" /> Fotoğraf Seç
+                  <Camera className="h-3.5 w-3.5" /> {isEn ? 'Choose Photo' : 'Fotoğraf Seç'}
                   <input
                     type="file"
                     accept="image/*"
@@ -429,7 +441,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                     onClick={() => setDraftAvatar(undefined)}
                     className="cursor-pointer text-xs text-neutral-400 hover:text-red-400"
                   >
-                    Fotoğrafı Kaldır
+                    {isEn ? 'Remove Photo' : 'Fotoğrafı Kaldır'}
                   </button>
                 )}
               </div>
@@ -437,7 +449,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
 
             <div>
               <label className="mb-1.5 block text-[11px] font-medium text-neutral-400">
-                Sanatçı Biyografisi
+                {isEn ? 'Artist Bio' : 'Sanatçı Biyografisi'}
               </label>
               <textarea
                 rows={2}
@@ -454,7 +466,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 onClick={() => setEditing(false)}
                 className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-semibold transition ${pillCls}`}
               >
-                İptal
+                {isEn ? 'Cancel' : 'İptal'}
               </button>
               <button
                 type="button"
@@ -467,7 +479,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 }}
                 className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
               >
-                Kaydet
+                {isEn ? 'Save' : 'Kaydet'}
               </button>
             </div>
           </div>
@@ -478,9 +490,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           <div className="flex items-center gap-5 text-xs font-semibold sm:text-sm">
             {(
               [
-                ['tracks', `Parçalar (${artistTracks.length})`],
-                ['events', `Konser & Sahne (${events.length})`],
-                ['about', 'Hakkında'],
+                ['tracks', `${isEn ? 'Tracks' : 'Parçalar'} (${artistTracks.length})`],
+                ['events', `${isEn ? 'Live & Shows' : 'Konser & Sahne'} (${events.length})`],
+                ['about', isEn ? 'About' : 'Hakkında'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -511,7 +523,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               }}
               className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${pillCls}`}
             >
-              <Plus className="h-3 w-3 text-[#ff5500]" /> Tarih Ekle
+              <Plus className="h-3 w-3 text-[#ff5500]" /> {isEn ? 'Add Date' : 'Tarih Ekle'}
             </button>
           )}
         </div>
@@ -522,7 +534,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             {albums.length > 0 && (
               <div>
                 <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                  Albümler &amp; EP’ler
+                  {isEn ? 'Albums & EPs' : 'Albümler & EP’ler'}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {albums.map(([albumName, albumTracks]) => (
@@ -534,7 +546,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                     >
                       <Play className="h-3 w-3 fill-current text-[#ff5500]" />
                       <span className="font-semibold">{albumName}</span>
-                      <span className="text-[11px] text-neutral-400">({albumTracks.length} parça)</span>
+                      <span className="text-[11px] text-neutral-400">
+                        ({albumTracks.length} {isEn ? 'tracks' : 'parça'})
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -544,7 +558,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             {artistTracks.length > 0 ? (
               <div>
                 <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                  Popüler Parçalar
+                  {isEn ? 'Popular Tracks' : 'Popüler Parçalar'}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {artistTracks.slice(0, 6).map((t, idx) => (
@@ -573,7 +587,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </div>
             ) : (
               <p className="text-xs text-neutral-400">
-                Bu sanatçı henüz parça yayınlamadı.
+                {isEn
+                  ? 'This artist has not published any tracks yet.'
+                  : 'Bu sanatçı henüz parça yayınlamadı.'}
               </p>
             )}
           </div>
@@ -598,14 +614,14 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   type="text"
                   value={eventCity}
                   onChange={(e) => setEventCity(e.target.value)}
-                  placeholder="Şehir (örn: İstanbul)"
+                  placeholder={isEn ? 'City (e.g. Istanbul)' : 'Şehir (örn: İstanbul)'}
                   className={inputCls}
                 />
                 <input
                   type="text"
                   value={eventVenue}
                   onChange={(e) => setEventVenue(e.target.value)}
-                  placeholder="Mekan (örn: Kadıköy Sahne)"
+                  placeholder={isEn ? 'Venue (e.g. Live Stage)' : 'Mekan (örn: Kadıköy Sahne)'}
                   className={inputCls}
                 />
                 <button
@@ -629,7 +645,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   }}
                   className="cursor-pointer rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_14px_rgba(255,85,0,0.4)] hover:brightness-110"
                 >
-                  Ekle
+                  {isEn ? 'Add' : 'Ekle'}
                 </button>
               </div>
             )}
@@ -637,7 +653,11 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             {events.length === 0 ? (
               <div className="flex items-center gap-2 text-xs text-neutral-400">
                 <Calendar className="h-3.5 w-3.5 text-[#ff5500]" />
-                <span>Yaklaşan konser veya sahne tarihi eklenmemiş.</span>
+                <span>
+                  {isEn
+                    ? 'No upcoming concerts or stage dates added yet.'
+                    : 'Yaklaşan konser veya sahne tarihi eklenmemiş.'}
+                </span>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -659,8 +679,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                       <button
                         type="button"
                         onClick={() => onSaveProfile({ events: events.filter((e) => e.id !== ev.id) })}
-                        title="Etkinliği sil"
-                        aria-label="Etkinliği sil"
+                        title={isEn ? 'Delete event' : 'Etkinliği sil'}
+                        aria-label={isEn ? 'Delete event' : 'Etkinliği sil'}
                         className="cursor-pointer p-1.5 text-neutral-400 hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -678,14 +698,14 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           <div className="pt-4 space-y-4">
             <div className={`rounded-2xl border p-4 text-xs leading-relaxed ${statCardCls}`}>
               <div className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                Sanatçı Hakkında
+                {isEn ? 'About Artist' : 'Sanatçı Hakkında'}
               </div>
               <p className={darkMode ? 'text-neutral-300' : 'text-neutral-700'}>{activeBio}</p>
               {!effectiveVerified && canEdit && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] text-neutral-400">
-                  <span>Doğrulanmış Rozet İlerlemesi:</span>
+                  <span>{isEn ? 'Verified Badge Progress:' : 'Doğrulanmış Rozet İlerlemesi:'}</span>
                   <strong className="text-[#ff5500]">{Math.min(approvedCount, 10)}/10</strong>
-                  <span>onaylı şarkı</span>
+                  <span>{isEn ? 'approved tracks' : 'onaylı şarkı'}</span>
                 </div>
               )}
             </div>

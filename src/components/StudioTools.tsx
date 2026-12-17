@@ -402,7 +402,13 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
             className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#ff5500] bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500] hover:text-white disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            {exporting ? (isEn ? 'Rendering...' : 'Hazırlanıyor...') : 'WAV İndir (4 Bar)'}
+            {exporting
+              ? isEn
+                ? 'Rendering...'
+                : 'Hazırlanıyor...'
+              : isEn
+                ? 'Export WAV (4 Bar)'
+                : 'WAV İndir (4 Bar)'}
           </button>
         </div>
       </div>

@@ -84,7 +84,7 @@ export function NowPlayingModal({
   karaokeMode = false,
   onToggleKaraoke,
 }: NowPlayingModalProps) {
-  const [showSpectrum, setShowSpectrum] = useState(true);
+  const [showSpectrum, setShowSpectrum] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [syncMode, setSyncMode] = useState(false);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
