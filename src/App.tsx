@@ -10,6 +10,7 @@ import {
   Compass,
   Download,
   ExternalLink,
+  Flame,
   Handshake,
   Heart,
   HelpCircle,
@@ -85,6 +86,7 @@ import {
   toggleCloudArtistFollow,
   updateCommunityTrack,
   uploadCommunityAudioChunks,
+  type CloudFollowEvent,
   type CloudRepost,
   type PublicAccountProfile,
 } from './lib/cloudSync';
@@ -105,6 +107,8 @@ import { ChartsPanel } from './components/ChartsPanel';
 import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { VerifiedBadge } from './components/VerifiedBadge';
+import { OpenMicModal } from './components/OpenMicModal';
+import { ArtistRoadmapCard } from './components/ArtistRoadmapCard';
 import { type Track } from './types/music';
 
 const EQ_FREQS = [60, 230, 910, 3600, 14000] as const;
@@ -213,6 +217,7 @@ export default function App() {
   const [karaokeMode, setKaraokeMode] = useState(false);
   const [carModeOpen, setCarModeOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
+  const [openMicOpen, setOpenMicOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState<boolean>(() => {
@@ -349,6 +354,7 @@ export default function App() {
   >({});
   const [aiScanningId, setAiScanningId] = useState<string | null>(null);
   const [cloudFollowerCounts, setCloudFollowerCounts] = useState<Record<string, number>>({});
+  const [cloudFollowEvents, setCloudFollowEvents] = useState<CloudFollowEvent[]>([]);
   const [publicProfiles, setPublicProfiles] = useState<PublicAccountProfile[]>([]);
   const [verifiedArtistKeys, setVerifiedArtistKeys] = useState<Set<string>>(
     () => new Set(['ozsound', 'ozsound_official', 'ozsoundofficial'])
@@ -816,9 +822,10 @@ export default function App() {
     const unsubCollab = subscribeCollabPosts((posts) => {
       setCollabPosts(posts);
     });
-    const unsubFollows = subscribeCloudFollowerCounts((counts) => {
-      setCloudFollowerCounts(counts);
-    });
+    const unsubFollows = subscribeCloudFollowerCounts(
+      (counts) => setCloudFollowerCounts(counts),
+      (events) => setCloudFollowEvents(events)
+    );
     const unsubVerified = subscribeVerifiedArtists((keys) => {
       setVerifiedArtistKeys(keys);
     });
@@ -1374,11 +1381,99 @@ export default function App() {
   }, [myProfile.displayName, cloudUser?.displayName]);
 
   const notifications = useMemo(() => {
-    const items: { id: string; trackId: string; trackTitle: string; author: string; text: string; createdAt: string }[] = [];
+    const items: {
+      id: string;
+      kind: 'comment' | 'repost' | 'follow' | 'approved';
+      trackId?: string;
+      artistName?: string;
+      trackTitle: string;
+      author: string;
+      text: string;
+      createdAt: string;
+    }[] = [];
+
+    const myName = (myProfile.displayName || cloudUser?.displayName || '').trim();
+    const myKey = myName ? normalizeArtistKey(myName) : '';
+
+    // 1. Onaylanan kendi şarkılarım
+    if (cloudUser) {
+      for (const t of tracks) {
+        if (t.ownerUid === cloudUser.uid && (t.moderationStatus ?? 'approved') === 'approved') {
+          items.push({
+            id: `approved-${t.id}`,
+            kind: 'approved',
+            trackId: t.id,
+            trackTitle: t.title,
+            author: 'OzSound',
+            text:
+              lang === 'en'
+                ? 'Your track is approved and live on Discover!'
+                : 'Parçan onaylandı ve Keşfet’te yayında!',
+            createdAt: t.createdAt,
+          });
+        }
+      }
+    }
+
+    // 2. Yeni takipçiler
+    if (cloudUser && myKey) {
+      for (const fe of cloudFollowEvents) {
+        if (fe.artistKey === myKey && fe.followerUid !== cloudUser.uid) {
+          const followerProf = publicProfiles.find((p) => p.uid === fe.followerUid);
+          items.push({
+            id: `follow-${fe.id}`,
+            kind: 'follow',
+            artistName: followerProf?.displayName,
+            trackTitle: lang === 'en' ? 'New Follower' : 'Yeni Takipçi',
+            author: followerProf?.displayName || (lang === 'en' ? 'A listener' : 'Bir dinleyici'),
+            text:
+              lang === 'en'
+                ? 'started following your artist profile!'
+                : 'sanatçı profilini takip etmeye başladı!',
+            createdAt: fe.createdAtMs
+              ? new Date(fe.createdAtMs).toLocaleTimeString('tr-TR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : '',
+          });
+        }
+      }
+    }
+
+    // 3. Tekrar paylaşımlar (Reposts)
+    for (const rp of reposts) {
+      const tr = tracks.find((t) => t.id === rp.trackId);
+      if (!tr) continue;
+      const isAboutMyTrack =
+        Boolean(cloudUser && tr.ownerUid === cloudUser.uid) ||
+        (myKey && normalizeArtistKey(tr.artist) === myKey);
+      if (isAboutMyTrack && rp.uid !== cloudUser?.uid) {
+        items.push({
+          id: `repost-${rp.id}`,
+          kind: 'repost',
+          trackId: tr.id,
+          trackTitle: tr.title,
+          author: rp.authorName,
+          text: rp.note
+            ? `🔁 “${rp.note}”`
+            : lang === 'en'
+              ? '🔁 Reposted your track to their followers!'
+              : '🔁 Parçanı takipçileriyle tekrar paylaştı!',
+          createdAt: new Date(rp.createdAtMs).toLocaleTimeString('tr-TR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        });
+      }
+    }
+
+    // 4. Yorumlar & geri bildirimler
     for (const t of tracks) {
       for (const c of t.comments) {
         items.push({
           id: `${t.id}-${c.id}`,
+          kind: 'comment',
           trackId: t.id,
           trackTitle: t.title,
           author: c.author,
@@ -1387,8 +1482,8 @@ export default function App() {
         });
       }
     }
-    return items.slice(0, 12);
-  }, [tracks]);
+    return items.slice(0, 15);
+  }, [tracks, reposts, cloudFollowEvents, publicProfiles, cloudUser, myProfile.displayName, lang]);
   const unreadNotifs = Math.max(0, notifications.length - seenNotifCount);
 
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
@@ -1680,13 +1775,18 @@ export default function App() {
                           key={n.id}
                           type="button"
                           onClick={() => {
+                            if (n.kind === 'follow' && n.artistName) {
+                              openArtistProfile(n.artistName);
+                              setNotifOpen(false);
+                              return;
+                            }
                             setSelectedArtist(null);
                             setSearchQuery('');
                             setSelectedTag(null);
                             setOnlyFollowing(false);
                             setSelectedGenre('Tümü');
                             setTab('kesfet');
-                            setDetailTrackId(n.trackId);
+                            if (n.trackId) setDetailTrackId(n.trackId);
                             setNotifOpen(false);
                           }}
                           className={`w-full cursor-pointer rounded-xl border p-2.5 text-left text-xs transition hover:border-[#ff5500]/60 ${
@@ -2018,6 +2118,14 @@ export default function App() {
               <Handshake className="h-4 w-4 text-neutral-400" />
               Collab
             </button>
+            <button
+              type="button"
+              onClick={() => setOpenMicOpen(true)}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#ff5500] transition hover:bg-[#ff5500]/10"
+            >
+              <Flame className="h-4 w-4 text-[#ff5500]" />
+              {lang === 'en' ? 'Open Mic' : 'Açık Sahne'}
+            </button>
           </div>
 
           <div className="space-y-1.5 border-t border-white/[0.07] pt-4">
@@ -2305,6 +2413,18 @@ export default function App() {
                             </>
                           )}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMicOpen(true)}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                            darkMode
+                              ? 'border-white/15 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
+                              : 'border-neutral-300 bg-white text-neutral-800 hover:border-[#ff5500]'
+                          }`}
+                        >
+                          <Flame className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {lang === 'en' ? 'Weekly Open Mic' : 'Haftalık Açık Sahne'}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -2362,6 +2482,143 @@ export default function App() {
                 </div>
               </div>
             )}
+
+            {/* Yeni Keşifler: Sesini Duyuran Yeni Başlayan Sanatçılar Vitrini */}
+            {!selectedArtist && !searchQuery.trim() && (() => {
+              const byKey = new Map<
+                string,
+                {
+                  name: string;
+                  avatar?: string;
+                  trackCount: number;
+                  firstTrack?: Track;
+                  verified: boolean;
+                }
+              >();
+              for (const tr of approvedTracks) {
+                const key = normalizeArtistKey(tr.artist);
+                if (!key) continue;
+                const prev = byKey.get(key);
+                if (prev) {
+                  prev.trackCount += 1;
+                } else {
+                  byKey.set(key, {
+                    name: tr.artist,
+                    avatar:
+                      artistProfiles[tr.artist]?.avatarDataUrl ||
+                      publicProfiles.find((p) => normalizeArtistKey(p.displayName) === key)?.avatarDataUrl,
+                    trackCount: 1,
+                    firstTrack: tr,
+                    verified: isArtistVerified(tr.artist),
+                  });
+                }
+              }
+              for (const p of publicProfiles) {
+                const key = normalizeArtistKey(p.displayName);
+                if (!key || byKey.has(key)) continue;
+                byKey.set(key, {
+                  name: p.displayName,
+                  avatar: p.avatarDataUrl,
+                  trackCount: 0,
+                  verified: Boolean(p.isVerifiedAdmin) || isArtistVerified(p.displayName),
+                });
+              }
+              const rising = Array.from(byKey.values())
+                .filter((a) => a.trackCount <= 5)
+                .slice(0, 4);
+              if (rising.length === 0) return null;
+
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="inline-flex items-center gap-1.5 text-sm font-bold tracking-tight">
+                      <Sparkles className="h-4 w-4 text-[#ff5500]" />
+                      {lang === 'en'
+                        ? 'Rising Voices · Emerging Artists'
+                        : 'Yeni Keşifler · Sesini Duyuranlar'}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setOpenMicOpen(true)}
+                      className="cursor-pointer text-[11px] font-semibold text-[#ff5500] hover:underline"
+                    >
+                      {lang === 'en' ? 'Join Open Mic →' : 'Açık Sahne’ye Katıl →'}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {rising.map((art) => (
+                      <div
+                        key={art.name}
+                        className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition ${
+                          darkMode
+                            ? 'border-white/10 bg-white/[0.035] hover:border-[#ff5500]/50'
+                            : 'border-neutral-200 bg-white hover:border-[#ff5500]/50'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openArtistProfile(art.name)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                        >
+                          {art.avatar ? (
+                            <img
+                              src={art.avatar}
+                              alt={art.name}
+                              className="h-10 w-10 shrink-0 rounded-full border border-white/15 object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#ff5500]/85 via-[#3a1608] to-[#0e0e12] text-xs font-extrabold text-white">
+                              {art.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="inline-flex max-w-full items-center gap-1 text-xs font-bold">
+                              <span className="truncate">{art.name}</span>
+                              {art.verified && <VerifiedBadge size={13} />}
+                            </div>
+                            <div className="truncate text-[10px] text-neutral-400">
+                              {art.trackCount > 0
+                                ? `${art.trackCount} ${lang === 'en' ? 'tracks' : 'parça'}`
+                                : lang === 'en'
+                                  ? 'New artist'
+                                  : 'Yeni sanatçı'}
+                            </div>
+                          </div>
+                        </button>
+                        {art.firstTrack ? (
+                          <button
+                            type="button"
+                            onClick={() => handleTrackPlayClick(art.firstTrack!)}
+                            aria-label={lang === 'en' ? 'Play' : 'Dinle'}
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_12px_rgba(255,85,0,0.4)] hover:brightness-110"
+                          >
+                            <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFollow(art.name)}
+                            className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-semibold transition ${
+                              followedArtists.includes(art.name)
+                                ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                                : 'border-white/12 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                            }`}
+                          >
+                            {followedArtists.includes(art.name)
+                              ? lang === 'en'
+                                ? 'Following'
+                                : 'Takipte'
+                              : lang === 'en'
+                                ? 'Follow'
+                                : 'Takip'}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Öne Çıkan Parçalar Başlık + Sıralama */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -2930,6 +3187,53 @@ export default function App() {
                         {/* SEKME 2: YORUMLAR */}
                         {detailSubTab === 'comments' && (
                           <div className="space-y-3">
+                            {/* Saniyeye Tek Tıkla Etiketli Sanatçı Geri Bildirimi */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {(lang === 'en'
+                                ? [
+                                    '🔥 Fire Chorus',
+                                    '✍️ Great Lyrics',
+                                    '🎛️ Clean Mix',
+                                    '🎤 Strong Vocals',
+                                  ]
+                                : [
+                                    '🔥 Nakarat Efsane',
+                                    '✍️ Sözler Çok İyi',
+                                    '🎛️ Miks Temiz',
+                                    '🎤 Vokal Güçlü',
+                                  ]
+                              ).map((chip) => (
+                                <button
+                                  key={chip}
+                                  type="button"
+                                  onClick={() => {
+                                    const authorName =
+                                      commentAuthor.trim() ||
+                                      myProfile.displayName ||
+                                      cloudUser?.displayName ||
+                                      (lang === 'en' ? 'Listener' : 'Dinleyici');
+                                    const sec = Math.floor(currentTime);
+                                    addComment(track.id, authorName, chip, sec);
+                                    if (cloudUser) {
+                                      publishCommunityComment(track.id, authorName, chip, sec).catch(() => {});
+                                    }
+                                    showToast(
+                                      'success',
+                                      lang === 'en'
+                                        ? `Feedback added at ${formatTime(sec)}!`
+                                        : `${formatTime(sec)} anına geri bildirim eklendi!`
+                                    );
+                                  }}
+                                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition hover:border-[#ff5500] hover:text-[#ff5500] ${
+                                    darkMode
+                                      ? 'border-white/10 bg-white/[0.04] text-neutral-300'
+                                      : 'border-neutral-200 bg-neutral-100 text-neutral-700'
+                                  }`}
+                                >
+                                  {chip}
+                                </button>
+                              ))}
+                            </div>
                             <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                               {track.comments.length === 0 ? (
                                 <p className="py-5 text-center text-xs text-neutral-400">
@@ -3868,6 +4172,25 @@ export default function App() {
               </div>
             )}
 
+            <ArtistRoadmapCard
+              darkMode={darkMode}
+              lang={lang}
+              hasProfile={Boolean(myProfile.displayName.trim() && myProfile.bio.trim())}
+              uploadedCount={studioStats.myTracks.length}
+              approvedCount={
+                studioStats.myTracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved')
+                  .length
+              }
+              hasReposted={Boolean(cloudUser && reposts.some((r) => r.uid === cloudUser.uid))}
+              onOpenProfile={() => {
+                if (cloudUser) setProfileOpen(true);
+                else handleGoogleSignIn();
+              }}
+              onOpenUpload={() => setUploadOpen(true)}
+              onOpenCollab={() => setCollabOpen(true)}
+              onOpenOpenMic={() => setOpenMicOpen(true)}
+            />
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className={`rounded-lg border p-4 ${cardCls}`}>
                 <div className="text-xs text-neutral-500">
@@ -4245,6 +4568,28 @@ export default function App() {
         target={qrTarget}
         darkMode={darkMode}
         onClose={() => setQrTarget(null)}
+      />
+
+      <OpenMicModal
+        isOpen={openMicOpen}
+        darkMode={darkMode}
+        lang={lang}
+        tracks={approvedTracks}
+        repostCounts={reposts.reduce<Record<string, number>>((acc, rp) => {
+          acc[rp.trackId] = (acc[rp.trackId] || 0) + 1;
+          return acc;
+        }, {})}
+        onPlayTrack={handleTrackPlayClick}
+        onJoinChallenge={() => {
+          setOpenMicOpen(false);
+          if (!cloudUser) {
+            setPendingUploadAfterSetup(true);
+            handleGoogleSignIn();
+            return;
+          }
+          setUploadOpen(true);
+        }}
+        onClose={() => setOpenMicOpen(false)}
       />
 
       <CollabBoardModal

@@ -534,21 +534,42 @@ export async function toggleCloudArtistFollow(artist: string, follow: boolean): 
   }
 }
 
-/** Tüm sanatçıların gerçek bulut takipçi sayılarını canlı dinler */
+export interface CloudFollowEvent {
+  id: string;
+  followerUid: string;
+  artistName: string;
+  artistKey: string;
+  createdAtMs: number;
+}
+
+/** Tüm sanatçıların gerçek bulut takipçi sayılarını (ve takip olaylarını) canlı dinler */
 export function subscribeCloudFollowerCounts(
-  onCounts: (counts: Record<string, number>) => void
+  onCounts: (counts: Record<string, number>) => void,
+  onFollowEvents?: (events: CloudFollowEvent[]) => void
 ): () => void {
   return onSnapshot(
     collection(db, 'artist_follows'),
     (snap) => {
       const counts: Record<string, number> = {};
+      const events: CloudFollowEvent[] = [];
       snap.forEach((docSnap) => {
         const d = docSnap.data();
         const key = String(d.artistKey || normalizeArtistKey(String(d.artistName || '')));
         if (!key) return;
         counts[key] = (counts[key] || 0) + 1;
+        events.push({
+          id: docSnap.id,
+          followerUid: String(d.followerUid || ''),
+          artistName: String(d.artistName || ''),
+          artistKey: key,
+          createdAtMs: Number(d.createdAtMs || 0),
+        });
       });
       onCounts(counts);
+      if (onFollowEvents) {
+        events.sort((a, b) => b.createdAtMs - a.createdAtMs);
+        onFollowEvents(events.slice(0, 40));
+      }
     },
     (err) => console.warn('Takipçi sayısı dinleme uyarısı:', err)
   );
