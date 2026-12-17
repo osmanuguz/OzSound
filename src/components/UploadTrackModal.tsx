@@ -5,10 +5,12 @@ import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
 import { generateWaveform } from '../lib/audioEngine';
 import { TRACK_GENRE_LIST, type Track } from '../types/music';
+import type { AppLang } from '../lib/i18n';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
   darkMode: boolean;
+  lang?: AppLang;
   artistName: string;
   onClose: () => void;
   onPublished: (
@@ -23,10 +25,12 @@ const GENRES = TRACK_GENRE_LIST;
 export function UploadTrackModal({
   isOpen,
   darkMode,
+  lang = 'tr',
   artistName,
   onClose,
   onPublished,
 }: UploadTrackModalProps) {
+  const isEn = lang === 'en';
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState<(typeof GENRES)[number]>('Indie / Alternatif');
   const [description, setDescription] = useState('');
@@ -107,7 +111,7 @@ export function UploadTrackModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const effectiveArtist = artistName.trim() || 'Bağımsız Sanatçı';
+    const effectiveArtist = artistName.trim() || (isEn ? 'Independent Artist' : 'Bağımsız Sanatçı');
     const parsed = publishTrackSchema.safeParse({
       title,
       artist: effectiveArtist,
@@ -126,7 +130,7 @@ export function UploadTrackModal({
 
     setErrors({});
     setSubmitting(true);
-    setPrepStatus('Hazırlık başlatılıyor...');
+    setPrepStatus(isEn ? 'Preparing upload...' : 'Hazırlık başlatılıyor...');
     try {
       const id = `usr-${Date.now()}`;
       if (audioFile) await saveAudioBlob(id, audioFile);
@@ -164,7 +168,12 @@ export function UploadTrackModal({
       onClose();
     } catch (err) {
       setErrors({
-        form: err instanceof Error ? err.message : 'Hazırlık sırasında bir hata oluştu. Tekrar deneyin.',
+        form:
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? 'An error occurred while preparing your track. Please try again.'
+              : 'Hazırlık sırasında bir hata oluştu. Tekrar deneyin.',
       });
     } finally {
       setSubmitting(false);
@@ -192,15 +201,19 @@ export function UploadTrackModal({
         <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-3.5">
           <div>
             <h2 id="upload-title" className="text-lg font-extrabold tracking-tight">
-              Şarkı Yükle
+              {isEn ? 'Upload Track' : 'Şarkı Yükle'}
             </h2>
-            <p className="text-xs text-neutral-400">MP3, WAV veya OGG — ücretsiz yayınla.</p>
+            <p className="text-xs text-neutral-400">
+              {isEn
+                ? 'MP3, WAV or OGG — publish your music for free.'
+                : 'MP3, WAV veya OGG — ücretsiz yayınla.'}
+            </p>
           </div>
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={isEn ? 'Close' : 'Kapat'}
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-40 ${
               darkMode
                 ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
@@ -232,9 +245,13 @@ export function UploadTrackModal({
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
                   <Upload className="h-5 w-5" />
                 </span>
-                <span className="text-xs font-semibold">Ses dosyası seç</span>
+                <span className="text-xs font-semibold">
+                  {isEn ? 'Choose audio file' : 'Ses dosyası seç'}
+                </span>
                 <span className="text-[11px] text-neutral-400">
-                  Boş bırakılırsa demo ses ile yayınlanır
+                  {isEn
+                    ? 'If left empty, a demo synth track will be used'
+                    : 'Boş bırakılırsa demo ses ile yayınlanır'}
                 </span>
               </>
             )}
@@ -247,17 +264,23 @@ export function UploadTrackModal({
                 : 'border-neutral-200 bg-neutral-50 text-neutral-700'
             }`}
           >
-            <span className="text-neutral-400">Sanatçı Hesabı</span>
-            <span className="font-bold text-[#ff5500]">{artistName || 'Bağımsız Sanatçı'}</span>
+            <span className="text-neutral-400">
+              {isEn ? 'Artist Account' : 'Sanatçı Hesabı'}
+            </span>
+            <span className="font-bold text-[#ff5500]">
+              {artistName || (isEn ? 'Independent Artist' : 'Bağımsız Sanatçı')}
+            </span>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-400">Şarkı Adı</label>
+            <label className="mb-1.5 block text-xs font-medium text-neutral-400">
+              {isEn ? 'Track Title' : 'Şarkı Adı'}
+            </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Örn: İstanbul Yağmuru"
+              placeholder={isEn ? 'e.g. Midnight Rain' : 'Örn: İstanbul Yağmuru'}
               className={inputCls}
             />
             {errors.title && <p className="mt-1 text-xs text-red-400">{errors.title}</p>}
@@ -265,7 +288,9 @@ export function UploadTrackModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-neutral-400">Tür</label>
+              <label className="mb-1.5 block text-xs font-medium text-neutral-400">
+                {isEn ? 'Genre' : 'Tür'}
+              </label>
               <select
                 value={genre}
                 onChange={(e) => setGenre(e.target.value as (typeof GENRES)[number])}
@@ -280,7 +305,9 @@ export function UploadTrackModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-neutral-400">Kapak Görseli</label>
+              <label className="mb-1.5 block text-xs font-medium text-neutral-400">
+                {isEn ? 'Cover Artwork' : 'Kapak Görseli'}
+              </label>
               <label
                 className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition ${
                   darkMode
@@ -290,18 +317,28 @@ export function UploadTrackModal({
               >
                 <input type="file" accept="image/*" onChange={handleCoverChange} className="hidden" />
                 <ImageIcon className="h-4 w-4 text-[#ff5500]" />
-                <span>{coverDataUrl ? 'Kapak seçildi ✓' : 'Görsel seç'}</span>
+                <span>
+                  {coverDataUrl
+                    ? isEn
+                      ? 'Cover selected ✓'
+                      : 'Kapak seçildi ✓'
+                    : isEn
+                      ? 'Choose image'
+                      : 'Görsel seç'}
+                </span>
               </label>
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-neutral-400">Açıklama</label>
+            <label className="mb-1.5 block text-xs font-medium text-neutral-400">
+              {isEn ? 'Description' : 'Açıklama'}
+            </label>
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Kısa not..."
+              placeholder={isEn ? 'Short note about your track...' : 'Kısa not...'}
               className={inputCls}
             />
           </div>
@@ -309,10 +346,18 @@ export function UploadTrackModal({
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <label className="block text-xs font-medium text-neutral-400">
-                Şarkı Sözleri (Saniyeli [00:12] veya düz metin)
+                {isEn
+                  ? 'Lyrics (Timed [00:12] LRC or plain text)'
+                  : 'Şarkı Sözleri (Saniyeli [00:12] veya düz metin)'}
               </label>
-              <label className="cursor-pointer rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-semibold text-neutral-300 transition hover:border-[#ff5500]/60 hover:text-white">
-                .LRC Yükle
+              <label
+                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                  darkMode
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
+                    : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:border-[#ff5500]'
+                }`}
+              >
+                {isEn ? 'Upload .LRC' : '.LRC Yükle'}
                 <input
                   type="file"
                   accept=".lrc,.txt,text/plain"
@@ -325,17 +370,29 @@ export function UploadTrackModal({
               rows={4}
               value={lyrics}
               onChange={(e) => setLyrics(e.target.value)}
-              placeholder={"[00:12] İlk satır buraya...\n[00:18] İkinci satır...\n(Saniyesiz düz söz yazarsan aşağıdan AI ile saniyeleyebilir veya yayınladıktan sonra Elle İnce Ayar ile damgalayabilirsin)"}
+              placeholder={
+                isEn
+                  ? '[00:12] First line here...\n[00:18] Second line...\n(If you paste plain lyrics, you can align them with AI below or tap-to-sync after publishing)'
+                  : '[00:12] İlk satır buraya...\n[00:18] İkinci satır...\n(Saniyesiz düz söz yazarsan aşağıdan AI ile saniyeleyebilir veya yayınladıktan sonra Elle İnce Ayar ile damgalayabilirsin)'
+              }
               className={inputCls}
             />
             {hasTypedLyrics && !alreadyHasLrc && (
-              <label className="mt-2 flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs">
+              <label
+                className={`mt-2 flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                  darkMode
+                    ? 'border-white/10 bg-white/[0.04]'
+                    : 'border-neutral-200 bg-neutral-50'
+                }`}
+              >
                 <div>
-                  <div className="font-semibold text-neutral-200">
-                    Yapay Zeka ile Saniyele (İsteğe Bağlı)
+                  <div className={`font-semibold ${darkMode ? 'text-neutral-200' : 'text-neutral-800'}`}>
+                    {isEn ? 'Sync Lyrics with AI (Optional)' : 'Yapay Zeka ile Saniyele (İsteğe Bağlı)'}
                   </div>
                   <div className="text-[11px] text-neutral-400">
-                    Sözlerini değiştirmeden sadece saniyelerini hizalar; kapalıysa anında yayınlanır.
+                    {isEn
+                      ? 'Aligns timestamps without changing your words; turn off to publish instantly.'
+                      : 'Sözlerini değiştirmeden sadece saniyelerini hizalar; kapalıysa anında yayınlanır.'}
                   </div>
                 </div>
                 <input
@@ -348,7 +405,9 @@ export function UploadTrackModal({
             )}
             {alreadyHasLrc && (
               <div className="mt-1.5 text-[11px] font-medium text-emerald-400">
-                ✓ Saniyeli LRC formatı algılandı — yapay zeka kullanılmadan birebir saniyeleriyle yayınlanacak.
+                {isEn
+                  ? '✓ Timed LRC format detected — will publish with your exact timestamps.'
+                  : '✓ Saniyeli LRC formatı algılandı — yapay zeka kullanılmadan birebir saniyeleriyle yayınlanacak.'}
               </div>
             )}
           </div>
@@ -375,14 +434,20 @@ export function UploadTrackModal({
                   : 'border-neutral-300 bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
               }`}
             >
-              Vazgeç
+              {isEn ? 'Cancel' : 'Vazgeç'}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="cursor-pointer rounded-full bg-[#ff5500] px-6 py-2 text-xs font-bold text-white shadow-[0_4px_20px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
             >
-              {submitting ? 'Hazırlanıyor...' : 'Yayınla'}
+              {submitting
+                ? isEn
+                  ? 'Preparing...'
+                  : 'Hazırlanıyor...'
+                : isEn
+                  ? 'Publish'
+                  : 'Yayınla'}
             </button>
           </div>
         </form>

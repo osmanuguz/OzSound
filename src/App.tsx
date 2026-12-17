@@ -4045,7 +4045,8 @@ export default function App() {
       <UploadTrackModal
         isOpen={uploadOpen}
         darkMode={darkMode}
-        artistName={myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı'}
+        lang={lang}
+        artistName={myProfile.displayName || cloudUser?.displayName || (lang === 'en' ? 'Independent Artist' : 'Bağımsız Sanatçı')}
         onClose={() => setUploadOpen(false)}
         onPublished={async (track, onStatus, options) => {
           const initialStatus: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending';
