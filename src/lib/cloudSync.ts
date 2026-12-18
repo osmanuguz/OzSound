@@ -100,6 +100,11 @@ export function subscribeAuth(cb: (user: User | null) => void): () => void {
   return onAuthStateChanged(auth, cb);
 }
 
+export async function getCurrentIdToken(): Promise<string | null> {
+  if (!auth.currentUser) return null;
+  return auth.currentUser.getIdToken();
+}
+
 export function subscribeCloudLibrary(
   uid: string,
   onData: (data: OzSoundCloudPayload) => void
@@ -296,6 +301,7 @@ export async function uploadCommunityAudioChunks(
         index: i,
         data: chunkData,
         mime: audioBlob.type || 'audio/mpeg',
+        uid: auth.currentUser.uid,
       });
     }
     return { hasCloudAudio: true, chunkCount };

@@ -1,4 +1,6 @@
 // Gemini destekli otomatik şarkı sözü zamanlama (OzSound-API sunucu fonksiyonu üzerinden)
+import { getCurrentIdToken } from './cloudSync';
+
 export const LYRICS_SYNC_ENDPOINT = 'https://ozsound-api.vercel.app/api/sync-lyrics';
 
 export function hasTimedLyrics(lyrics?: string, durationSec?: number): boolean {
@@ -27,9 +29,16 @@ export async function requestGeminiLyricSync(
   lyrics?: string,
   durationSec?: number
 ): Promise<string> {
+  const token = await getCurrentIdToken();
+  if (!token) {
+    throw new Error('Otomatik zamanlama için önce giriş yapmalısın.');
+  }
   const res = await fetch(LYRICS_SYNC_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify({ trackId, lyrics, durationSec }),
   });
   const json = (await res.json().catch(() => ({}))) as { lrc?: string; error?: string };

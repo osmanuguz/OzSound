@@ -60,6 +60,7 @@ import {
   deleteCommunityTrack,
   fetchCommunityAudio,
   fetchCommunityTrackById,
+  getCurrentIdToken,
   incrementCommunityPlayCount,
   isAdminEmail,
   moderateCommunityTrack,
@@ -392,9 +393,14 @@ export default function App() {
   const handleScanWithAi = async (track: Track) => {
     setAiScanningId(track.id);
     try {
+      const token = await getCurrentIdToken();
+      if (!token) throw new Error('AI inceleme için yönetici oturumu gerekli.');
       const res = await fetch('https://ozsound-api.vercel.app/api/moderate-track', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           title: track.title,
           artist: track.artist,

@@ -31,43 +31,65 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Hesaplar arası takip kayıtları (herkes sadece kendi takibini açar/kapatır)
+    // Hesaplar arası takip kayıtları (herkes sadece kendi takibini açar/günceller/kapatır)
     match /artist_follows/{followId} {
       allow read: if true;
-      allow create, update: if isSignedIn()
+      allow create: if isSignedIn()
+        && request.resource.data.followerUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.followerUid == request.auth.uid
         && request.resource.data.followerUid == request.auth.uid;
       allow delete: if isSignedIn()
         && (resource.data.followerUid == request.auth.uid || isAdmin());
     }
 
-    // Topluluk şarkıları + telif/kalite onay koruması
+    // Topluluk şarkıları + telif/kalite onay + dinlenme sayacı koruması
     match /community_tracks/{trackId} {
       allow read: if true;
       allow create: if isSignedIn()
         && request.resource.data.uid == request.auth.uid
-        && (isAdmin() || request.resource.data.moderationStatus == 'pending');
+        && (isAdmin() || request.resource.data.moderationStatus == 'pending')
+        && (!('plays' in request.resource.data) || (request.resource.data.plays is int && request.resource.data.plays >= 0 && request.resource.data.plays <= 1))
+        && (!('likes' in request.resource.data) || (request.resource.data.likes is int && request.resource.data.likes == 0));
       allow update: if isAdmin()
         || (
           isSignedIn()
           && resource.data.uid == request.auth.uid
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-            'uid', 'moderationStatus', 'moderationReason', 'isExplicit', 'moderatedAt'
+            'uid', 'moderationStatus', 'moderationReason', 'isExplicit', 'moderatedAt', 'plays', 'likes'
           ])
         )
         || (
           isSignedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
+          && request.resource.data.plays is int
+          && (
+            (resource.data.plays is int && request.resource.data.plays == resource.data.plays + 1)
+            || (!(resource.data.plays is int) && request.resource.data.plays == 1)
+          )
         );
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.uid == request.auth.uid);
 
       match /audio_chunks/{chunkId} {
         allow read: if true;
-        allow create: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.uid == request.auth.uid
+          && (
+            !exists(/databases/$(database)/documents/community_tracks/$(trackId))
+            || get(/databases/$(database)/documents/community_tracks/$(trackId)).data.uid == request.auth.uid
+            || isAdmin()
+          );
         allow update, delete: if isAdmin()
           || (
             isSignedIn()
-            && get(/databases/$(database)/documents/community_tracks/$(trackId)).data.uid == request.auth.uid
+            && (
+              resource.data.uid == request.auth.uid
+              || (
+                exists(/databases/$(database)/documents/community_tracks/$(trackId))
+                && get(/databases/$(database)/documents/community_tracks/$(trackId)).data.uid == request.auth.uid
+              )
+            )
           );
       }
     }
@@ -90,10 +112,21 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
-    // Canlı dinleme odaları
+    // Canlı dinleme odaları (hostUid devralınamaz; misafirler yalnızca sohbet mesajı ekleyebilir)
     match /listening_rooms/{roomCode} {
       allow read: if true;
-      allow create, update: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.hostUid == request.auth.uid;
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && resource.data.hostUid == request.auth.uid
+          && request.resource.data.hostUid == resource.data.hostUid
+        )
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAtMs'])
+        );
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.hostUid == request.auth.uid);
     }
@@ -101,7 +134,10 @@ service cloud.firestore {
     // Tekrar paylaşımlar (Repost / Söz paylaşımı)
     match /community_reposts/{repostId} {
       allow read: if true;
-      allow create, update: if isSignedIn()
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid;
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.uid == request.auth.uid);
