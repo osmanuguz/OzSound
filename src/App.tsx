@@ -2286,7 +2286,7 @@ export default function App() {
               </button>
             )}
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.2.1-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2372,7 +2372,7 @@ export default function App() {
             </button>
           </div>
           <a
-            href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
+            href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.2.1-release.apk"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -4874,7 +4874,7 @@ export default function App() {
                   Tarayıcı sağ üst <strong>⋮</strong> menüsünden <strong>“Ana ekrana ekle”</strong>ye dokun veya doğrudan Android uygulamasını indir:
                 </p>
                 <a
-                  href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
+                  href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.2.1-release.apk"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
