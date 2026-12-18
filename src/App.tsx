@@ -1622,7 +1622,7 @@ export default function App() {
               <a
                 href={`https://ozsound.com/?track=${encodeURIComponent(activeTrack.id)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-800 px-2 py-1 text-[11px] font-medium text-neutral-300 hover:border-[#ff5500] hover:text-[#ff5500]"
               >
                 OzSound <ExternalLink className="h-3 w-3" />
@@ -2288,7 +2288,7 @@ export default function App() {
             <a
               href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
             >
               <Smartphone className="h-3.5 w-3.5" />
@@ -2374,7 +2374,7 @@ export default function App() {
           <a
             href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
           >
             <Smartphone className="h-3.5 w-3.5" />
@@ -4876,7 +4876,7 @@ export default function App() {
                 <a
                   href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.1.0-release.apk"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
                 >
                   <Smartphone className="h-3.5 w-3.5" /> Android APK İndir

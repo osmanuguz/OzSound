@@ -105,6 +105,56 @@ export async function getCurrentIdToken(): Promise<string | null> {
   return auth.currentUser.getIdToken();
 }
 
+function sanitizeSafeImageUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 450_000) return undefined;
+  // SVG data URL engellenir (script içerebilir); yalnızca güvenli raster data URL veya güvenilir origin'ler
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^\.\/[A-Za-z0-9_./-]+$/.test(trimmed) && !trimmed.includes('..')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'https:' &&
+      (parsed.hostname === 'ozsound.com' ||
+        parsed.hostname === 'www.ozsound.com' ||
+        parsed.hostname.endsWith('.googleusercontent.com'))
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function sanitizeSafeAudioUrl(raw: unknown): string {
+  const fallback = './audio/gece_surusu.mp3';
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (/^\.\/audio\/[A-Za-z0-9_.-]+$/.test(trimmed) && !trimmed.includes('..')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname === 'ozsound.com' &&
+      parsed.pathname.startsWith('/audio/') &&
+      !parsed.pathname.includes('..')
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 export function subscribeCloudLibrary(
   uid: string,
   onData: (data: OzSoundCloudPayload) => void
@@ -231,12 +281,12 @@ export function subscribeCommunityTracks(
           artist: String(d.artist || 'Bağımsız Sanatçı'),
           genre: (d.genre as Track['genre']) || 'Indie / Alternatif',
           coverGradient: String(d.coverGradient || 'bg-neutral-800'),
-          coverImageUrl: d.coverImageUrl ? String(d.coverImageUrl) : undefined,
+          coverImageUrl: sanitizeSafeImageUrl(d.coverImageUrl),
           durationSec: Number(d.durationSec || 180),
           plays: Number(d.plays || 1),
           likes: Number(d.likes || 0),
           audioType: d.hasCloudAudio || Number(d.chunkCount || 0) > 0 ? 'uploaded' : 'static',
-          audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
+          audioUrl: sanitizeSafeAudioUrl(d.audioUrl),
           lyrics: d.lyrics ? String(d.lyrics) : undefined,
           album: d.album ? String(d.album) : undefined,
           tags: Array.isArray(d.tags) ? d.tags.map(String) : undefined,
@@ -359,12 +409,12 @@ export async function fetchCommunityTrackById(trackId: string): Promise<Track | 
       artist: String(d.artist || 'Bağımsız Sanatçı'),
       genre: (d.genre as Track['genre']) || 'Indie / Alternatif',
       coverGradient: String(d.coverGradient || 'bg-neutral-800'),
-      coverImageUrl: d.coverImageUrl ? String(d.coverImageUrl) : undefined,
+      coverImageUrl: sanitizeSafeImageUrl(d.coverImageUrl),
       durationSec: Number(d.durationSec || 180),
       plays: Number(d.plays || 1),
       likes: Number(d.likes || 0),
       audioType: d.hasCloudAudio ? 'uploaded' : 'static',
-      audioUrl: String(d.audioUrl || './audio/gece_surusu.mp3'),
+      audioUrl: sanitizeSafeAudioUrl(d.audioUrl),
       lyrics: d.lyrics ? String(d.lyrics) : undefined,
       description: d.description ? String(d.description) : 'Topluluk yayını',
       waveform: Array.isArray(d.waveform) ? d.waveform.map(Number) : [],
@@ -662,7 +712,7 @@ export function subscribePublicProfiles(
           uid: String(d.uid || docSnap.id),
           displayName,
           bio: d.bio ? String(d.bio) : undefined,
-          avatarDataUrl: d.avatarDataUrl ? String(d.avatarDataUrl) : undefined,
+          avatarDataUrl: sanitizeSafeImageUrl(d.avatarDataUrl),
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });
       });

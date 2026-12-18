@@ -38,13 +38,13 @@ function safeExternalUrl(raw?: string, prefix?: string): string | null {
   const trimmed = raw.trim();
   const candidate =
     /^https?:\/\//i.test(trimmed)
-      ? trimmed
+      ? trimmed.replace(/^http:\/\//i, 'https://')
       : prefix
         ? `${prefix}${trimmed.replace(/^@/, '')}`
         : `https://${trimmed}`;
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (parsed.protocol !== 'https:') return null;
     return parsed.toString();
   } catch {
     return null;
