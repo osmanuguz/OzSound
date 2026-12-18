@@ -122,15 +122,31 @@ export function NowPlayingModal({
 
   useEffect(() => {
     if (!isOpen || syncMode) return;
-    activeLineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [activeLyricIdx, isOpen, syncMode]);
+    if (currentTime <= 0.5 && !isPlaying) return;
+    const container = lyricsScrollRef.current;
+    const activeEl = activeLineRef.current;
+    if (!container || !activeEl) return;
+    // Yalnızca şarkı sözleri kutusu içinde kaydır (dış modalın mobilde aşağı kayıp başlığı gizlemesini engeller)
+    const targetTop =
+      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+  }, [activeLyricIdx, isOpen, syncMode, isPlaying, currentTime]);
 
   useEffect(() => {
     if (!isOpen) {
       setDragY(0);
       setIsDragging(false);
       touchStartYRef.current = null;
+      return;
     }
+    if (dialogRef.current) {
+      dialogRef.current.scrollTop = 0;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [isOpen]);
 
   const stampLineAt = (idx: number) => {
@@ -277,13 +293,13 @@ export function NowPlayingModal({
         </div>
       )}
 
-      {/* Yüzen, Yuvarlatılmış Şeffaf Cam Üst Bar (Anasayfa ile birebir) */}
-      <div className="sticky top-0 z-20 px-3 pt-3 sm:px-6 sm:pt-4">
+      {/* Yüzen, Yuvarlatılmış Cam Üst Bar (opak zeminli, mobilde taşma yapmaz) */}
+      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
         <div
           className={`mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 sm:px-5 ${
             darkMode
-              ? 'oz-glass-bar text-neutral-100'
-              : 'border-neutral-200/80 bg-white/80 text-neutral-900 shadow-md backdrop-blur-2xl'
+              ? 'border-white/12 bg-[#0b0b10]/95 text-neutral-100 shadow-lg backdrop-blur-2xl'
+              : 'border-neutral-200/90 bg-white/95 text-neutral-900 shadow-md backdrop-blur-2xl'
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -750,7 +766,7 @@ export function NowPlayingModal({
           {track.description && !syncMode && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
-          <div ref={lyricsScrollRef} className="flex-1 space-y-2.5 overflow-y-auto pr-1">
+          <div ref={lyricsScrollRef} className="relative flex-1 space-y-2.5 overflow-y-auto pr-1">
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
                 if (!line.isInterlude && !line.text.trim()) return null;
@@ -774,6 +790,7 @@ export function NowPlayingModal({
                       key={`interlude-${idx}`}
                       ref={isActive ? activeLineRef : undefined}
                       type="button"
+                      aria-label={lang === 'en' ? 'Jump to instrumental section' : 'Enstrümantal bölüme git'}
                       onClick={() => onSeek(line.timeSec)}
                       className="flex w-full cursor-pointer items-center gap-2 px-2 py-2.5 text-left"
                     >

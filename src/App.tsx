@@ -334,6 +334,26 @@ export default function App() {
   const isListener = Boolean(cloudUser) && !isAdmin && myProfile.accountRole === 'listener';
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === 'en'
+        ? 'OzSound — Open Music Stage for Emerging & Independent Artists'
+        : 'OzSound — Yeni Başlayan ve Bağımsız Sanatçılar İçin Açık Müzik Sahnesi';
+  }, [lang]);
+
+  useEffect(() => {
+    if (!settingsOpen && !notifOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen, notifOpen]);
+
+  useEffect(() => {
     if (isListener) {
       if (tab === 'studyo') setTab('kesfet');
       if (uploadOpen) setUploadOpen(false);
@@ -1835,8 +1855,8 @@ export default function App() {
                   setSettingsOpen(false);
                   setSeenNotifCount(notifications.length);
                 }}
-                aria-label="Bildirimler"
-                title="Bildirimler"
+                aria-label={lang === 'en' ? 'Notifications' : 'Bildirimler'}
+                title={lang === 'en' ? 'Notifications' : 'Bildirimler'}
                 className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
                   notifOpen
                     ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
@@ -1926,8 +1946,8 @@ export default function App() {
                   setSettingsOpen((v) => !v);
                   setNotifOpen(false);
                 }}
-                aria-label="Oynatıcı ayarları"
-                title="Oynatıcı ayarları"
+                aria-label={lang === 'en' ? 'Player settings' : 'Oynatıcı ayarları'}
+                title={lang === 'en' ? 'Player settings' : 'Oynatıcı ayarları'}
                 className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
                   settingsOpen
                     ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
@@ -2019,6 +2039,24 @@ export default function App() {
                           {lang === 'en' ? 'Sign Out' : 'Çıkış'}
                         </button>
                       )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      <a
+                        href="https://appgallery.huawei.com/app/C120347053"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/12 px-2 py-1.5 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20"
+                      >
+                        <Download className="h-3 w-3" /> AppGallery
+                      </a>
+                      <a
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.2.1-release.apk"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
+                      >
+                        <Smartphone className="h-3 w-3" /> Android APK
+                      </a>
                     </div>
                   </div>
                   {/* Tüm cihazlar (iOS, Windows, Android) için Ana Ekrana Ekle butonu */}
@@ -2741,7 +2779,13 @@ export default function App() {
                             </div>
                             <div className="truncate text-[10px] text-neutral-400">
                               {art.trackCount > 0
-                                ? `${art.trackCount} ${lang === 'en' ? 'tracks' : 'parça'}`
+                                ? `${art.trackCount} ${
+                                    lang === 'en'
+                                      ? art.trackCount === 1
+                                        ? 'track'
+                                        : 'tracks'
+                                      : 'parça'
+                                  }`
                                 : lang === 'en'
                                   ? 'New artist'
                                   : 'Yeni sanatçı'}
@@ -2785,7 +2829,8 @@ export default function App() {
               );
             })()}
 
-            {/* Öne Çıkan Parçalar Başlık + Sıralama */}
+            {/* Öne Çıkan Parçalar Başlık + Sıralama (sanatçı profili açıkken gizlenir) */}
+            {!selectedArtist && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <h2 className="text-sm font-bold tracking-tight">
                 {lang === 'en' ? 'Featured Tracks' : 'Öne Çıkan Parçalar'}
@@ -2820,6 +2865,7 @@ export default function App() {
                 </select>
               </div>
             </div>
+            )}
 
             {/* Arama Sonuçları: Eşleşen Hesaplar / Sanatçılar */}
             {searchQuery.trim().length > 0 && matchingAccounts.length > 0 && (
@@ -3067,7 +3113,8 @@ export default function App() {
               />
             )}
 
-            {/* Seçenek A: İnce Cam Yatay Parça Satırları (#01 | Kapak | Play | Ad | Ortalanmış Turuncu Dalga | Süre | Kalp | Paylaş | ···) */}
+            {/* Seçenek A: İnce Cam Yatay Parça Satırları (sanatçı profili açıkken çift liste oluşmaması için gizlenir) */}
+            {!selectedArtist && (
             <div className="space-y-2.5">
               {filteredTracks.map((track, idx) => {
                 const isCurrent = activeTrackId === track.id;
@@ -3858,6 +3905,7 @@ export default function App() {
                 </div>
               )}
             </div>
+            )}
           </section>
         )}
 
@@ -3921,24 +3969,30 @@ export default function App() {
             </div>
 
             {/* Son Dinlenenler */}
-            {libraryView === 'all' && (
+            {libraryView === 'all' && (() => {
+              const resolvedRecent = recentlyPlayedIds
+                .map((id) => tracks.find((t) => t.id === id))
+                .filter((t): t is Track => Boolean(t));
+              return (
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <h2 className="mb-1 text-sm font-semibold">
                 {lang === 'en' ? 'Recently Played' : 'Son Dinlenenler'}
               </h2>
               <p className="mb-3 text-xs text-neutral-500">
-                {recentlyPlayedIds.length} {lang === 'en' ? 'history items' : 'geçmiş kaydı'}
+                {resolvedRecent.length}{' '}
+                {lang === 'en'
+                  ? resolvedRecent.length === 1
+                    ? 'history item'
+                    : 'history items'
+                  : 'geçmiş kaydı'}
               </p>
-              {recentlyPlayedIds.length === 0 ? (
+              {resolvedRecent.length === 0 ? (
                 <p className="text-xs text-neutral-500">
                   {lang === 'en' ? 'You have not played any tracks yet.' : 'Henüz bir parça çalmadın.'}
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {recentlyPlayedIds
-                    .map((id) => tracks.find((t) => t.id === id))
-                    .filter((t): t is Track => Boolean(t))
-                    .map((t) => (
+                  {resolvedRecent.map((t) => (
                       <div
                         key={t.id}
                         className={`flex items-center justify-between rounded border px-3 py-2 text-xs ${borderCls}`}
@@ -3959,7 +4013,8 @@ export default function App() {
                 </div>
               )}
             </div>
-            )}
+              );
+            })()}
           </section>
         )}
 
@@ -4199,9 +4254,9 @@ export default function App() {
           </section>
         )}
 
-        {/* 4. SANATÇI STÜDYOSU */}
+            {/* 4. SANATÇI STÜDYOSU */}
         {tab === 'studyo' && !isListener && (
-          <section className="space-y-5">
+          <section className="space-y-5 pb-28">
             {/* Yönetici Onay Paneli (Yalnızca ozsoundofficial@gmail.com) */}
             {isAdmin && (
               <div className="oz-glass-card rounded-3xl border border-[#ff5500]/35 p-5 space-y-4">

@@ -1,7 +1,8 @@
 {
+  "id": "/",
   "name": "OzSound — Bağımsız Müzik Platformu",
   "short_name": "OzSound",
-  "description": "Bağımsız sanatçılar için minimalist müzik yayınlama ve dinleme platformu.",
+  "description": "Yeni başlayan ve bağımsız sanatçılar için ücretsiz müzik yayınlama, keşif ve stüdyo platformu.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -14,7 +15,13 @@
       "src": "./ozsound-icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./ozsound-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [

@@ -195,16 +195,16 @@ export function PlayerBar({
         className={`mx-auto flex max-w-7xl flex-col gap-2 rounded-2xl border px-4 py-2.5 sm:px-5 md:flex-row md:items-center md:justify-between ${
           darkMode
             ? 'oz-glass-bar text-neutral-100'
-            : 'border-neutral-200/80 bg-white/80 text-neutral-900 shadow-lg backdrop-blur-2xl'
+            : 'border-neutral-200/90 bg-white/95 text-neutral-900 shadow-lg backdrop-blur-2xl'
         }`}
       >
         {/* Sol: Kapak + Ad + Kalp + Sözler */}
-        <div className="flex min-w-0 items-center gap-3 md:w-64 lg:w-72">
+        <div className="flex min-w-0 items-center gap-3 md:w-72 lg:w-80">
           <button
             type="button"
             onClick={onOpenNowPlaying}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left hover:opacity-90"
-            title="Tam ekran görünümü aç"
+            title={lang === 'en' ? 'Open full screen' : 'Tam ekran görünümü aç'}
           >
             {track.coverImageUrl ? (
               <img
@@ -225,7 +225,7 @@ export function PlayerBar({
           <button
             type="button"
             onClick={() => onToggleLike(track.id)}
-            aria-label="Beğen"
+            aria-label={lang === 'en' ? 'Like' : 'Beğen'}
             className="cursor-pointer p-1 text-neutral-400 hover:text-[#ff5500]"
           >
             <Heart
@@ -235,7 +235,7 @@ export function PlayerBar({
           <button
             type="button"
             onClick={onOpenNowPlaying}
-            aria-label="Sözler"
+            aria-label={lang === 'en' ? 'Lyrics' : 'Sözler'}
             title={lang === 'en' ? 'Lyrics & Full Screen' : 'Sözler & Tam Ekran'}
             className={`hidden cursor-pointer p-1 sm:inline-flex ${
               darkMode ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-950'
@@ -251,7 +251,7 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onPrev}
-              aria-label="Önceki"
+              aria-label={lang === 'en' ? 'Previous' : 'Önceki'}
               className={`cursor-pointer transition ${
                 darkMode ? 'text-neutral-300 hover:text-white' : 'text-neutral-700 hover:text-neutral-950'
               }`}
@@ -261,7 +261,15 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onTogglePlay}
-              aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
+              aria-label={
+                isPlaying
+                  ? lang === 'en'
+                    ? 'Pause'
+                    : 'Duraklat'
+                  : lang === 'en'
+                    ? 'Play'
+                    : 'Oynat'
+              }
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_22px_rgba(255,85,0,0.5)] transition hover:brightness-110"
             >
               {isPlaying ? (
@@ -273,7 +281,7 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onNext}
-              aria-label="Sonraki"
+              aria-label={lang === 'en' ? 'Next' : 'Sonraki'}
               className={`cursor-pointer transition ${
                 darkMode ? 'text-neutral-300 hover:text-white' : 'text-neutral-700 hover:text-neutral-950'
               }`}
@@ -283,7 +291,7 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onToggleShuffle}
-              aria-label="Karıştır"
+              aria-label={lang === 'en' ? 'Shuffle' : 'Karıştır'}
               className={`cursor-pointer transition ${
                 shuffle
                   ? 'text-[#ff5500]'
@@ -297,7 +305,7 @@ export function PlayerBar({
             <button
               type="button"
               onClick={onToggleRepeatOne}
-              aria-label="Parçayı tekrarla"
+              aria-label={lang === 'en' ? 'Repeat track' : 'Parçayı tekrarla'}
               className={`cursor-pointer transition ${
                 repeatOne
                   ? 'text-[#ff5500]'

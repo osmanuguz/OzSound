@@ -72,25 +72,34 @@ export function WaveformBars({
         })}
       </div>
 
-      {/* Zaman damgalı yorum işaretçileri */}
+      {/* Zaman damgalı yorum işaretçileri (aynı saniyedeki noktalar hafifçe kaydırılır) */}
       {comments.length > 0 && durationSec > 0 && (
         <div className="pointer-events-none relative mt-0.5 h-2 w-full">
-          {comments.slice(0, 12).map((c) => {
-            const leftPct = Math.min(98, Math.max(1, (c.timestampSec / durationSec) * 100));
-            return (
-              <button
-                key={c.id}
-                type="button"
-                title={`${c.author} (${formatTime(c.timestampSec)}): ${c.text}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSeek?.(c.timestampSec / durationSec);
-                }}
-                style={{ left: `${leftPct}%` }}
-                className="pointer-events-auto absolute top-0 h-1.5 w-1.5 -translate-x-1/2 cursor-pointer rounded-full bg-[#ff5500]/80 hover:scale-150 hover:bg-[#ff5500]"
-              />
-            );
-          })}
+          {(() => {
+            const bucketCounts = new Map<number, number>();
+            return comments.slice(0, 12).map((c) => {
+              const basePct = Math.min(96, Math.max(1, (c.timestampSec / durationSec) * 100));
+              const bucket = Math.round(basePct / 2);
+              const dupIdx = bucketCounts.get(bucket) || 0;
+              bucketCounts.set(bucket, dupIdx + 1);
+              const leftPct = Math.min(98, basePct + dupIdx * 2.2);
+              const label = `${c.author} (${formatTime(c.timestampSec)}): ${c.text}`;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSeek?.(c.timestampSec / durationSec);
+                  }}
+                  style={{ left: `${leftPct}%` }}
+                  className="pointer-events-auto absolute top-0 h-1.5 w-1.5 -translate-x-1/2 cursor-pointer rounded-full bg-[#ff5500]/85 hover:scale-150 hover:bg-[#ff5500]"
+                />
+              );
+            });
+          })()}
         </div>
       )}
     </div>

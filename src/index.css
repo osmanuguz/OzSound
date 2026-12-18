@@ -55,12 +55,12 @@ textarea {
 }
 
 .oz-glass-bar {
-  background: rgba(255, 255, 255, 0.045);
-  backdrop-filter: blur(24px) saturate(155%);
-  -webkit-backdrop-filter: blur(24px) saturate(155%);
-  border-color: rgba(255, 255, 255, 0.11);
+  background: rgba(10, 10, 14, 0.9);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 12px 42px rgba(0, 0, 0, 0.48),
+    0 12px 42px rgba(0, 0, 0, 0.56),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
