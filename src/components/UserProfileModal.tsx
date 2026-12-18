@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, Check, Download, Share2, User as UserIcon, X } from 'lucide-react';
+import { Camera, Check, Download, Headphones, Mic2, Share2, User as UserIcon, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { UserProfileData } from '../store/useMusicStore';
+import type { AccountRole, UserProfileData } from '../store/useMusicStore';
 import type { AppLang } from '../lib/i18n';
 
 function compressAvatar(file: File): Promise<string> {
@@ -63,7 +63,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onClose,
 }) => {
   const isEn = lang === 'en';
-  const defaultName = profile.displayName.trim() || user?.displayName || (isEn ? 'Artist' : 'Sanatçı');
+  const initialRole: AccountRole = profile.accountRole === 'listener' ? 'listener' : 'artist';
+  const [role, setRole] = useState<AccountRole>(initialRole);
+  const isListenerRole = role === 'listener';
+  const defaultName =
+    profile.displayName.trim() ||
+    user?.displayName ||
+    (isListenerRole ? (isEn ? 'Listener' : 'Dinleyici') : isEn ? 'Artist' : 'Sanatçı');
   const [name, setName] = useState(defaultName);
   const [bio, setBio] = useState(profile.bio || '');
   const [instagram, setInstagram] = useState(profile.instagram || '');
@@ -77,7 +83,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setName(profile.displayName.trim() || user?.displayName || 'Sanatçı');
+    const r: AccountRole = profile.accountRole === 'listener' ? 'listener' : 'artist';
+    setRole(r);
+    setName(profile.displayName.trim() || user?.displayName || (r === 'listener' ? 'Dinleyici' : 'Sanatçı'));
     setBio(profile.bio || '');
     setInstagram(profile.instagram || '');
     setYoutube(profile.youtube || '');
@@ -107,11 +115,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
-      displayName: name.trim() || user.displayName || 'Sanatçı',
+      displayName: name.trim() || user.displayName || (role === 'listener' ? 'Dinleyici' : 'Sanatçı'),
       bio: bio.trim(),
-      instagram: instagram.trim() || undefined,
-      youtube: youtube.trim() || undefined,
-      website: website.trim() || undefined,
+      accountRole: role,
+      instagram: role === 'artist' ? instagram.trim() || undefined : undefined,
+      youtube: role === 'artist' ? youtube.trim() || undefined : undefined,
+      website: role === 'artist' ? website.trim() || undefined : undefined,
       avatarDataUrl: avatar,
     });
     setSaved(true);
@@ -196,12 +205,46 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
           </div>
 
+          {/* Hesap Türü Seçici (Dinleyici / Sanatçı) */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setRole('listener')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                role === 'listener'
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white'
+                    : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+              }`}
+            >
+              <Headphones className="h-3.5 w-3.5" />
+              {isEn ? 'Listener' : 'Dinleyici'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole('artist')}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                role === 'artist'
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white'
+                    : 'border-neutral-200 bg-neutral-50 text-neutral-600'
+              }`}
+            >
+              <Mic2 className="h-3.5 w-3.5" />
+              {isEn ? 'Artist' : 'Sanatçı'}
+            </button>
+          </div>
+
           {/* İstatistikler */}
-          <div className={`grid grid-cols-4 gap-2 rounded border p-2.5 text-center ${borderCls}`}>
-            <div>
-              <div className="text-sm font-bold tabular-nums">{stats.uploadedCount}</div>
-              <div className="text-[10px] text-neutral-500">{isEn ? 'Tracks' : 'Parça'}</div>
-            </div>
+          <div className={`grid ${isListenerRole ? 'grid-cols-3' : 'grid-cols-4'} gap-2 rounded border p-2.5 text-center ${borderCls}`}>
+            {!isListenerRole && (
+              <div>
+                <div className="text-sm font-bold tabular-nums">{stats.uploadedCount}</div>
+                <div className="text-[10px] text-neutral-500">{isEn ? 'Tracks' : 'Parça'}</div>
+              </div>
+            )}
             <div>
               <div className="text-sm font-bold tabular-nums">{stats.likedCount}</div>
               <div className="text-[10px] text-neutral-500">{isEn ? 'Likes' : 'Beğeni'}</div>
@@ -280,7 +323,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     const miniStats = [
                       { label: 'DİNLEME', value: `${stats.listeningMinutes} dk` },
                       { label: 'BEĞENİ', value: `${stats.likedCount}` },
-                      { label: 'PARÇA', value: `${stats.uploadedCount}` },
+                      isListenerRole
+                        ? { label: 'LİSTE', value: `${stats.playlistCount}` }
+                        : { label: 'PARÇA', value: `${stats.uploadedCount}` },
                       { label: 'TAKİP', value: `${stats.followingCount}` },
                     ];
                     miniStats.forEach((item, idx) => {
@@ -361,7 +406,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           <div>
             <label className="mb-1 block text-[11px] font-medium text-neutral-500">
-              {isEn ? 'Display Name / Artist Name' : 'Görünen Ad / Sanatçı Adı'}
+              {isListenerRole
+                ? isEn
+                  ? 'Display Name'
+                  : 'Görünen Ad'
+                : isEn
+                  ? 'Display Name / Artist Name'
+                  : 'Görünen Ad / Sanatçı Adı'}
             </label>
             <input
               type="text"
@@ -381,49 +432,59 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={240}
-              placeholder={isEn ? 'Tell listeners about yourself and your music...' : 'Kendinden veya müziğinden bahset...'}
+              placeholder={
+                isListenerRole
+                  ? isEn
+                    ? 'Tell others about your music taste...'
+                    : 'Müzik zevkinden kısaca bahset...'
+                  : isEn
+                    ? 'Tell listeners about yourself and your music...'
+                    : 'Kendinden veya müziğinden bahset...'
+              }
               className={inputCls}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
-                Instagram
-              </label>
-              <input
-                type="text"
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                placeholder={isEn ? '@username' : '@kullanici'}
-                className={inputCls}
-              />
+          {!isListenerRole && (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                  Instagram
+                </label>
+                <input
+                  type="text"
+                  value={instagram}
+                  onChange={(e) => setInstagram(e.target.value)}
+                  placeholder={isEn ? '@username' : '@kullanici'}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                  YouTube
+                </label>
+                <input
+                  type="text"
+                  value={youtube}
+                  onChange={(e) => setYoutube(e.target.value)}
+                  placeholder="youtube.com/@..."
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-medium text-neutral-500">
+                  {isEn ? 'Website' : 'Web Sitesi'}
+                </label>
+                <input
+                  type="text"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  placeholder="https://..."
+                  className={inputCls}
+                />
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
-                YouTube
-              </label>
-              <input
-                type="text"
-                value={youtube}
-                onChange={(e) => setYoutube(e.target.value)}
-                placeholder="youtube.com/@..."
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[10px] font-medium text-neutral-500">
-                {isEn ? 'Website' : 'Web Sitesi'}
-              </label>
-              <input
-                type="text"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://..."
-                className={inputCls}
-              />
-            </div>
-          </div>
+          )}
 
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-neutral-500">

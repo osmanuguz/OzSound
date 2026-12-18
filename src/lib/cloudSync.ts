@@ -67,6 +67,7 @@ export interface OzSoundCloudPayload {
   myProfile?: {
     displayName?: string;
     bio?: string;
+    accountRole?: 'artist' | 'listener';
     avatarDataUrl?: string;
     instagram?: string;
     youtube?: string;
@@ -669,6 +670,7 @@ export interface PublicAccountProfile {
   uid: string;
   displayName: string;
   bio?: string;
+  accountRole?: 'artist' | 'listener';
   avatarDataUrl?: string;
   isVerifiedAdmin?: boolean;
 }
@@ -677,6 +679,7 @@ export interface PublicAccountProfile {
 export async function publishPublicProfile(profile: {
   displayName: string;
   bio?: string;
+  accountRole?: 'artist' | 'listener';
   avatarDataUrl?: string;
 }): Promise<void> {
   if (!auth.currentUser) return;
@@ -688,6 +691,7 @@ export async function publishPublicProfile(profile: {
       uid: auth.currentUser.uid,
       displayName: name,
       bio: (profile.bio || '').slice(0, 240),
+      accountRole: profile.accountRole === 'listener' ? 'listener' : 'artist',
       avatarDataUrl: profile.avatarDataUrl || '',
       isVerifiedAdmin: isAdminEmail(auth.currentUser.email),
       updatedAtMs: Date.now(),
@@ -712,6 +716,7 @@ export function subscribePublicProfiles(
           uid: String(d.uid || docSnap.id),
           displayName,
           bio: d.bio ? String(d.bio) : undefined,
+          accountRole: d.accountRole === 'listener' ? 'listener' : 'artist',
           avatarDataUrl: sanitizeSafeImageUrl(d.avatarDataUrl),
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });

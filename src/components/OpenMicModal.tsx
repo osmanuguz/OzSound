@@ -8,6 +8,7 @@ interface OpenMicModalProps {
   isOpen: boolean;
   darkMode: boolean;
   lang?: AppLang;
+  canSubmit?: boolean;
   tracks: Track[];
   repostCounts: Record<string, number>;
   onPlayTrack: (track: Track) => void;
@@ -21,6 +22,7 @@ export function OpenMicModal({
   isOpen,
   darkMode,
   lang = 'tr',
+  canSubmit = true,
   tracks,
   repostCounts,
   onPlayTrack,
@@ -175,28 +177,32 @@ export function OpenMicModal({
                     </>
                   )}
                 </button>
-                <a
-                  href={WEEKLY_BEAT_URL}
-                  download="ozsound-acik-sahne-beat.mp3"
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
-                    darkMode
-                      ? 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]'
-                      : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#ff5500]'
-                  }`}
-                >
-                  {isEn ? 'Download MP3' : 'MP3 İndir'}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopBeat();
-                    onJoinChallenge();
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(255,85,0,0.45)] hover:brightness-110"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  {isEn ? 'Submit Entry' : 'Yarışmaya Katıl'}
-                </button>
+                {canSubmit && (
+                  <>
+                    <a
+                      href={WEEKLY_BEAT_URL}
+                      download="ozsound-acik-sahne-beat.mp3"
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                        darkMode
+                          ? 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]'
+                          : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#ff5500]'
+                      }`}
+                    >
+                      {isEn ? 'Download MP3' : 'MP3 İndir'}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopBeat();
+                        onJoinChallenge();
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(255,85,0,0.45)] hover:brightness-110"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {isEn ? 'Submit Entry' : 'Yarışmaya Katıl'}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

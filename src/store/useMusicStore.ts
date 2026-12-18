@@ -120,9 +120,12 @@ export interface ArtistProfileCustomization {
   events?: ArtistEvent[];
 }
 
+export type AccountRole = 'artist' | 'listener';
+
 export interface UserProfileData {
   displayName: string;
   bio: string;
+  accountRole?: AccountRole;
   avatarDataUrl?: string;
   instagram?: string;
   youtube?: string;
@@ -523,20 +526,22 @@ export const useMusicStore = create<MusicState>()(
             ...patch,
           };
           const artistKey = nextProfile.displayName.trim();
-          const nextArtistProfiles = artistKey
-            ? {
-                ...state.artistProfiles,
-                [artistKey]: {
-                  ...state.artistProfiles[artistKey],
-                  bio: nextProfile.bio,
-                  avatarDataUrl: nextProfile.avatarDataUrl,
-                  instagram: nextProfile.instagram,
-                  youtube: nextProfile.youtube,
-                  website: nextProfile.website,
-                  ownerUid: ownerUid || state.artistProfiles[artistKey]?.ownerUid,
-                },
-              }
-            : state.artistProfiles;
+          const isListenerRole = nextProfile.accountRole === 'listener';
+          const nextArtistProfiles =
+            artistKey && !isListenerRole
+              ? {
+                  ...state.artistProfiles,
+                  [artistKey]: {
+                    ...state.artistProfiles[artistKey],
+                    bio: nextProfile.bio,
+                    avatarDataUrl: nextProfile.avatarDataUrl,
+                    instagram: nextProfile.instagram,
+                    youtube: nextProfile.youtube,
+                    website: nextProfile.website,
+                    ownerUid: ownerUid || state.artistProfiles[artistKey]?.ownerUid,
+                  },
+                }
+              : state.artistProfiles;
           return {
             myProfile: nextProfile,
             artistProfiles: nextArtistProfiles,
@@ -658,6 +663,7 @@ export const useMusicStore = create<MusicState>()(
           myProfile: {
             displayName: '',
             bio: '',
+            accountRole: undefined,
             avatarDataUrl: undefined,
             instagram: '',
             youtube: '',

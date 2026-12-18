@@ -331,6 +331,15 @@ export default function App() {
   };
 
   const isAdmin = isAdminEmail(cloudUser?.email);
+  const isListener = Boolean(cloudUser) && !isAdmin && myProfile.accountRole === 'listener';
+
+  useEffect(() => {
+    if (isListener) {
+      if (tab === 'studyo') setTab('kesfet');
+      if (uploadOpen) setUploadOpen(false);
+      if (collabOpen) setCollabOpen(false);
+    }
+  }, [isListener, tab, uploadOpen, collabOpen]);
   const approvedTracks = useMemo(
     () => tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved'),
     [tracks]
@@ -485,6 +494,7 @@ export default function App() {
       .trim();
 
   const handleNavigateTab = (nextTab: NavTab, nextLibraryView: 'all' | 'liked' = 'all') => {
+    if (isListener && nextTab === 'studyo') return;
     setTab(nextTab);
     if (nextTab === 'kutuphane') {
       setLibraryView(nextLibraryView);
@@ -864,12 +874,13 @@ export default function App() {
     publishPublicProfile({
       displayName,
       bio: myProfile.bio,
+      accountRole: isAdmin ? 'artist' : myProfile.accountRole || 'artist',
       avatarDataUrl: myProfile.avatarDataUrl,
     }).catch(() => {});
     if (isAdmin) {
       publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.avatarDataUrl]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -950,7 +961,8 @@ export default function App() {
           return false;
         }
       })();
-      if (!alreadyDone && !useMusicStore.getState().myProfile.displayName?.trim()) {
+      const curProfile = useMusicStore.getState().myProfile;
+      if (!alreadyDone && (!curProfile.displayName?.trim() || !curProfile.accountRole)) {
         setArtistSetupOpen(true);
       }
     }, 1500);
@@ -1681,7 +1693,7 @@ export default function App() {
                   ['kesfet', t.discover],
                   ['trendler', lang === 'en' ? 'Charts' : 'Trendler'],
                   ['kutuphane', t.library],
-                  ['studyo', t.studio],
+                  ...(!isListener ? ([['studyo', t.studio]] as [NavTab, string][]) : []),
                 ] as [NavTab, string][]
               ).map(([key, label]) => (
                 <button
@@ -1744,26 +1756,28 @@ export default function App() {
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (!cloudUser) {
-                  setPendingUploadAfterSetup(true);
-                  handleGoogleSignIn();
-                  return;
-                }
-                if (!myProfile.displayName?.trim()) {
-                  setPendingUploadAfterSetup(true);
-                  setArtistSetupOpen(true);
-                  return;
-                }
-                setUploadOpen(true);
-              }}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              <span>{t.upload}</span>
-            </button>
+            {!isListener && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!cloudUser) {
+                    setPendingUploadAfterSetup(true);
+                    handleGoogleSignIn();
+                    return;
+                  }
+                  if (!myProfile.displayName?.trim() || !myProfile.accountRole) {
+                    setPendingUploadAfterSetup(true);
+                    setArtistSetupOpen(true);
+                    return;
+                  }
+                  setUploadOpen(true);
+                }}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>{t.upload}</span>
+              </button>
+            )}
 
             {cloudUser ? (
               <div className="flex shrink-0 items-center gap-1.5">
@@ -1937,7 +1951,7 @@ export default function App() {
                     <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                       {lang === 'en' ? 'Quick Menu' : 'Hızlı Menü'}
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className={`grid ${isListener ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5`}>
                       <button
                         type="button"
                         onClick={() => {
@@ -1957,21 +1971,23 @@ export default function App() {
                           {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
                         </span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCollabOpen(true);
-                          setSettingsOpen(false);
-                        }}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
-                          darkMode
-                            ? `${borderCls} bg-white/[0.03] text-neutral-200`
-                            : 'border-neutral-200 bg-neutral-100 text-neutral-800'
-                        }`}
-                      >
-                        <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
-                        <span>Collab</span>
-                      </button>
+                      {!isListener && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCollabOpen(true);
+                            setSettingsOpen(false);
+                          }}
+                          className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
+                            darkMode
+                              ? `${borderCls} bg-white/[0.03] text-neutral-200`
+                              : 'border-neutral-200 bg-neutral-100 text-neutral-800'
+                          }`}
+                        >
+                          <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
+                          <span>Collab</span>
+                        </button>
+                      )}
                     </div>
                     <div className="flex items-center justify-between gap-1.5 pt-0.5">
                       <button
@@ -2218,18 +2234,20 @@ export default function App() {
               />
               {t.queue}
             </button>
-            <button
-              type="button"
-              onClick={() => setCollabOpen(true)}
-              className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
-                darkMode
-                  ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
-                  : 'text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950'
-              }`}
-            >
-              <Handshake className={`h-4 w-4 ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`} />
-              Collab
-            </button>
+            {!isListener && (
+              <button
+                type="button"
+                onClick={() => setCollabOpen(true)}
+                className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition ${
+                  darkMode
+                    ? 'text-neutral-400 hover:bg-white/[0.04] hover:text-white'
+                    : 'text-neutral-700 hover:bg-neutral-200/60 hover:text-neutral-950'
+                }`}
+              >
+                <Handshake className={`h-4 w-4 ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`} />
+                Collab
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setOpenMicOpen(true)}
@@ -2368,17 +2386,19 @@ export default function App() {
               <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
               {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
             </button>
-            <button
-              type="button"
-              onClick={() => setCollabOpen(true)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                darkMode
-                  ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
-              }`}
-            >
-              <Handshake className="h-3.5 w-3.5 text-[#ff5500]" /> Collab
-            </button>
+            {!isListener && (
+              <button
+                type="button"
+                onClick={() => setCollabOpen(true)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  darkMode
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+                }`}
+              >
+                <Handshake className="h-3.5 w-3.5 text-[#ff5500]" /> Collab
+              </button>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <a
@@ -2411,8 +2431,10 @@ export default function App() {
               ['kutuphane', lang === 'en' ? 'Library' : 'Kütüphane', Heart],
               ['kuyruk', lang === 'en' ? 'Queue' : 'Kuyruk', ListOrdered],
               ['listeler', lang === 'en' ? 'Playlists' : 'Listeler', ListMusic],
-              ['studyo', lang === 'en' ? 'Studio' : 'Stüdyo', BarChart3],
-            ] as const
+              ...(!isListener
+                ? ([['studyo', lang === 'en' ? 'Studio' : 'Stüdyo', BarChart3]] as const)
+                : ([] as const)),
+            ] as readonly (readonly [NavTab, string, typeof Compass])[]
           ).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -2654,6 +2676,7 @@ export default function App() {
                 }
               }
               for (const p of publicProfiles) {
+                if (p.accountRole === 'listener' && !p.isVerifiedAdmin) continue;
                 const key = normalizeArtistKey(p.displayName);
                 if (!key || byKey.has(key)) continue;
                 byKey.set(key, {
@@ -2989,6 +3012,15 @@ export default function App() {
                 isFollowed={followedArtists.includes(selectedArtist)}
                 cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
                 isVerified={isArtistVerified(selectedArtist)}
+                isListenerProfile={(() => {
+                  const pub = publicProfiles.find(
+                    (p) => normalizeArtistKey(p.displayName) === normalizeArtistKey(selectedArtist)
+                  );
+                  const hasTracks = approvedTracks.some(
+                    (t) => normalizeArtistKey(t.artist) === normalizeArtistKey(selectedArtist)
+                  );
+                  return Boolean(pub?.accountRole === 'listener' && !hasTracks && !pub.isVerifiedAdmin);
+                })()}
                 darkMode={darkMode}
                 lang={lang}
                 canEdit={Boolean(
@@ -4168,7 +4200,7 @@ export default function App() {
         )}
 
         {/* 4. SANATÇI STÜDYOSU */}
-        {tab === 'studyo' && (
+        {tab === 'studyo' && !isListener && (
           <section className="space-y-5">
             {/* Yönetici Onay Paneli (Yalnızca ozsoundofficial@gmail.com) */}
             {isAdmin && (
@@ -4511,18 +4543,22 @@ export default function App() {
       <ArtistSetupModal
         isOpen={artistSetupOpen}
         darkMode={darkMode}
+        lang={lang}
         defaultName={myProfile.displayName || cloudUser?.displayName || ''}
-        onSave={(artistName, bio) => {
-          updateMyProfile({ displayName: artistName, bio }, cloudUser?.uid);
+        initialRole={pendingUploadAfterSetup ? 'artist' : myProfile.accountRole || 'listener'}
+        onSave={(displayName, bio, accountRole) => {
+          updateMyProfile({ displayName, bio, accountRole }, cloudUser?.uid);
           try {
             window.localStorage.setItem('ozsound-artist-setup-done', '1');
           } catch {
             // Sessizce geç
           }
           setArtistSetupOpen(false);
-          if (pendingUploadAfterSetup) {
+          if (pendingUploadAfterSetup && accountRole === 'artist') {
             setPendingUploadAfterSetup(false);
             setUploadOpen(true);
+          } else {
+            setPendingUploadAfterSetup(false);
           }
         }}
         onClose={() => {
@@ -4532,7 +4568,7 @@ export default function App() {
       />
 
       <UploadTrackModal
-        isOpen={uploadOpen}
+        isOpen={uploadOpen && !isListener}
         darkMode={darkMode}
         lang={lang}
         artistName={myProfile.displayName || cloudUser?.displayName || (lang === 'en' ? 'Independent Artist' : 'Bağımsız Sanatçı')}
@@ -4728,6 +4764,7 @@ export default function App() {
         isOpen={openMicOpen}
         darkMode={darkMode}
         lang={lang}
+        canSubmit={!isListener}
         tracks={approvedTracks}
         repostCounts={reposts.reduce<Record<string, number>>((acc, rp) => {
           acc[rp.trackId] = (acc[rp.trackId] || 0) + 1;
@@ -4747,7 +4784,7 @@ export default function App() {
       />
 
       <CollabBoardModal
-        isOpen={collabOpen}
+        isOpen={collabOpen && !isListener}
         darkMode={darkMode}
         lang={lang}
         posts={collabPosts}
