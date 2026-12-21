@@ -20,6 +20,7 @@ import {
   ListPlus,
   LogIn,
   LogOut,
+  MessageCircle,
   MessageSquare,
   Moon,
   MoreHorizontal,
@@ -81,6 +82,7 @@ import {
   subscribeCommunityComments,
   subscribeCommunityReposts,
   subscribeCommunityTracks,
+  subscribeDirectChats,
   subscribeListeningRoom,
   subscribePublicProfiles,
   subscribeVerifiedArtists,
@@ -89,6 +91,7 @@ import {
   uploadCommunityAudioChunks,
   type CloudFollowEvent,
   type CloudRepost,
+  type DirectChatThread,
   type PublicAccountProfile,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
@@ -102,6 +105,7 @@ import { QrShareModal } from './components/QrShareModal';
 import { CarModeModal } from './components/CarModeModal';
 import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
 import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
+import { DirectMessagesModal } from './components/DirectMessagesModal';
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { ChartsPanel } from './components/ChartsPanel';
@@ -221,6 +225,9 @@ export default function App() {
   const [openMicOpen, setOpenMicOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [dmModalOpen, setDmModalOpen] = useState(false);
+  const [dmInitialPeerUid, setDmInitialPeerUid] = useState<string | null>(null);
+  const [directChats, setDirectChats] = useState<DirectChatThread[]>([]);
   const [introOpen, setIntroOpen] = useState<boolean>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -881,6 +888,46 @@ export default function App() {
       unsubPublicProfiles();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
+
+  // Kullanıcının direkt mesaj (DM) sohbetlerini canlı dinle
+  useEffect(() => {
+    if (!cloudUser) {
+      setDirectChats([]);
+      return;
+    }
+    const unsub = subscribeDirectChats(cloudUser.uid, (threads) => {
+      setDirectChats(threads);
+    });
+    return () => unsub();
+  }, [cloudUser]);
+
+  // Karşılıklı takipleşen kullanıcılar (sadece mutual followers mesajlaşabilir)
+  const mutualProfiles = useMemo(() => {
+    if (!cloudUser) return [] as PublicAccountProfile[];
+    const myName = myProfile.displayName || cloudUser.displayName || '';
+    const myKey = normalizeArtistKey(myName);
+    if (!myKey) return [] as PublicAccountProfile[];
+    const iFollowKeys = new Set<string>(followedArtists.map((a) => normalizeArtistKey(a)));
+    const followsMeUids = new Set<string>();
+    for (const fe of cloudFollowEvents) {
+      if (fe.followerUid === cloudUser.uid && fe.artistKey) {
+        iFollowKeys.add(fe.artistKey);
+      }
+      if (fe.artistKey === myKey && fe.followerUid) {
+        followsMeUids.add(fe.followerUid);
+      }
+    }
+    return publicProfiles.filter((p) => {
+      if (p.uid === cloudUser.uid) return false;
+      const peerKey = normalizeArtistKey(p.displayName);
+      return Boolean(peerKey && iFollowKeys.has(peerKey) && followsMeUids.has(p.uid));
+    });
+  }, [cloudUser, myProfile.displayName, followedArtists, cloudFollowEvents, publicProfiles]);
+
+  const unreadDmCount = useMemo(() => {
+    if (!cloudUser) return 0;
+    return directChats.filter((t) => t.unreadBy.includes(cloudUser.uid)).length;
+  }, [directChats, cloudUser]);
 
   // Not: Silinen/reddedilen şarkıların geri yüklenmemesi için otomatik backfill kapalıdır.
 
@@ -1846,6 +1893,33 @@ export default function App() {
                 <span className="hidden sm:inline">{t.signIn}</span>
               </button>
             )}
+
+            {/* Mesajlar & Beraber Dinle (Karşılıklı Takip DM) */}
+            <button
+              type="button"
+              onClick={() => {
+                setDmInitialPeerUid(null);
+                setDmModalOpen(true);
+                setNotifOpen(false);
+                setSettingsOpen(false);
+              }}
+              aria-label={lang === 'en' ? 'Messages' : 'Mesajlar'}
+              title={lang === 'en' ? 'Messages & Listen Together' : 'Mesajlar & Beraber Dinle'}
+              className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                dmModalOpen
+                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-white/20 hover:text-white'
+                    : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              {unreadDmCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#ff5500] px-1 text-[9px] font-extrabold text-white shadow-[0_0_8px_rgba(255,85,0,0.9)]">
+                  {unreadDmCount > 9 ? '9+' : unreadDmCount}
+                </span>
+              )}
+            </button>
 
             <div className="relative hidden sm:block">
               <button
@@ -3098,6 +3172,37 @@ export default function App() {
                   updateArtistProfile(selectedArtist, { ...patch, ownerUid: cloudUser?.uid })
                 }
                 onToggleFollow={() => handleToggleFollow(selectedArtist)}
+                isMutualFollow={Boolean(
+                  cloudUser &&
+                    mutualProfiles.some(
+                      (p) =>
+                        normalizeArtistKey(p.displayName) ===
+                        normalizeArtistKey(selectedArtist)
+                    )
+                )}
+                onMessageClick={(() => {
+                  if (!cloudUser) return undefined;
+                  const pub = publicProfiles.find(
+                    (p) =>
+                      normalizeArtistKey(p.displayName) ===
+                      normalizeArtistKey(selectedArtist)
+                  );
+                  if (!pub || pub.uid === cloudUser.uid) return undefined;
+                  const isMutual = mutualProfiles.some((p) => p.uid === pub.uid);
+                  return () => {
+                    if (!isMutual) {
+                      showToast(
+                        'error',
+                        lang === 'en'
+                          ? 'You must follow each other to send messages.'
+                          : 'Mesajlaşmak için karşılıklı takipleşmeniz gerekir.'
+                      );
+                      return;
+                    }
+                    setDmInitialPeerUid(pub.uid);
+                    setDmModalOpen(true);
+                  };
+                })()}
                 onPlayTrack={handleTrackPlayClick}
                 onUndoRepost={(repostId) => {
                   deleteCommunityRepost(repostId)
@@ -4920,6 +5025,64 @@ export default function App() {
           );
         }}
         onClose={() => setRoomModalOpen(false)}
+      />
+
+      <DirectMessagesModal
+        isOpen={dmModalOpen}
+        darkMode={darkMode}
+        lang={lang}
+        currentUserUid={cloudUser?.uid}
+        currentUserName={myProfile.displayName || cloudUser?.displayName || 'Dinleyici'}
+        currentUserAvatar={myProfile.avatarDataUrl || cloudUser?.photoURL || undefined}
+        mutualProfiles={mutualProfiles}
+        allProfiles={publicProfiles}
+        threads={directChats}
+        tracks={approvedTracks}
+        activeTrack={activeTrack}
+        initialPeerUid={dmInitialPeerUid}
+        onPlayTrack={(trackId) => {
+          const found = approvedTracks.find((tr) => tr.id === trackId);
+          if (found) {
+            handleTrackPlayClick(found);
+            showToast(
+              'success',
+              lang === 'en' ? `Playing: ${found.title}` : `Çalınıyor: ${found.title}`
+            );
+          } else {
+            showToast(
+              'error',
+              lang === 'en' ? 'Track not found.' : 'Parça bulunamadı.'
+            );
+          }
+        }}
+        onStartListenTogether={async () => {
+          const track = activeTrack || approvedTracks[0];
+          if (!track || !cloudUser) return null;
+          const code = activeRoomCode || `OZ-${1000 + Math.floor(Math.random() * 9000)}`;
+          await createOrUpdateListeningRoom({
+            code,
+            hostName: myProfile.displayName || cloudUser.displayName || 'Dinleyici',
+            trackId: track.id,
+            trackTitle: track.title,
+            trackArtist: track.artist,
+            isPlaying,
+            positionSec: Math.floor(currentTime),
+          });
+          setActiveRoomCode(code);
+          return {
+            roomCode: code,
+            trackTitle: track.title,
+            trackArtist: track.artist,
+          };
+        }}
+        onJoinListeningRoom={async (code) => {
+          const exists = await checkListeningRoomExists(code);
+          if (!exists) return false;
+          setActiveRoomCode(code);
+          setRoomModalOpen(true);
+          return true;
+        }}
+        onClose={() => setDmModalOpen(false)}
       />
 
       {/* iOS, Windows & Android Ana Ekrana Ekle Rehber Penceresi */}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, Pencil, Play, Plus, Repeat2, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
+import { Calendar, Camera, Check, ExternalLink, Link2, MapPin, MessageCircle, Pencil, Play, Plus, Repeat2, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -96,6 +96,8 @@ interface ArtistProfilePanelProps {
   customProfile?: ArtistProfileCustomization;
   onSaveProfile: (patch: ArtistProfileCustomization) => void;
   onToggleFollow: () => void;
+  isMutualFollow?: boolean;
+  onMessageClick?: () => void;
   onPlayTrack: (track: Track) => void;
   onUndoRepost?: (repostId: string) => void;
   onClose: () => void;
@@ -117,6 +119,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   customProfile,
   onSaveProfile,
   onToggleFollow,
+  isMutualFollow = false,
+  onMessageClick,
   onPlayTrack,
   onUndoRepost,
   onClose,
@@ -276,6 +280,29 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </>
             )}
           </button>
+          {onMessageClick && (
+            <button
+              type="button"
+              onClick={onMessageClick}
+              title={
+                isMutualFollow
+                  ? isEn
+                    ? 'Send message, share tracks or listen together'
+                    : 'Mesaj gönder, şarkı öner veya beraber dinle'
+                  : isEn
+                    ? 'Mutual follow required to message'
+                    : 'Mesajlaşmak için karşılıklı takipleşmeniz gerekir'
+              }
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
+                isMutualFollow
+                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff6a1a] hover:bg-[#ff5500]/25'
+                  : `${pillCls} opacity-75`
+              }`}
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              {isEn ? 'Message' : 'Mesaj'}
+            </button>
+          )}
           <button
             type="button"
             onClick={handleCopyProfileLink}

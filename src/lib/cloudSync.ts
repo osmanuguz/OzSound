@@ -10,6 +10,8 @@ import {
 } from 'firebase/auth';
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -23,6 +25,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import type { Playlist, Track, TrackComment } from '../types/music';
 
@@ -626,7 +629,7 @@ export function subscribeCloudFollowerCounts(
       onCounts(counts);
       if (onFollowEvents) {
         events.sort((a, b) => b.createdAtMs - a.createdAtMs);
-        onFollowEvents(events.slice(0, 40));
+        onFollowEvents(events);
       }
     },
     (err) => console.warn('Takipçi sayısı dinleme uyarısı:', err)
@@ -690,6 +693,7 @@ export async function publishPublicProfile(profile: {
     {
       uid: auth.currentUser.uid,
       displayName: name,
+      artistKey: normalizeArtistKey(name),
       bio: (profile.bio || '').slice(0, 240),
       accountRole: profile.accountRole === 'listener' ? 'listener' : 'artist',
       avatarDataUrl: profile.avatarDataUrl || '',
@@ -920,4 +924,232 @@ export async function sendListeningRoomMessage(
     },
   ];
   await setDoc(ref, { messages: next, updatedAtMs: Date.now() }, { merge: true });
+}
+
+// ---------- Dinleyiciler Arası Özel Mesajlaşma (DM), Şarkı Önerme & Beraber Dinleme ----------
+
+export type DirectChatMessageType = 'text' | 'track' | 'room_invite';
+
+export interface DirectChatMessage {
+  id: string;
+  senderUid: string;
+  senderName: string;
+  type: DirectChatMessageType;
+  text: string;
+  trackId?: string;
+  trackTitle?: string;
+  trackArtist?: string;
+  trackCoverUrl?: string;
+  roomCode?: string;
+  createdAtMs: number;
+}
+
+export interface DirectChatThread {
+  chatId: string;
+  participants: string[];
+  participantNames: Record<string, string>;
+  participantAvatars: Record<string, string>;
+  lastMessageText: string;
+  lastMessageType: DirectChatMessageType;
+  lastSenderUid: string;
+  lastMessageAtMs: number;
+  unreadBy: string[];
+}
+
+export function buildDirectChatId(uidA: string, uidB: string): string {
+  return uidA < uidB ? `${uidA}__${uidB}` : `${uidB}__${uidA}`;
+}
+
+export function subscribeDirectChats(
+  uid: string,
+  cb: (threads: DirectChatThread[]) => void
+): () => void {
+  const q = query(
+    collection(db, 'direct_chats'),
+    where('participants', 'array-contains', uid)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const threads: DirectChatThread[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const participants = Array.isArray(d.participants)
+          ? d.participants.map((p: unknown) => String(p))
+          : [];
+        if (participants.length !== 2) return;
+        const rawType = String(d.lastMessageType || 'text');
+        const lastMessageType: DirectChatMessageType =
+          rawType === 'track' || rawType === 'room_invite' ? rawType : 'text';
+        threads.push({
+          chatId: docSnap.id,
+          participants,
+          participantNames:
+            d.participantNames && typeof d.participantNames === 'object'
+              ? (d.participantNames as Record<string, string>)
+              : {},
+          participantAvatars:
+            d.participantAvatars && typeof d.participantAvatars === 'object'
+              ? (d.participantAvatars as Record<string, string>)
+              : {},
+          lastMessageText: String(d.lastMessageText || ''),
+          lastMessageType,
+          lastSenderUid: String(d.lastSenderUid || ''),
+          lastMessageAtMs: Number(d.lastMessageAtMs || 0),
+          unreadBy: Array.isArray(d.unreadBy)
+            ? d.unreadBy.map((u: unknown) => String(u))
+            : [],
+        });
+      });
+      threads.sort((a, b) => b.lastMessageAtMs - a.lastMessageAtMs);
+      cb(threads);
+    },
+    (err) => console.warn('Direkt mesajlar dinleme uyarısı:', err)
+  );
+}
+
+export function subscribeDirectChatMessages(
+  chatId: string,
+  cb: (messages: DirectChatMessage[]) => void
+): () => void {
+  const q = query(
+    collection(db, 'direct_chats', chatId, 'messages'),
+    orderBy('createdAtMs', 'asc'),
+    limit(120)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: DirectChatMessage[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const rawType = String(d.type || 'text');
+        const type: DirectChatMessageType =
+          rawType === 'track' || rawType === 'room_invite' ? rawType : 'text';
+        list.push({
+          id: docSnap.id,
+          senderUid: String(d.senderUid || ''),
+          senderName: String(d.senderName || 'Dinleyici'),
+          type,
+          text: String(d.text || ''),
+          trackId: d.trackId ? String(d.trackId) : undefined,
+          trackTitle: d.trackTitle ? String(d.trackTitle) : undefined,
+          trackArtist: d.trackArtist ? String(d.trackArtist) : undefined,
+          trackCoverUrl: sanitizeSafeImageUrl(d.trackCoverUrl),
+          roomCode: d.roomCode ? String(d.roomCode) : undefined,
+          createdAtMs: Number(d.createdAtMs || 0),
+        });
+      });
+      cb(list);
+    },
+    (err) => console.warn('Mesaj geçmişi dinleme uyarısı:', err)
+  );
+}
+
+export async function ensureDirectChat(params: {
+  myUid: string;
+  myName: string;
+  myAvatar?: string;
+  peerUid: string;
+  peerName: string;
+  peerAvatar?: string;
+}): Promise<string> {
+  const chatId = buildDirectChatId(params.myUid, params.peerUid);
+  const participants =
+    params.myUid < params.peerUid
+      ? [params.myUid, params.peerUid]
+      : [params.peerUid, params.myUid];
+  const ref = doc(db, 'direct_chats', chatId);
+  const existing = await getDoc(ref);
+  if (!existing.exists()) {
+    await setDoc(ref, {
+      participants,
+      participantNames: {
+        [params.myUid]: params.myName.slice(0, 80),
+        [params.peerUid]: params.peerName.slice(0, 80),
+      },
+      participantAvatars: {
+        [params.myUid]: params.myAvatar || '',
+        [params.peerUid]: params.peerAvatar || '',
+      },
+      lastMessageText: '',
+      lastMessageType: 'text',
+      lastSenderUid: '',
+      lastMessageAtMs: Date.now(),
+      unreadBy: [],
+    });
+  }
+  return chatId;
+}
+
+export async function sendDirectMessage(params: {
+  myUid: string;
+  myName: string;
+  myAvatar?: string;
+  peerUid: string;
+  peerName: string;
+  peerAvatar?: string;
+  type: DirectChatMessageType;
+  text: string;
+  trackId?: string;
+  trackTitle?: string;
+  trackArtist?: string;
+  trackCoverUrl?: string;
+  roomCode?: string;
+}): Promise<void> {
+  if (!auth.currentUser || auth.currentUser.uid !== params.myUid) return;
+  const chatId = await ensureDirectChat(params);
+  const now = Date.now();
+  const cleanText = params.text.trim().slice(0, 1000);
+  const safeCover = sanitizeSafeImageUrl(params.trackCoverUrl) || '';
+
+  const msgPayload: Record<string, unknown> = {
+    senderUid: params.myUid,
+    senderName: (params.myName || 'Dinleyici').slice(0, 80),
+    type: params.type,
+    text: cleanText,
+    createdAtMs: now,
+  };
+  if (params.type === 'track') {
+    msgPayload.trackId = (params.trackId || '').slice(0, 120);
+    msgPayload.trackTitle = (params.trackTitle || '').slice(0, 150);
+    msgPayload.trackArtist = (params.trackArtist || '').slice(0, 100);
+    if (safeCover) msgPayload.trackCoverUrl = safeCover;
+  } else if (params.type === 'room_invite') {
+    msgPayload.roomCode = (params.roomCode || '').slice(0, 30);
+    msgPayload.trackTitle = (params.trackTitle || '').slice(0, 150);
+    msgPayload.trackArtist = (params.trackArtist || '').slice(0, 100);
+  }
+
+  await addDoc(collection(db, 'direct_chats', chatId, 'messages'), msgPayload);
+
+  const previewText =
+    params.type === 'track'
+      ? `🎵 ${params.trackTitle || 'Şarkı önerisi'}`
+      : params.type === 'room_invite'
+        ? `📻 Beraber dinle daveti (${params.roomCode || ''})`
+        : cleanText;
+
+  await updateDoc(doc(db, 'direct_chats', chatId), {
+    participantNames: {
+      [params.myUid]: params.myName.slice(0, 80),
+      [params.peerUid]: params.peerName.slice(0, 80),
+    },
+    participantAvatars: {
+      [params.myUid]: params.myAvatar || '',
+      [params.peerUid]: params.peerAvatar || '',
+    },
+    lastMessageText: previewText.slice(0, 300),
+    lastMessageType: params.type,
+    lastSenderUid: params.myUid,
+    lastMessageAtMs: now,
+    unreadBy: arrayUnion(params.peerUid),
+  });
+}
+
+export async function markDirectChatRead(chatId: string, uid: string): Promise<void> {
+  if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+  await updateDoc(doc(db, 'direct_chats', chatId), {
+    unreadBy: arrayRemove(uid),
+  }).catch(() => {});
 }

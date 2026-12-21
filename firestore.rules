@@ -216,6 +216,49 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // Dinleyiciler arası özel mesajlaşma, şarkı önerme ve beraber dinleme davetleri
+    match /direct_chats/{chatId} {
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+      allow get: if isSignedIn() && (
+        resource == null
+        || request.auth.uid in resource.data.participants
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && isSafeOptionalStr(request.resource.data, 'lastMessageText', 300)
+        && isSafeOptionalStr(request.resource.data, 'lastMessageType', 30);
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants
+        && isSafeOptionalStr(request.resource.data, 'lastMessageText', 300)
+        && isSafeOptionalStr(request.resource.data, 'lastMessageType', 30);
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn()
+          && exists(/databases/$(database)/documents/direct_chats/$(chatId))
+          && request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participants;
+        allow create: if isSignedIn()
+          && exists(/databases/$(database)/documents/direct_chats/$(chatId))
+          && request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participants
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.type in ['text', 'track', 'room_invite']
+          && isSafeOptionalStr(request.resource.data, 'senderName', 80)
+          && isSafeOptionalStr(request.resource.data, 'text', 1000)
+          && isSafeOptionalStr(request.resource.data, 'trackId', 120)
+          && isSafeOptionalStr(request.resource.data, 'trackTitle', 150)
+          && isSafeOptionalStr(request.resource.data, 'trackArtist', 100)
+          && isSafeOptionalStr(request.resource.data, 'roomCode', 30)
+          && isSafeImageField(request.resource.data, 'trackCoverUrl', 450000);
+        allow update: if false;
+        allow delete: if isAdmin()
+          || (isSignedIn() && resource.data.senderUid == request.auth.uid);
+      }
+    }
+
     // Tanımsız tüm diğer koleksiyonlara varsayılan tam erişim engeli
     match /{document=**} {
       allow read, write: if false;
