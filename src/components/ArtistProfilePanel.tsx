@@ -321,7 +321,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
         <div className="relative z-10 mt-10 space-y-1.5">
           {effectiveVerified && (
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
-              <VerifiedBadge size="sm" />
+              <VerifiedBadge size={16} />
               <span>{isEn ? 'Verified by OzSound' : 'OzSound Doğrulandı'}</span>
             </div>
           )}
