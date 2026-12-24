@@ -113,6 +113,7 @@ export interface ArtistEvent {
 export interface ArtistProfileCustomization {
   bio?: string;
   avatarDataUrl?: string;
+  bannerDataUrl?: string;
   ownerUid?: string;
   instagram?: string;
   youtube?: string;

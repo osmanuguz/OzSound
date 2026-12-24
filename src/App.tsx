@@ -113,6 +113,7 @@ import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { VerifiedBadge } from './components/VerifiedBadge';
 import { OpenMicModal } from './components/OpenMicModal';
+import { TrackDetailView } from './components/TrackDetailView';
 import { ArtistRoadmapCard } from './components/ArtistRoadmapCard';
 import { type Track } from './types/music';
 
@@ -214,6 +215,7 @@ export default function App() {
   const [onlyFollowing, setOnlyFollowing] = useState(false);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
+  const [selectedDetailTrackId, setSelectedDetailTrackId] = useState<string | null>(null);
   const [detailSubTab, setDetailSubTab] = useState<'lyrics' | 'comments' | 'tools'>('lyrics');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [artistSetupOpen, setArtistSetupOpen] = useState(false);
@@ -2124,7 +2126,7 @@ export default function App() {
                         <Download className="h-3 w-3" /> AppGallery
                       </a>
                       <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.4.0-release.apk"
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.0-release.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2425,7 +2427,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.4.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2523,7 +2525,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.4.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2592,8 +2594,63 @@ export default function App() {
         {/* 1. KEŞFET */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
+            {/* Konsept C — Sinematik Parça / Albüm Detay Görünümü */}
+            {selectedDetailTrackId && (() => {
+              const detailTrack = approvedTracks.find((tr) => tr.id === selectedDetailTrackId);
+              if (!detailTrack) return null;
+              const autoAuthor =
+                myProfile.displayName.trim() ||
+                cloudUser?.displayName?.trim() ||
+                (cloudUser?.email ? cloudUser.email.split('@')[0] : '') ||
+                (lang === 'en' ? 'Listener' : 'Dinleyici');
+              return (
+                <TrackDetailView
+                  track={detailTrack}
+                  allTracks={approvedTracks}
+                  activeTrackId={activeTrackId}
+                  isPlaying={isPlaying}
+                  shuffle={shuffle}
+                  darkMode={darkMode}
+                  lang={lang}
+                  repostCount={reposts.filter((r) => r.trackId === detailTrack.id).length}
+                  commentAuthorName={autoAuthor}
+                  onBack={() => setSelectedDetailTrackId(null)}
+                  onPlayTrack={handleTrackPlayClick}
+                  onToggleShuffle={toggleShuffle}
+                  onToggleLike={toggleLike}
+                  onOpenRepost={(tr) => {
+                    setRepostTarget(tr);
+                    setRepostNote('');
+                  }}
+                  onCopyLink={(tr) => {
+                    const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
+                    navigator.clipboard?.writeText(url).catch(() => {});
+                    showToast(
+                      'success',
+                      lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
+                    );
+                  }}
+                  onSelectArtist={(artistName) => {
+                    setSelectedDetailTrackId(null);
+                    setSelectedArtist(artistName);
+                  }}
+                  onAddComment={(trackId, text) => {
+                    const sec = activeTrackId === trackId ? Math.floor(currentTime) : 0;
+                    addComment(trackId, autoAuthor, text, sec);
+                    if (cloudUser) {
+                      publishCommunityComment(trackId, autoAuthor, text, sec).catch(() => {});
+                    }
+                  }}
+                  onSeekToTimestamp={(tr, sec) => {
+                    if (activeTrackId !== tr.id) handleTrackPlayClick(tr);
+                    handleSeek(sec);
+                  }}
+                />
+              );
+            })()}
+
             {/* Option A: Sahne Işığı & Koyu Cam Hero Vitrini */}
-            {!selectedArtist && !searchQuery.trim() && approvedTracks.length > 0 && (() => {
+            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && approvedTracks.length > 0 && (() => {
               const hero =
                 (activeTrack && (activeTrack.moderationStatus ?? 'approved') === 'approved'
                   ? activeTrack
@@ -2706,53 +2763,88 @@ export default function App() {
               );
             })()}
 
-            {/* Seçenek A: Hızlı Miks Bölümü (Yalnızca ana Keşfet akışında) */}
-            {!selectedArtist && !searchQuery.trim() && (
-              <div className="space-y-2.5">
-                <h2 className="text-sm font-bold tracking-tight">
-                  {lang === 'en' ? 'Quick Mix' : 'Hızlı Miks'}
-                </h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  {MOOD_MIXES.map((mood) => {
-                    const moodLabel =
-                      lang === 'en'
-                        ? ({
-                            gece: 'Night Drive',
-                            odak: 'Focus & Coding',
-                            enerji: 'Energetic',
-                            sakin: 'Calm Acoustic',
-                          }[mood.id] || mood.label)
-                        : mood.label;
-                    return (
-                      <button
-                        key={mood.id}
-                        type="button"
-                        onClick={() => {
-                          const matched = approvedTracks.filter((t) => mood.genres.includes(t.genre));
-                          if (matched.length === 0) return;
-                          matched.slice(1).forEach((t) => addToUpNext(t.id));
-                          handleTrackPlayClick(matched[0]);
-                        }}
-                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition hover:border-[#ff5500]/60 ${
-                          darkMode
-                            ? 'border-white/10 bg-white/[0.04] text-neutral-200 backdrop-blur-md hover:text-white'
-                            : 'border-neutral-200 bg-white text-neutral-800 hover:text-[#ff5500]'
-                        }`}
-                      >
-                        <Play className="h-3 w-3 fill-current text-[#ff5500]" />
-                        {moodLabel}
-                      </button>
-                    );
-                  })}
+            {/* Konsept C: Editoryal Kare Kapak Vitrini (Basınca Sinematik Parça Detayı açılır) */}
+            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && approvedTracks.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-extrabold tracking-tight sm:text-base">
+                    {lang === 'en' ? 'Featured Releases' : 'Öne Çıkan Parçalar'}
+                  </h2>
                   {selectedTag && (
                     <button
                       type="button"
                       onClick={() => setSelectedTag(null)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#ff5500] px-2.5 py-1.5 text-xs font-semibold text-white"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-2.5 py-1 text-xs font-semibold text-white"
                     >
                       #{selectedTag} <X className="h-3 w-3" />
                     </button>
                   )}
+                </div>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {filteredTracks.slice(0, 10).map((tr) => {
+                    const isCurr = activeTrackId === tr.id;
+                    return (
+                      <div
+                        key={`grid-${tr.id}`}
+                        onClick={() => setSelectedDetailTrackId(tr.id)}
+                        className="group cursor-pointer space-y-2.5"
+                      >
+                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-white/10 shadow-lg transition duration-300 group-hover:border-[#ff5500]/50">
+                          {tr.coverImageUrl ? (
+                            <img
+                              src={tr.coverImageUrl}
+                              alt={tr.title}
+                              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500] via-[#3a1608] to-[#0b0b0f] text-3xl font-black text-white">
+                              {tr.title.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleTrackPlayClick(tr);
+                            }}
+                            aria-label={isCurr && isPlaying ? 'Duraklat' : 'Oynat'}
+                            className={`absolute bottom-2.5 right-2.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition duration-200 ${
+                              isCurr
+                                ? 'translate-y-0 opacity-100'
+                                : 'translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            {isCurr && isPlaying ? (
+                              <Pause className="h-4 w-4 fill-current" />
+                            ) : (
+                              <Play className="ml-0.5 h-4 w-4 fill-current" />
+                            )}
+                          </button>
+                        </div>
+                        <div className="min-w-0 px-0.5">
+                          <div
+                            className={`truncate text-sm font-bold leading-snug ${
+                              isCurr ? 'text-[#ff5500]' : ''
+                            }`}
+                          >
+                            {tr.title}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedArtist(tr.artist);
+                            }}
+                            className={`mt-0.5 block max-w-full cursor-pointer truncate text-left text-xs hover:underline ${
+                              darkMode ? 'text-neutral-400' : 'text-neutral-500'
+                            }`}
+                          >
+                            {tr.artist}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -3122,7 +3214,7 @@ export default function App() {
               );
             })()}
 
-            {selectedArtist && (
+            {!selectedDetailTrackId && selectedArtist && (
               <ArtistProfilePanel
                 artist={selectedArtist}
                 tracks={approvedTracks}
@@ -3204,6 +3296,10 @@ export default function App() {
                   };
                 })()}
                 onPlayTrack={handleTrackPlayClick}
+                onOpenTrackDetail={(tr) => {
+                  setSelectedArtist(null);
+                  setSelectedDetailTrackId(tr.id);
+                }}
                 onUndoRepost={(repostId) => {
                   deleteCommunityRepost(repostId)
                     .then(() =>
@@ -3218,8 +3314,8 @@ export default function App() {
               />
             )}
 
-            {/* Seçenek A: İnce Cam Yatay Parça Satırları (sanatçı profili açıkken çift liste oluşmaması için gizlenir) */}
-            {!selectedArtist && (
+            {/* Seçenek A: İnce Cam Yatay Parça Satırları (sanatçı profili veya detay açıkken gizlenir) */}
+            {!selectedDetailTrackId && !selectedArtist && (
             <div className="space-y-2.5">
               {filteredTracks.map((track, idx) => {
                 const isCurrent = activeTrackId === track.id;
@@ -5158,7 +5254,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.4.0-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"

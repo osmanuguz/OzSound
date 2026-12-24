@@ -1,0 +1,402 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Heart, Pause, Play, Repeat2, Share2, Shuffle } from 'lucide-react';
+import type { Track } from '../types/music';
+import { formatTime } from '../store/useMusicStore';
+import type { AppLang } from '../lib/i18n';
+
+interface TrackDetailViewProps {
+  track: Track;
+  allTracks: Track[];
+  activeTrackId: string | null;
+  isPlaying: boolean;
+  shuffle: boolean;
+  darkMode: boolean;
+  lang: AppLang;
+  repostCount: number;
+  commentAuthorName: string;
+  onBack: () => void;
+  onPlayTrack: (track: Track) => void;
+  onToggleShuffle: () => void;
+  onToggleLike: (trackId: string) => void;
+  onOpenRepost: (track: Track) => void;
+  onCopyLink: (track: Track) => void;
+  onSelectArtist: (artist: string) => void;
+  onAddComment: (trackId: string, text: string) => void;
+  onSeekToTimestamp: (track: Track, sec: number) => void;
+}
+
+export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
+  track,
+  allTracks,
+  activeTrackId,
+  isPlaying,
+  shuffle,
+  darkMode,
+  lang,
+  repostCount,
+  commentAuthorName,
+  onBack,
+  onPlayTrack,
+  onToggleShuffle,
+  onToggleLike,
+  onOpenRepost,
+  onCopyLink,
+  onSelectArtist,
+  onAddComment,
+  onSeekToTimestamp,
+}) => {
+  const isEn = lang === 'en';
+  const [panelTab, setPanelTab] = useState<'lyrics' | 'comments'>('lyrics');
+  const [commentText, setCommentText] = useState('');
+
+  const isCurrent = activeTrackId === track.id;
+  const hasAlbum = Boolean(track.album && track.album.trim());
+
+  const relatedTracks = useMemo(() => {
+    const others = allTracks.filter((t) => {
+      if (t.id === track.id) return false;
+      if (hasAlbum && t.album?.trim().toLowerCase() === track.album?.trim().toLowerCase()) {
+        return true;
+      }
+      return t.artist.trim().toLowerCase() === track.artist.trim().toLowerCase();
+    });
+    return [track, ...others];
+  }, [track, allTracks, hasAlbum]);
+
+  const cardCls = darkMode
+    ? 'oz-glass-card text-neutral-100'
+    : 'border-neutral-200 bg-white/92 text-neutral-900 shadow-md backdrop-blur-xl';
+  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
+  const mutedCls = darkMode ? 'text-neutral-400' : 'text-neutral-500';
+
+  const handleSubmitComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = commentText.trim();
+    if (!cleaned) return;
+    onAddComment(track.id, cleaned);
+    setCommentText('');
+  };
+
+  return (
+    <section className={`overflow-hidden rounded-3xl border ${cardCls}`}>
+      {/* Konsept C — Sinematik Gradient Hero Başlık */}
+      <div className="relative overflow-hidden px-5 pb-6 pt-5 sm:px-7 sm:pb-7">
+        {track.coverImageUrl && (
+          <img
+            src={track.coverImageUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-3xl"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: darkMode
+              ? 'linear-gradient(180deg, rgba(84,24,14,0.68) 0%, rgba(16,13,18,0.88) 70%, rgba(11,11,15,0.98) 100%)'
+              : 'linear-gradient(180deg, rgba(255,235,224,0.85) 0%, rgba(255,255,255,0.96) 100%)',
+          }}
+        />
+
+        <div className="relative z-10 space-y-5">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onBack}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                darkMode
+                  ? 'border-white/15 bg-black/45 text-neutral-100 hover:border-[#ff5500]/60'
+                  : 'border-neutral-200 bg-white/90 text-neutral-800 hover:border-[#ff5500]'
+              }`}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {isEn ? 'Back' : 'Geri'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onCopyLink(track)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                darkMode
+                  ? 'border-white/15 bg-black/45 text-neutral-100 hover:border-[#ff5500]/60'
+                  : 'border-neutral-200 bg-white/90 text-neutral-800 hover:border-[#ff5500]'
+              }`}
+            >
+              <Share2 className="h-3.5 w-3.5 text-[#ff5500]" />
+              {isEn ? 'Share' : 'Paylaş'}
+            </button>
+          </div>
+
+          <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:gap-6">
+            <div className="h-40 w-40 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-[0_18px_48px_rgba(0,0,0,0.55)] sm:h-48 sm:w-48">
+              {track.coverImageUrl ? (
+                <img
+                  src={track.coverImageUrl}
+                  alt={track.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500] via-[#3a1608] to-[#0b0b0f] text-4xl font-black text-white">
+                  {track.title.slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <span className="inline-block text-[11px] font-extrabold uppercase tracking-widest text-[#ff5500]">
+                {hasAlbum ? (isEn ? 'Album' : 'Albüm') : isEn ? 'Single' : 'Tekli'}
+              </span>
+              <h1 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+                {track.title}
+              </h1>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => onSelectArtist(track.artist)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-bold hover:text-[#ff5500] hover:underline"
+                >
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5500] text-[10px] font-extrabold text-white">
+                    {track.artist.slice(0, 1).toUpperCase()}
+                  </span>
+                  {track.artist}
+                </button>
+                <span className={mutedCls}>·</span>
+                <span className={mutedCls}>{track.genre}</span>
+                <span className={mutedCls}>·</span>
+                <span className={mutedCls}>{formatTime(track.durationSec)}</span>
+                <span className={mutedCls}>·</span>
+                <span className={mutedCls}>
+                  {track.plays.toLocaleString('tr-TR')} {isEn ? 'plays' : 'dinlenme'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Aksiyon Barı */}
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => onPlayTrack(track)}
+              className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_10px_28px_rgba(255,85,0,0.48)] transition hover:scale-105 hover:brightness-110"
+              aria-label={isCurrent && isPlaying ? 'Duraklat' : 'Oynat'}
+            >
+              {isCurrent && isPlaying ? (
+                <Pause className="h-6 w-6 fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-6 w-6 fill-current" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleShuffle}
+              className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
+                shuffle
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-300 hover:border-white/30'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+              title={isEn ? 'Shuffle' : 'Karıştır'}
+            >
+              <Shuffle className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleLike(track.id)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                track.likedByMe
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${track.likedByMe ? 'fill-current' : ''}`} />
+              {track.likes}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenRepost(track)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                darkMode
+                  ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+            >
+              <Repeat2 className="h-4 w-4 text-[#ff5500]" />
+              {isEn ? 'Repost' : 'Tekrar Paylaş'}
+              {repostCount > 0 ? ` (${repostCount})` : ''}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Konsept C — 2 Sütunlu Alt Alan (Solda Parça Tablosu, Sağda Sözler & Yorumlar Cam Kartı) */}
+      <div className={`grid grid-cols-1 gap-6 border-t p-5 sm:p-7 lg:grid-cols-12 ${borderCls}`}>
+        <div className="lg:col-span-7">
+          <div
+            className={`grid grid-cols-[28px_1fr_72px_48px] items-center gap-3 border-b px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider ${borderCls} ${mutedCls}`}
+          >
+            <span>#</span>
+            <span>{isEn ? 'Title' : 'Başlık'}</span>
+            <span className="text-right">{isEn ? 'Plays' : 'Çalma'}</span>
+            <span className="text-right">{isEn ? 'Time' : 'Süre'}</span>
+          </div>
+
+          <div className="mt-2 space-y-1">
+            {relatedTracks.map((t, i) => {
+              const active = activeTrackId === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onPlayTrack(t)}
+                  className={`grid w-full cursor-pointer grid-cols-[28px_1fr_72px_48px] items-center gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                    active
+                      ? 'bg-[#ff5500]/14 text-[#ff5500]'
+                      : darkMode
+                        ? 'hover:bg-white/[0.05]'
+                        : 'hover:bg-neutral-100'
+                  }`}
+                >
+                  <span className={`text-xs font-bold tabular-nums ${active ? 'text-[#ff5500]' : mutedCls}`}>
+                    {i + 1}
+                  </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
+                      {t.coverImageUrl ? (
+                        <img src={t.coverImageUrl} alt={t.title} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500] to-[#2b1206] text-xs font-extrabold text-white">
+                          {t.title.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className={`truncate text-sm font-bold ${active ? 'text-[#ff5500]' : ''}`}>
+                        {t.title}
+                      </div>
+                      <div className={`truncate text-xs ${mutedCls}`}>{t.artist}</div>
+                    </div>
+                  </div>
+                  <span className={`text-right text-xs tabular-nums ${mutedCls}`}>
+                    {t.plays.toLocaleString('tr-TR')}
+                  </span>
+                  <span className={`text-right text-xs tabular-nums ${mutedCls}`}>
+                    {formatTime(t.durationSec)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Sağ Sütun: Cam Şarkı Sözleri & Yorumlar Kartı */}
+        <div
+          className={`rounded-2xl border p-4 lg:col-span-5 ${
+            darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50/80'
+          }`}
+        >
+          <div
+            className={`mb-3 grid grid-cols-2 gap-1 rounded-xl border p-1 ${
+              darkMode ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-white'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setPanelTab('lyrics')}
+              className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold transition ${
+                panelTab === 'lyrics'
+                  ? 'bg-[#ff5500]/20 text-[#ff5500]'
+                  : mutedCls
+              }`}
+            >
+              {isEn ? 'Lyrics' : 'Şarkı Sözleri'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanelTab('comments')}
+              className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold transition ${
+                panelTab === 'comments'
+                  ? 'bg-[#ff5500]/20 text-[#ff5500]'
+                  : mutedCls
+              }`}
+            >
+              {isEn ? 'Comments' : 'Yorumlar'} ({track.comments.length})
+            </button>
+          </div>
+
+          {panelTab === 'lyrics' ? (
+            <div className="max-h-80 overflow-y-auto whitespace-pre-line text-xs leading-relaxed">
+              {track.lyrics && track.lyrics.trim() ? (
+                track.lyrics.trim()
+              ) : (
+                <p className={mutedCls}>
+                  {isEn
+                    ? 'This track is instrumental or has no lyrics yet.'
+                    : 'Bu parça enstrümantal veya henüz şarkı sözü eklenmemiş.'}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="max-h-60 space-y-2.5 overflow-y-auto">
+                {track.comments.length === 0 ? (
+                  <p className={`text-xs ${mutedCls}`}>
+                    {isEn ? 'No comments yet.' : 'Henüz yorum yok. İlk yorumu sen bırak.'}
+                  </p>
+                ) : (
+                  track.comments.map((c) => (
+                    <div key={c.id} className="flex items-start gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => onSeekToTimestamp(track, c.timestampSec)}
+                        className="shrink-0 cursor-pointer rounded border border-[#ff5500]/50 px-1.5 py-0.5 text-[10px] font-bold text-[#ff5500]"
+                      >
+                        {formatTime(c.timestampSec)}
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <div className={`text-[11px] font-semibold ${mutedCls}`}>
+                          {c.author} · {c.createdAt}
+                        </div>
+                        <p className="break-words">{c.text}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form onSubmit={handleSubmitComment} className="flex gap-2">
+                <input
+                  type="text"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? `Comment as ${commentAuthorName}...`
+                      : `${commentAuthorName} olarak yorum yaz...`
+                  }
+                  className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs focus:border-[#ff5500] focus:outline-none ${
+                    darkMode
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-100 placeholder:text-neutral-500'
+                      : 'border-neutral-300 bg-white text-neutral-900'
+                  }`}
+                />
+                <button
+                  type="submit"
+                  className="shrink-0 cursor-pointer rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110"
+                >
+                  {isEn ? 'Send' : 'Gönder'}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
