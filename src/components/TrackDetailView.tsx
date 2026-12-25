@@ -1,5 +1,15 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Heart, Pause, Play, Repeat2, Share2, Shuffle } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Heart,
+  Pause,
+  Play,
+  Repeat2,
+  Share2,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
 import type { AppLang } from '../lib/i18n';
@@ -9,6 +19,8 @@ interface TrackDetailViewProps {
   allTracks: Track[];
   activeTrackId: string | null;
   isPlaying: boolean;
+  currentTime: number;
+  duration: number;
   shuffle: boolean;
   darkMode: boolean;
   lang: AppLang;
@@ -16,6 +28,9 @@ interface TrackDetailViewProps {
   commentAuthorName: string;
   onBack: () => void;
   onPlayTrack: (track: Track) => void;
+  onSeek: (sec: number) => void;
+  onPrev: () => void;
+  onNext: () => void;
   onToggleShuffle: () => void;
   onToggleLike: (trackId: string) => void;
   onOpenRepost: (track: Track) => void;
@@ -30,6 +45,8 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   allTracks,
   activeTrackId,
   isPlaying,
+  currentTime,
+  duration,
   shuffle,
   darkMode,
   lang,
@@ -37,6 +54,9 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   commentAuthorName,
   onBack,
   onPlayTrack,
+  onSeek,
+  onPrev,
+  onNext,
   onToggleShuffle,
   onToggleLike,
   onOpenRepost,
@@ -48,8 +68,12 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   const isEn = lang === 'en';
   const [panelTab, setPanelTab] = useState<'lyrics' | 'comments'>('lyrics');
   const [commentText, setCommentText] = useState('');
+  const touchStartYRef = useRef<number | null>(null);
 
   const isCurrent = activeTrackId === track.id;
+  const totalSec = isCurrent && duration > 0 ? duration : track.durationSec;
+  const shownSec = isCurrent ? Math.min(currentTime, totalSec) : 0;
+  const progressPct = totalSec > 0 ? Math.min(100, (shownSec / totalSec) * 100) : 0;
   const hasAlbum = Boolean(track.album && track.album.trim());
 
   const relatedTracks = useMemo(() => {
@@ -78,9 +102,37 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   };
 
   return (
-    <section className={`overflow-hidden rounded-3xl border ${cardCls}`}>
+    <section
+      className={`overflow-hidden rounded-3xl border ${cardCls}`}
+      onTouchStart={(e) => {
+        if (window.scrollY <= 8) {
+          touchStartYRef.current = e.touches[0]?.clientY ?? null;
+        } else {
+          touchStartYRef.current = null;
+        }
+      }}
+      onTouchEnd={(e) => {
+        const startY = touchStartYRef.current;
+        touchStartYRef.current = null;
+        if (startY === null) return;
+        const endY = e.changedTouches[0]?.clientY ?? startY;
+        if (endY - startY > 90 && window.scrollY <= 8) {
+          onBack();
+        }
+      }}
+    >
       {/* Konsept C — Sinematik Gradient Hero Başlık */}
-      <div className="relative overflow-hidden px-5 pb-6 pt-5 sm:px-7 sm:pb-7">
+      <div className="relative overflow-hidden px-5 pb-6 pt-3 sm:px-7 sm:pb-7">
+        {/* Aşağı kaydırarak kapatma tutamacı */}
+        <div className="relative z-10 mb-2 flex justify-center sm:hidden">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={isEn ? 'Swipe down to close' : 'Kapatmak için aşağı kaydır'}
+            className="h-1 w-10 rounded-full bg-white/30"
+          />
+        </div>
+
         {track.coverImageUrl && (
           <img
             src={track.coverImageUrl}
@@ -177,6 +229,19 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
+              onClick={onPrev}
+              className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
+                darkMode
+                  ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-white/30'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+              title={isEn ? 'Previous' : 'Önceki'}
+            >
+              <SkipBack className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => onPlayTrack(track)}
               className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_10px_28px_rgba(255,85,0,0.48)] transition hover:scale-105 hover:brightness-110"
               aria-label={isCurrent && isPlaying ? 'Duraklat' : 'Oynat'}
@@ -186,6 +251,19 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               ) : (
                 <Play className="ml-0.5 h-6 w-6 fill-current" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onNext}
+              className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${
+                darkMode
+                  ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-white/30'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+              }`}
+              title={isEn ? 'Next' : 'Sonraki'}
+            >
+              <SkipForward className="h-4 w-4" />
             </button>
 
             <button
@@ -231,6 +309,37 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               {isEn ? 'Repost' : 'Tekrar Paylaş'}
               {repostCount > 0 ? ` (${repostCount})` : ''}
             </button>
+          </div>
+
+          {/* Detay İçi Canlı Oynatma & Sarma Çubuğu */}
+          <div className="flex items-center gap-3 pt-1">
+            <span className={`w-10 text-right text-[11px] font-semibold tabular-nums ${mutedCls}`}>
+              {formatTime(shownSec)}
+            </span>
+            <div
+              role="slider"
+              aria-valuemin={0}
+              aria-valuemax={totalSec}
+              aria-valuenow={shownSec}
+              tabIndex={0}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                if (!isCurrent) onPlayTrack(track);
+                onSeek(Math.round(ratio * totalSec));
+              }}
+              className={`relative h-2 flex-1 cursor-pointer overflow-hidden rounded-full ${
+                darkMode ? 'bg-white/15' : 'bg-neutral-200'
+              }`}
+            >
+              <div
+                className="h-full rounded-full bg-[#ff5500] transition-all duration-150"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <span className={`w-10 text-[11px] font-semibold tabular-nums ${mutedCls}`}>
+              {formatTime(totalSec)}
+            </span>
           </div>
         </div>
       </div>
@@ -310,9 +419,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               type="button"
               onClick={() => setPanelTab('lyrics')}
               className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold transition ${
-                panelTab === 'lyrics'
-                  ? 'bg-[#ff5500]/20 text-[#ff5500]'
-                  : mutedCls
+                panelTab === 'lyrics' ? 'bg-[#ff5500]/20 text-[#ff5500]' : mutedCls
               }`}
             >
               {isEn ? 'Lyrics' : 'Şarkı Sözleri'}
@@ -321,9 +428,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               type="button"
               onClick={() => setPanelTab('comments')}
               className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold transition ${
-                panelTab === 'comments'
-                  ? 'bg-[#ff5500]/20 text-[#ff5500]'
-                  : mutedCls
+                panelTab === 'comments' ? 'bg-[#ff5500]/20 text-[#ff5500]' : mutedCls
               }`}
             >
               {isEn ? 'Comments' : 'Yorumlar'} ({track.comments.length})
