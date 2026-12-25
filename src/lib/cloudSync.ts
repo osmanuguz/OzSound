@@ -735,10 +735,11 @@ export interface PublicAccountProfile {
   youtube?: string;
   website?: string;
   events?: CloudArtistEvent[];
+  playlists?: Playlist[];
   isVerifiedAdmin?: boolean;
 }
 
-/** Kullanıcının herkese açık hesap bilgisini arama, takip ve konser takvimi için buluta yazar */
+/** Kullanıcının herkese açık hesap bilgisini arama, takip, playlist ve konser takvimi için buluta yazar */
 export async function publishPublicProfile(profile: {
   displayName: string;
   bio?: string;
@@ -749,6 +750,7 @@ export async function publishPublicProfile(profile: {
   youtube?: string;
   website?: string;
   events?: CloudArtistEvent[];
+  playlists?: Playlist[];
 }): Promise<void> {
   if (!auth.currentUser) return;
   const name = profile.displayName.trim();
@@ -772,10 +774,18 @@ export async function publishPublicProfile(profile: {
   if (profile.events !== undefined) {
     payload.events = normalizeEventsList(profile.events);
   }
+  if (profile.playlists !== undefined) {
+    payload.playlists = profile.playlists.slice(0, 40).map((pl) => ({
+      id: String(pl.id || ''),
+      name: String(pl.name || '').slice(0, 100),
+      trackIds: Array.isArray(pl.trackIds) ? pl.trackIds.slice(0, 100).map(String) : [],
+      createdAt: String(pl.createdAt || ''),
+    }));
+  }
   await setDoc(doc(db, 'public_profiles', auth.currentUser.uid), payload, { merge: true });
 }
 
-/** Tüm kayıtlı OzSound hesaplarını arama kutusunda ve sanatçı profilinde göstermek için canlı dinler */
+/** Tüm kayıtlı OzSound hesaplarını arama kutusunda ve sanatçı/dinleyici profilinde göstermek için canlı dinler */
 export function subscribePublicProfiles(
   onProfiles: (profiles: PublicAccountProfile[]) => void
 ): () => void {
@@ -788,6 +798,16 @@ export function subscribePublicProfiles(
         const displayName = String(d.displayName || '').trim();
         if (!displayName) return;
         const evs = normalizeEventsList(d.events);
+        const pls: Playlist[] = Array.isArray(d.playlists)
+          ? d.playlists
+              .filter((p: unknown): p is Record<string, unknown> => Boolean(p && typeof p === 'object'))
+              .map((p: Record<string, unknown>, idx: number) => ({
+                id: String(p.id || `pl-${idx}`),
+                name: String(p.name || 'Çalma Listesi'),
+                trackIds: Array.isArray(p.trackIds) ? p.trackIds.map(String) : [],
+                createdAt: String(p.createdAt || ''),
+              }))
+          : [];
         list.push({
           uid: String(d.uid || docSnap.id),
           displayName,
@@ -799,6 +819,7 @@ export function subscribePublicProfiles(
           youtube: d.youtube ? String(d.youtube) : undefined,
           website: d.website ? String(d.website) : undefined,
           events: evs.length > 0 ? evs : undefined,
+          playlists: pls.length > 0 ? pls : undefined,
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });
       });

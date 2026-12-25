@@ -59,7 +59,8 @@ service cloud.firestore {
         && isSafeOptionalStr(request.resource.data, 'website', 200)
         && isSafeImageField(request.resource.data, 'avatarDataUrl', 350000)
         && isSafeImageField(request.resource.data, 'bannerDataUrl', 750000)
-        && (!('events' in request.resource.data) || (request.resource.data.events is list && request.resource.data.events.size() <= 40));
+        && (!('events' in request.resource.data) || (request.resource.data.events is list && request.resource.data.events.size() <= 40))
+        && (!('playlists' in request.resource.data) || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 40));
       allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 

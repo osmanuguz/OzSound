@@ -18,7 +18,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import type { Track } from '../types/music';
+import type { Playlist, Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
@@ -97,6 +97,7 @@ function compressImageToDataUrl(file: File, maxW: number, maxH: number, square =
 interface ArtistProfilePanelProps {
   artist: string;
   tracks: Track[];
+  playlists?: Playlist[];
   reposts?: CloudRepost[];
   currentUserUid?: string;
   isAdmin?: boolean;
@@ -113,6 +114,7 @@ interface ArtistProfilePanelProps {
   isMutualFollow?: boolean;
   onMessageClick?: () => void;
   onPlayTrack: (track: Track) => void;
+  onPlayPlaylist?: (playlistId: string) => void;
   onOpenTrackDetail?: (track: Track) => void;
   onUndoRepost?: (repostId: string) => void;
   onClose: () => void;
@@ -122,6 +124,7 @@ interface ArtistProfilePanelProps {
 export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   artist,
   tracks,
+  playlists = [],
   reposts = [],
   currentUserUid,
   isAdmin = false,
@@ -138,6 +141,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   isMutualFollow = false,
   onMessageClick,
   onPlayTrack,
+  onPlayPlaylist,
   onOpenTrackDetail,
   onUndoRepost,
   onClose,
@@ -198,8 +202,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
       .filter((x): x is { repost: CloudRepost; track: Track } => Boolean(x.track));
   }, [reposts, artist, tracks]);
 
-  const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'reposts' | 'about'>(
-    isListenerProfile ? 'reposts' : 'tracks'
+  const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'playlists' | 'reposts' | 'about'>(
+    isListenerProfile ? 'playlists' : 'tracks'
   );
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
@@ -215,7 +219,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   useEffect(() => {
     setEditing(false);
     setAddingEvent(false);
-    setActiveSubTab(isListenerProfile ? 'reposts' : 'tracks');
+    setActiveSubTab(isListenerProfile ? 'playlists' : 'tracks');
   }, [artist, isListenerProfile]);
 
   useEffect(() => {
@@ -329,9 +333,19 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             {artist}
           </h1>
           <p className="text-xs font-semibold text-neutral-200/90 sm:text-sm">
-            {followerCount.toLocaleString('tr-TR')} {isEn ? 'followers' : 'takipçi'} ·{' '}
-            {totalPlays.toLocaleString('tr-TR')} {isEn ? 'plays' : 'dinlenme'} ·{' '}
-            {artistTracks.length} {isEn ? 'tracks' : 'parça'}
+            {isListenerProfile ? (
+              <>
+                {isEn ? 'Listener' : 'Dinleyici'} · {followerCount.toLocaleString('tr-TR')}{' '}
+                {isEn ? 'followers' : 'takipçi'} · {playlists.length}{' '}
+                {isEn ? 'playlists' : 'çalma listesi'}
+              </>
+            ) : (
+              <>
+                {followerCount.toLocaleString('tr-TR')} {isEn ? 'followers' : 'takipçi'} ·{' '}
+                {totalPlays.toLocaleString('tr-TR')} {isEn ? 'plays' : 'dinlenme'} ·{' '}
+                {artistTracks.length} {isEn ? 'tracks' : 'parça'}
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -466,6 +480,17 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 {isEn ? 'Popular' : 'Popüler'} ({artistTracks.length})
               </button>
             )}
+            {(isListenerProfile || playlists.length > 0) && (
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('playlists')}
+                className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                  activeSubTab === 'playlists' ? 'bg-[#ff5500]/20 text-[#ff5500]' : mutedCls
+                }`}
+              >
+                {isEn ? 'Playlists' : 'Çalma Listeleri'} ({playlists.length})
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveSubTab('reposts')}
@@ -536,6 +561,93 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                     </span>
                   </div>
                 ))
+              )}
+            </div>
+          )}
+
+          {activeSubTab === 'playlists' && (
+            <div className="space-y-2.5">
+              {playlists.length === 0 ? (
+                <p className={`py-6 text-center text-xs ${mutedCls}`}>
+                  {isEn
+                    ? 'No playlists created yet.'
+                    : 'Henüz oluşturulmuş bir çalma listesi yok.'}
+                </p>
+              ) : (
+                playlists.map((pl) => {
+                  const plTracks = pl.trackIds
+                    .map((id) => tracks.find((tr) => tr.id === id))
+                    .filter((tr): tr is Track => Boolean(tr));
+                  const firstCover = plTracks.find((tr) => tr.coverImageUrl)?.coverImageUrl;
+                  return (
+                    <div
+                      key={pl.id}
+                      className={`rounded-2xl border p-3.5 ${borderCls} ${
+                        darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+                          {firstCover ? (
+                            <img
+                              src={firstCover}
+                              alt={pl.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ff5500] to-[#2b1206] text-sm font-black text-white">
+                              {pl.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-extrabold">{pl.name}</div>
+                          <div className={`text-xs ${mutedCls}`}>
+                            {plTracks.length} {isEn ? 'tracks' : 'parça'}
+                          </div>
+                        </div>
+                        {plTracks.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onPlayPlaylist
+                                ? onPlayPlaylist(pl.id)
+                                : onPlayTrack(plTracks[0])
+                            }
+                            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_6px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
+                            title={isEn ? 'Play playlist' : 'Listeyi çal'}
+                          >
+                            <Play className="ml-0.5 h-4 w-4 fill-current" />
+                          </button>
+                        )}
+                      </div>
+                      {plTracks.length > 0 && (
+                        <div className="mt-2.5 space-y-1 border-t border-white/5 pt-2">
+                          {plTracks.slice(0, 4).map((tr, i) => (
+                            <button
+                              key={`${pl.id}-${tr.id}`}
+                              type="button"
+                              onClick={() =>
+                                onOpenTrackDetail ? onOpenTrackDetail(tr) : onPlayTrack(tr)
+                              }
+                              className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-left text-xs transition ${
+                                darkMode ? 'hover:bg-white/[0.05]' : 'hover:bg-neutral-200/60'
+                              }`}
+                            >
+                              <span className="truncate font-semibold">
+                                {i + 1}. {tr.title}{' '}
+                                <span className={`font-normal ${mutedCls}`}>— {tr.artist}</span>
+                              </span>
+                              <span className={`ml-2 shrink-0 tabular-nums ${mutedCls}`}>
+                                {formatTime(tr.durationSec)}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
             </div>
           )}
@@ -699,7 +811,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             </div>
           )}
 
-          {/* Konser & Sahne Takvimi */}
+          {/* Konser & Sahne Takvimi (yalnızca sanatçı hesaplarında) */}
+          {!isListenerProfile && (
           <div className={`rounded-2xl border p-4 ${borderCls} ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className={`flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider ${mutedCls}`}>
@@ -810,6 +923,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </section>

@@ -951,11 +951,12 @@ export default function App() {
       youtube: myArtistCustom?.youtube || myProfile.youtube,
       website: myArtistCustom?.website || myProfile.website,
       events: myArtistCustom?.events,
+      playlists,
     }).catch(() => {});
     if (isAdmin) {
       publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles, playlists]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -1887,8 +1888,17 @@ export default function App() {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setProfileOpen(true)}
-                  title={lang === 'en' ? 'Open & edit my profile' : 'Profilimi aç ve düzenle'}
+                  onClick={() => {
+                    const myName = (myProfile.displayName || cloudUser.displayName || '').trim();
+                    if (myName) {
+                      setSelectedDetailTrackId(null);
+                      setTab('kesfet');
+                      setSelectedArtist(myName);
+                    } else {
+                      setProfileOpen(true);
+                    }
+                  }}
+                  title={lang === 'en' ? 'Open my account page' : 'Hesap sayfamı aç'}
                   className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-white/15 bg-neutral-800 transition hover:border-[#ff5500]"
                 >
                   {myProfile.avatarDataUrl ? (
@@ -2161,7 +2171,7 @@ export default function App() {
                         <Download className="h-3 w-3" /> AppGallery
                       </a>
                       <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2462,7 +2472,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2560,7 +2570,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -3266,6 +3276,18 @@ export default function App() {
               <ArtistProfilePanel
                 artist={selectedArtist}
                 tracks={approvedTracks}
+                playlists={(() => {
+                  const isMine = Boolean(
+                    cloudUser &&
+                      normalizeArtistKey(myProfile.displayName || cloudUser.displayName || '') ===
+                        normalizeArtistKey(selectedArtist)
+                  );
+                  if (isMine) return playlists;
+                  const pub = publicProfiles.find(
+                    (p) => normalizeArtistKey(p.displayName) === normalizeArtistKey(selectedArtist)
+                  );
+                  return pub?.playlists ?? [];
+                })()}
                 reposts={reposts}
                 currentUserUid={cloudUser?.uid}
                 isAdmin={isAdmin}
@@ -3352,6 +3374,21 @@ export default function App() {
                   };
                 })()}
                 onPlayTrack={handleTrackPlayClick}
+                onPlayPlaylist={(plId) => {
+                  const isMine = playlists.some((p) => p.id === plId);
+                  if (isMine) {
+                    playPlaylist(plId);
+                    return;
+                  }
+                  const pub = publicProfiles.find(
+                    (p) => normalizeArtistKey(p.displayName) === normalizeArtistKey(selectedArtist)
+                  );
+                  const pl = pub?.playlists?.find((p) => p.id === plId);
+                  const first = pl?.trackIds
+                    .map((id) => approvedTracks.find((tr) => tr.id === id))
+                    .find((tr): tr is Track => Boolean(tr));
+                  if (first) handleTrackPlayClick(first);
+                }}
                 onOpenTrackDetail={(tr) => {
                   setSelectedArtist(null);
                   setSelectedDetailTrackId(tr.id);
@@ -4518,7 +4555,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
