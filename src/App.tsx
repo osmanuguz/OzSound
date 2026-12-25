@@ -2171,7 +2171,7 @@ export default function App() {
                         <Download className="h-3 w-3" /> AppGallery
                       </a>
                       <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2322,6 +2322,22 @@ export default function App() {
                       {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
                     </button>
                   </div>
+                  {cloudUser && (
+                    <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={() => {
+                          setSettingsOpen(false);
+                          handleSignOut();
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/12 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/20 hover:text-red-300"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        {lang === 'en' ? 'Sign Out' : 'Hesaptan Çık'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2472,7 +2488,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2570,7 +2586,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -4555,7 +4571,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.0-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
