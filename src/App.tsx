@@ -979,7 +979,15 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
   }, []);
 
-  // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu
+  const roomPlayerStateRef = useRef({
+    tracks,
+    activeTrackId,
+    isPlaying,
+    currentTime,
+  });
+  roomPlayerStateRef.current = { tracks, activeTrackId, isPlaying, currentTime };
+
+  // Canlı Dinleme Odası gerçek zamanlı senkronizasyonu (currentTime değişiminde aboneliği koparmaz)
   useEffect(() => {
     if (!activeRoomCode) {
       setActiveRoom(null);
@@ -990,25 +998,46 @@ export default function App() {
       setActiveRoom(room);
       if (!room) return;
       const isHost = Boolean(cloudUser && room.hostUid === cloudUser.uid);
+      const snap = roomPlayerStateRef.current;
       if (!isHost && room.trackId) {
-        if (lastRoomSyncTrackRef.current !== room.trackId && tracks.some((t) => t.id === room.trackId)) {
+        if (
+          lastRoomSyncTrackRef.current !== room.trackId &&
+          snap.tracks.some((t) => t.id === room.trackId)
+        ) {
           lastRoomSyncTrackRef.current = room.trackId;
           playTrack(room.trackId);
           setCurrentTime(room.positionSec);
           window.setTimeout(() => handleSeek(room.positionSec), 400);
           setIsPlaying(room.isPlaying);
-        } else if (room.trackId === activeTrackId) {
-          if (room.isPlaying !== isPlaying) {
+        } else if (room.trackId === snap.activeTrackId) {
+          if (room.isPlaying !== snap.isPlaying) {
             setIsPlaying(room.isPlaying);
           }
-          if (Math.abs(currentTime - room.positionSec) > 4) {
+          if (Math.abs(snap.currentTime - room.positionSec) > 4) {
             handleSeek(room.positionSec);
           }
         }
       }
     });
     return () => unsub();
-  }, [activeRoomCode, cloudUser, tracks, activeTrackId, isPlaying, currentTime, playTrack, setIsPlaying]);
+  }, [activeRoomCode, cloudUser, playTrack, setIsPlaying]);
+
+  // Web oda kurucusu şarkı değiştirdiğinde veya oynat/duraklat yaptığında otomatik bulut senkronizasyonu
+  useEffect(() => {
+    if (!activeRoomCode || !activeRoom || !cloudUser || activeRoom.hostUid !== cloudUser.uid) {
+      return;
+    }
+    if (!activeTrack) return;
+    createOrUpdateListeningRoom({
+      code: activeRoomCode,
+      hostName: myProfile.displayName || cloudUser.displayName || 'Bağımsız Sanatçı',
+      trackId: activeTrack.id,
+      trackTitle: activeTrack.title,
+      trackArtist: activeTrack.artist,
+      isPlaying,
+      positionSec: Math.floor(roomPlayerStateRef.current.currentTime),
+    }).catch(() => {});
+  }, [activeRoomCode, activeRoom?.hostUid, activeTrack?.id, isPlaying, cloudUser]);
 
   useEffect(() => {
     if (!cloudUser) return;
