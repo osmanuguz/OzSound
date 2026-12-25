@@ -46,7 +46,7 @@ service cloud.firestore {
       allow read, write: if isSignedIn() && request.auth.uid == uid;
     }
 
-    // Herkese açık arama profil dizini
+    // Herkese açık arama profil dizini (avatar, banner, sosyal linkler ve konser takvimi dahil)
     match /public_profiles/{uid} {
       allow read: if true;
       allow create, update: if isSignedIn()
@@ -54,7 +54,12 @@ service cloud.firestore {
         && (isAdmin() || request.resource.data.isVerifiedAdmin != true)
         && isSafeOptionalStr(request.resource.data, 'displayName', 80)
         && isSafeOptionalStr(request.resource.data, 'bio', 600)
-        && isSafeImageField(request.resource.data, 'avatarDataUrl', 350000);
+        && isSafeOptionalStr(request.resource.data, 'instagram', 200)
+        && isSafeOptionalStr(request.resource.data, 'youtube', 200)
+        && isSafeOptionalStr(request.resource.data, 'website', 200)
+        && isSafeImageField(request.resource.data, 'avatarDataUrl', 350000)
+        && isSafeImageField(request.resource.data, 'bannerDataUrl', 750000)
+        && (!('events' in request.resource.data) || (request.resource.data.events is list && request.resource.data.events.size() <= 40));
       allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 

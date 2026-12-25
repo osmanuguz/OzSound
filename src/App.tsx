@@ -940,16 +940,22 @@ export default function App() {
     if (!cloudUser) return;
     const displayName = (myProfile.displayName || cloudUser.displayName || '').trim();
     if (!displayName) return;
+    const myArtistCustom = artistProfiles[displayName];
     publishPublicProfile({
       displayName,
-      bio: myProfile.bio,
+      bio: myArtistCustom?.bio || myProfile.bio,
       accountRole: isAdmin ? 'artist' : myProfile.accountRole || 'artist',
-      avatarDataUrl: myProfile.avatarDataUrl,
+      avatarDataUrl: myArtistCustom?.avatarDataUrl || myProfile.avatarDataUrl,
+      bannerDataUrl: myArtistCustom?.bannerDataUrl,
+      instagram: myArtistCustom?.instagram || myProfile.instagram,
+      youtube: myArtistCustom?.youtube || myProfile.youtube,
+      website: myArtistCustom?.website || myProfile.website,
+      events: myArtistCustom?.events,
     }).catch(() => {});
     if (isAdmin) {
       publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -2126,7 +2132,7 @@ export default function App() {
                         <Download className="h-3 w-3" /> AppGallery
                       </a>
                       <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.2-release.apk"
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2427,7 +2433,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.2-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2525,7 +2531,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.2-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -3271,6 +3277,14 @@ export default function App() {
                     ...localProf,
                     bio: localProf?.bio || pubProf?.bio,
                     avatarDataUrl: localProf?.avatarDataUrl || pubProf?.avatarDataUrl,
+                    bannerDataUrl: localProf?.bannerDataUrl || pubProf?.bannerDataUrl,
+                    instagram: localProf?.instagram || pubProf?.instagram,
+                    youtube: localProf?.youtube || pubProf?.youtube,
+                    website: localProf?.website || pubProf?.website,
+                    events:
+                      localProf?.events && localProf.events.length > 0
+                        ? localProf.events
+                        : pubProf?.events,
                   };
                 })()}
                 onSaveProfile={(patch) =>
@@ -4313,9 +4327,11 @@ export default function App() {
           setActiveRoomCode(code);
         }}
         onJoinRoom={async (code) => {
-          const exists = await checkListeningRoomExists(code);
+          const cleaned = code.trim().toUpperCase().replace(/\s+/g, '');
+          const norm = /^\d{4,6}$/.test(cleaned) ? `OZ-${cleaned}` : cleaned;
+          const exists = await checkListeningRoomExists(norm);
           if (!exists) return false;
-          setActiveRoomCode(code);
+          setActiveRoomCode(norm);
           return true;
         }}
         onLeaveRoom={() => setActiveRoomCode(null)}
@@ -4473,7 +4489,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.5.2-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.6.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"

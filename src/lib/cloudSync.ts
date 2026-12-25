@@ -51,6 +51,42 @@ export function isAdminEmail(email?: string | null): boolean {
   return (ADMIN_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
 }
 
+export interface CloudArtistEvent {
+  id: string;
+  date: string;
+  city: string;
+  venue: string;
+}
+
+function normalizeEventsList(raw: unknown): CloudArtistEvent[] {
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (typeof raw === 'string' && raw.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch {}
+  }
+  return list
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id: String(item.id || `ev-${idx}`),
+      date: String(item.date || ''),
+      city: String(item.city || ''),
+      venue: String(item.venue || ''),
+    }))
+    .filter((ev) => ev.date || ev.city || ev.venue)
+    .slice(0, 40);
+}
+
+export function normalizeRoomCode(raw: string): string {
+  const cleaned = raw.trim().toUpperCase().replace(/\s+/g, '');
+  if (!cleaned) return '';
+  if (/^\d{4,6}$/.test(cleaned)) return `OZ-${cleaned}`;
+  return cleaned;
+}
+
 export interface OzSoundCloudPayload {
   likedTrackIds: string[];
   followedArtists: string[];
@@ -61,10 +97,12 @@ export interface OzSoundCloudPayload {
     {
       bio?: string;
       avatarDataUrl?: string;
+      bannerDataUrl?: string;
       ownerUid?: string;
       instagram?: string;
       youtube?: string;
       website?: string;
+      events?: CloudArtistEvent[];
     }
   >;
   myProfile?: {
@@ -72,6 +110,7 @@ export interface OzSoundCloudPayload {
     bio?: string;
     accountRole?: 'artist' | 'listener';
     avatarDataUrl?: string;
+    bannerDataUrl?: string;
     instagram?: string;
     youtube?: string;
     website?: string;
@@ -175,10 +214,26 @@ export function subscribeCloudLibrary(
         followedArtists: Array.isArray(raw.followedArtists) ? raw.followedArtists : [],
         recentlyPlayedIds: Array.isArray(raw.recentlyPlayedIds) ? raw.recentlyPlayedIds : [],
         playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
-        artistProfiles:
-          raw.artistProfiles && typeof raw.artistProfiles === 'object'
-            ? raw.artistProfiles
-            : {},
+        artistProfiles: (() => {
+          if (!raw.artistProfiles || typeof raw.artistProfiles !== 'object') return {};
+          const out: NonNullable<OzSoundCloudPayload['artistProfiles']> = {};
+          for (const [k, v] of Object.entries(raw.artistProfiles)) {
+            if (!v || typeof v !== 'object') continue;
+            const rec = v as Record<string, unknown>;
+            const evs = normalizeEventsList(rec.events);
+            out[k] = {
+              bio: typeof rec.bio === 'string' ? rec.bio : undefined,
+              avatarDataUrl: typeof rec.avatarDataUrl === 'string' ? rec.avatarDataUrl : undefined,
+              bannerDataUrl: typeof rec.bannerDataUrl === 'string' ? rec.bannerDataUrl : undefined,
+              ownerUid: typeof rec.ownerUid === 'string' ? rec.ownerUid : undefined,
+              instagram: typeof rec.instagram === 'string' ? rec.instagram : undefined,
+              youtube: typeof rec.youtube === 'string' ? rec.youtube : undefined,
+              website: typeof rec.website === 'string' ? rec.website : undefined,
+              events: evs.length > 0 ? evs : undefined,
+            };
+          }
+          return out;
+        })(),
         myProfile:
           raw.myProfile && typeof raw.myProfile === 'object'
             ? raw.myProfile
@@ -675,36 +730,52 @@ export interface PublicAccountProfile {
   bio?: string;
   accountRole?: 'artist' | 'listener';
   avatarDataUrl?: string;
+  bannerDataUrl?: string;
+  instagram?: string;
+  youtube?: string;
+  website?: string;
+  events?: CloudArtistEvent[];
   isVerifiedAdmin?: boolean;
 }
 
-/** Kullanıcının herkese açık hesap bilgisini arama ve takip için buluta yazar */
+/** Kullanıcının herkese açık hesap bilgisini arama, takip ve konser takvimi için buluta yazar */
 export async function publishPublicProfile(profile: {
   displayName: string;
   bio?: string;
   accountRole?: 'artist' | 'listener';
   avatarDataUrl?: string;
+  bannerDataUrl?: string;
+  instagram?: string;
+  youtube?: string;
+  website?: string;
+  events?: CloudArtistEvent[];
 }): Promise<void> {
   if (!auth.currentUser) return;
   const name = profile.displayName.trim();
   if (!name) return;
-  await setDoc(
-    doc(db, 'public_profiles', auth.currentUser.uid),
-    {
-      uid: auth.currentUser.uid,
-      displayName: name,
-      artistKey: normalizeArtistKey(name),
-      bio: (profile.bio || '').slice(0, 240),
-      accountRole: profile.accountRole === 'listener' ? 'listener' : 'artist',
-      avatarDataUrl: profile.avatarDataUrl || '',
-      isVerifiedAdmin: isAdminEmail(auth.currentUser.email),
-      updatedAtMs: Date.now(),
-    },
-    { merge: true }
-  );
+  const payload: Record<string, unknown> = {
+    uid: auth.currentUser.uid,
+    displayName: name,
+    artistKey: normalizeArtistKey(name),
+    bio: (profile.bio || '').slice(0, 240),
+    accountRole: profile.accountRole === 'listener' ? 'listener' : 'artist',
+    avatarDataUrl: profile.avatarDataUrl || '',
+    instagram: (profile.instagram || '').slice(0, 200),
+    youtube: (profile.youtube || '').slice(0, 200),
+    website: (profile.website || '').slice(0, 200),
+    isVerifiedAdmin: isAdminEmail(auth.currentUser.email),
+    updatedAtMs: Date.now(),
+  };
+  if (profile.bannerDataUrl !== undefined) {
+    payload.bannerDataUrl = profile.bannerDataUrl || '';
+  }
+  if (profile.events !== undefined) {
+    payload.events = normalizeEventsList(profile.events);
+  }
+  await setDoc(doc(db, 'public_profiles', auth.currentUser.uid), payload, { merge: true });
 }
 
-/** Tüm kayıtlı OzSound hesaplarını arama kutusunda göstermek için canlı dinler */
+/** Tüm kayıtlı OzSound hesaplarını arama kutusunda ve sanatçı profilinde göstermek için canlı dinler */
 export function subscribePublicProfiles(
   onProfiles: (profiles: PublicAccountProfile[]) => void
 ): () => void {
@@ -716,12 +787,18 @@ export function subscribePublicProfiles(
         const d = docSnap.data();
         const displayName = String(d.displayName || '').trim();
         if (!displayName) return;
+        const evs = normalizeEventsList(d.events);
         list.push({
           uid: String(d.uid || docSnap.id),
           displayName,
           bio: d.bio ? String(d.bio) : undefined,
           accountRole: d.accountRole === 'listener' ? 'listener' : 'artist',
           avatarDataUrl: sanitizeSafeImageUrl(d.avatarDataUrl),
+          bannerDataUrl: sanitizeSafeImageUrl(d.bannerDataUrl),
+          instagram: d.instagram ? String(d.instagram) : undefined,
+          youtube: d.youtube ? String(d.youtube) : undefined,
+          website: d.website ? String(d.website) : undefined,
+          events: evs.length > 0 ? evs : undefined,
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });
       });
@@ -863,7 +940,9 @@ export async function createOrUpdateListeningRoom(payload: {
 }
 
 export async function checkListeningRoomExists(code: string): Promise<boolean> {
-  const snap = await getDoc(doc(db, 'listening_rooms', code));
+  const norm = normalizeRoomCode(code);
+  if (!norm) return false;
+  const snap = await getDoc(doc(db, 'listening_rooms', norm));
   return snap.exists();
 }
 
@@ -871,8 +950,10 @@ export function subscribeListeningRoom(
   code: string,
   cb: (room: CloudListeningRoom | null) => void
 ): () => void {
+  const norm = normalizeRoomCode(code);
+  if (!norm) return () => {};
   return onSnapshot(
-    doc(db, 'listening_rooms', code),
+    doc(db, 'listening_rooms', norm),
     (snap) => {
       if (!snap.exists()) {
         cb(null);
