@@ -1,5 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import {
+  deleteUser,
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
@@ -137,6 +138,26 @@ export async function signInWithGoogle(): Promise<User | null> {
 
 export async function signOutUser(): Promise<void> {
   await signOut(auth);
+}
+
+/** Kullanıcının Firestore profilini ve Firebase Auth hesabını kalıcı olarak siler */
+export async function deleteMyAccount(): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Aktif oturum bulunamadı.');
+  const uid = user.uid;
+  try {
+    await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+    await deleteDoc(doc(db, 'public_profiles', uid)).catch(() => {});
+    await deleteUser(user);
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/requires-recent-login') {
+      throw new Error(
+        'Güvenlik için hesabını silmeden önce çıkış yapıp tekrar giriş yapman gerekiyor.'
+      );
+    }
+    throw err;
+  }
 }
 
 export function subscribeAuth(cb: (user: User | null) => void): () => void {

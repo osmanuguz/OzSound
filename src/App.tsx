@@ -59,6 +59,7 @@ import {
   deleteCollabPost,
   deleteCommunityRepost,
   deleteCommunityTrack,
+  deleteMyAccount,
   fetchCommunityAudio,
   fetchCommunityTrackById,
   getCurrentIdToken,
@@ -415,6 +416,14 @@ export default function App() {
   };
 
   const handleToggleFollow = (artistName: string) => {
+    const myKey = normalizeArtistKey(myProfile.displayName || cloudUser?.displayName || '');
+    if (myKey && normalizeArtistKey(artistName) === myKey) {
+      showToast(
+        'error',
+        lang === 'en' ? 'You cannot follow your own account.' : 'Kendi hesabını takip edemezsin.'
+      );
+      return;
+    }
     const willFollow = !followedArtists.includes(artistName);
     toggleFollowArtist(artistName);
     if (cloudUser) {
@@ -2171,7 +2180,7 @@ export default function App() {
                         <Download className="h-3 w-3" /> AppGallery
                       </a>
                       <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
+                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.8.0-release.apk"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2323,7 +2332,7 @@ export default function App() {
                     </button>
                   </div>
                   {cloudUser && (
-                    <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
+                    <div className={`mt-3 space-y-2 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
                       <button
                         type="button"
                         disabled={authBusy}
@@ -2335,6 +2344,39 @@ export default function App() {
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         {lang === 'en' ? 'Sign Out' : 'Hesaptan Çık'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={authBusy}
+                        onClick={async () => {
+                          const ok1 = window.confirm(
+                            lang === 'en'
+                              ? 'Are you sure you want to permanently delete your OzSound account? This cannot be undone.'
+                              : 'OzSound hesabını kalıcı olarak silmek istediğine emin misin? Bu işlem geri alınamaz.'
+                          );
+                          if (!ok1) return;
+                          setSettingsOpen(false);
+                          setAuthBusy(true);
+                          try {
+                            await deleteMyAccount();
+                            resetUserSession();
+                            setSelectedArtist(null);
+                            setSelectedDetailTrackId(null);
+                            showToast(
+                              'success',
+                              lang === 'en' ? 'Your account has been permanently deleted.' : 'Hesabın kalıcı olarak silindi.'
+                            );
+                          } catch (err: unknown) {
+                            const msg = err instanceof Error ? err.message : 'Hesap silinemedi.';
+                            showToast('error', msg);
+                          } finally {
+                            setAuthBusy(false);
+                          }
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/25 bg-transparent px-3 py-1.5 text-[11px] font-semibold text-red-400/80 transition hover:border-red-500/60 hover:bg-red-500/15 hover:text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {lang === 'en' ? 'Delete Account Permanently' : 'Hesabı Kalıcı Sil'}
                       </button>
                     </div>
                   )}
@@ -2488,7 +2530,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.8.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -2586,7 +2628,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.8.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -2923,8 +2965,11 @@ export default function App() {
               </div>
             )}
 
-            {/* Yeni Keşifler: Sesini Duyuran Yeni Başlayan Sanatçılar Vitrini */}
-            {!selectedArtist && !searchQuery.trim() && (() => {
+            {/* Yeni Keşifler: Sesini Duyuran Yeni Başlayan Sanatçılar Vitrini (kendi hesabını göstermez) */}
+            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && (() => {
+              const mySelfKey = normalizeArtistKey(
+                myProfile.displayName || cloudUser?.displayName || ''
+              );
               const byKey = new Map<
                 string,
                 {
@@ -2965,7 +3010,10 @@ export default function App() {
                 });
               }
               const rising = Array.from(byKey.values())
-                .filter((a) => a.trackCount <= 5)
+                .filter((a) => {
+                  if (mySelfKey && normalizeArtistKey(a.name) === mySelfKey) return false;
+                  return a.trackCount <= 5;
+                })
                 .slice(0, 4);
               if (rising.length === 0) return null;
 
@@ -3308,6 +3356,25 @@ export default function App() {
                 currentUserUid={cloudUser?.uid}
                 isAdmin={isAdmin}
                 isFollowed={followedArtists.includes(selectedArtist)}
+                isOwnProfile={Boolean(
+                  cloudUser &&
+                    normalizeArtistKey(myProfile.displayName || cloudUser.displayName || '') ===
+                      normalizeArtistKey(selectedArtist)
+                )}
+                accountRole={myProfile.accountRole || 'artist'}
+                onChangeAccountRole={(nextRole) => {
+                  updateMyProfile({ accountRole: nextRole }, cloudUser?.uid);
+                  showToast(
+                    'success',
+                    nextRole === 'listener'
+                      ? lang === 'en'
+                        ? 'Switched to Listener account.'
+                        : 'Dinleyici hesabına geçildi.'
+                      : lang === 'en'
+                        ? 'Switched to Artist account.'
+                        : 'Sanatçı hesabına geçildi.'
+                  );
+                }}
                 cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
                 isVerified={isArtistVerified(selectedArtist)}
                 isListenerProfile={(() => {
@@ -4571,7 +4638,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.7.1-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.8.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"

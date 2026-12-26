@@ -102,6 +102,9 @@ interface ArtistProfilePanelProps {
   currentUserUid?: string;
   isAdmin?: boolean;
   isFollowed: boolean;
+  isOwnProfile?: boolean;
+  accountRole?: 'artist' | 'listener';
+  onChangeAccountRole?: (role: 'artist' | 'listener') => void;
   cloudFollowerCount?: number;
   isVerified?: boolean;
   isListenerProfile?: boolean;
@@ -129,6 +132,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   currentUserUid,
   isAdmin = false,
   isFollowed,
+  isOwnProfile = false,
+  accountRole = 'artist',
+  onChangeAccountRole,
   cloudFollowerCount,
   isVerified = false,
   isListenerProfile = false,
@@ -209,6 +215,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [draftBio, setDraftBio] = useState(activeBio);
   const [draftAvatar, setDraftAvatar] = useState<string | undefined>(activeAvatar);
   const [draftBanner, setDraftBanner] = useState<string | undefined>(customProfile?.bannerDataUrl);
+  const [draftRole, setDraftRole] = useState<'artist' | 'listener'>(accountRole);
   const [copiedBioLink, setCopiedBioLink] = useState(false);
   const [addingEvent, setAddingEvent] = useState(false);
   const [eventDate, setEventDate] = useState('');
@@ -226,7 +233,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
     setDraftAvatar(customProfile?.avatarDataUrl);
     setDraftBanner(customProfile?.bannerDataUrl);
-  }, [artist, customProfile?.bio, customProfile?.avatarDataUrl, customProfile?.bannerDataUrl, meta.bio]);
+    setDraftRole(accountRole);
+  }, [artist, customProfile?.bio, customProfile?.avatarDataUrl, customProfile?.bannerDataUrl, meta.bio, accountRole]);
 
   const cardCls = darkMode
     ? 'oz-glass-card text-neutral-100'
@@ -363,18 +371,20 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={onToggleFollow}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
-            isFollowed
-              ? 'border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
-              : pillCls
-          }`}
-        >
-          {isFollowed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-          {isFollowed ? (isEn ? 'Following' : 'Takip Ediliyor') : isEn ? 'Follow' : 'Takip Et'}
-        </button>
+        {!isOwnProfile && (
+          <button
+            type="button"
+            onClick={onToggleFollow}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+              isFollowed
+                ? 'border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
+                : pillCls
+            }`}
+          >
+            {isFollowed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+            {isFollowed ? (isEn ? 'Following' : 'Takip Ediliyor') : isEn ? 'Follow' : 'Takip Et'}
+          </button>
+        )}
 
         {onMessageClick && (
           <button
@@ -413,6 +423,37 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
       {/* Profil & Banner Düzenleme Paneli */}
       {editing && canEdit && (
         <div className={`mx-5 mb-4 space-y-3 rounded-2xl border p-4 sm:mx-7 ${borderCls} ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
+          {isOwnProfile && onChangeAccountRole && (
+            <div className="space-y-1.5">
+              <div className={`text-[11px] font-bold uppercase tracking-wider ${mutedCls}`}>
+                {isEn ? 'Account Type' : 'Hesap Türü'}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDraftRole('listener')}
+                  className={`cursor-pointer rounded-xl border py-2 text-xs font-bold transition ${
+                    draftRole === 'listener'
+                      ? 'border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
+                      : pillCls
+                  }`}
+                >
+                  {isEn ? 'Listener Account' : 'Dinleyici Hesabı'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftRole('artist')}
+                  className={`cursor-pointer rounded-xl border py-2 text-xs font-bold transition ${
+                    draftRole === 'artist'
+                      ? 'border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
+                      : pillCls
+                  }`}
+                >
+                  {isEn ? 'Artist Account' : 'Sanatçı Hesabı'}
+                </button>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3">
             <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${pillCls}`}>
               <ImageIcon className="h-3.5 w-3.5 text-[#ff5500]" />
@@ -450,6 +491,9 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   avatarDataUrl: draftAvatar,
                   bannerDataUrl: draftBanner,
                 });
+                if (isOwnProfile && onChangeAccountRole && draftRole !== accountRole) {
+                  onChangeAccountRole(draftRole);
+                }
                 setEditing(false);
               }}
               className="cursor-pointer rounded-full bg-[#ff5500] px-5 py-1.5 text-xs font-bold text-white"
