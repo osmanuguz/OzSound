@@ -2021,10 +2021,10 @@ export default function App() {
               </button>
               {notifOpen && (
                 <div
-                  className={`absolute right-0 z-40 mt-2.5 w-80 rounded-2xl border p-4 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-2xl ${
+                  className={`absolute right-0 z-40 mt-2.5 w-80 rounded-2xl border p-4 shadow-2xl ${
                     darkMode
-                      ? 'border-white/12 bg-[#111115]/92 text-neutral-100'
-                      : 'border-neutral-200 bg-white/95 text-neutral-900'
+                      ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+                      : 'border-neutral-200 bg-white text-neutral-900'
                   }`}
                 >
                   <div className={`mb-3 flex items-center justify-between border-b pb-2 text-xs font-bold ${borderCls}`}>
@@ -2099,9 +2099,9 @@ export default function App() {
                 title={lang === 'en' ? 'Player settings' : 'Oynatıcı ayarları'}
                 className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
                   settingsOpen
-                    ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
                     : darkMode
-                      ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-white/20 hover:text-white'
+                      ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
                       : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
                 }`}
               >
@@ -2109,10 +2109,10 @@ export default function App() {
               </button>
               {settingsOpen && (
                 <div
-                  className={`absolute right-0 z-40 mt-2.5 max-h-[80vh] w-72 overflow-y-auto rounded-2xl border p-4 shadow-2xl backdrop-blur-2xl ${
+                  className={`absolute right-0 z-40 mt-2.5 max-h-[82vh] w-80 space-y-3 overflow-y-auto rounded-2xl border p-3.5 shadow-2xl ${
                     darkMode
-                      ? 'border-white/12 bg-[#111115]/95 text-neutral-100'
-                      : 'border-neutral-200 bg-white/95 text-neutral-900'
+                      ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+                      : 'border-neutral-200 bg-neutral-50 text-neutral-900'
                   }`}
                 >
                   {/* Telefon için Hızlı Araçlar (Canlı Oda, Collab, Tanıtım, Çıkış) */}
@@ -2221,13 +2221,14 @@ export default function App() {
                     <span className="text-[10px] font-medium opacity-80">iOS · PC · Android</span>
                   </button>
 
-                  <div className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                  <div className={`rounded-xl border p-3.5 space-y-3 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
+                  <div className="text-xs font-bold text-white">
                     {t.playerSettings}
                   </div>
                   <label
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
                       darkMode
-                        ? 'border-white/10 bg-white/[0.03] text-neutral-100'
+                        ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
                         : 'border-neutral-200 bg-neutral-50 text-neutral-800'
                     }`}
                   >
@@ -2239,8 +2240,8 @@ export default function App() {
                       className="accent-[#ff5500]"
                     />
                   </label>
-                  <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                  <div className={`border-t pt-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
+                    <div className="mb-2 text-[11px] font-semibold text-neutral-400">
                       {t.defaultAudioProfile}
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -2258,10 +2259,12 @@ export default function App() {
                           onClick={() => setSpatialMode(mode)}
                           className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition ${
                             spatialMode === mode
-                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                              ? darkMode
+                                ? 'border-white bg-white text-neutral-950'
+                                : 'border-neutral-900 bg-neutral-900 text-white'
                               : darkMode
-                                ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
-                                : 'border-neutral-200 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
+                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
+                                : 'border-neutral-200 bg-neutral-100 text-neutral-800 hover:bg-neutral-200/70'
                           }`}
                         >
                           {label}
@@ -2269,8 +2272,8 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <div className={`mt-3 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                  <div className={`border-t pt-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
+                    <div className="mb-2 text-[11px] font-semibold text-neutral-400">
                       {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
                     </div>
                     <div className="mb-2.5 flex flex-wrap gap-1">
@@ -2287,12 +2290,12 @@ export default function App() {
                             setActiveEqPreset(presetName);
                             setEqGains([...values]);
                           }}
-                          className={`cursor-pointer rounded-full border px-2 py-0.5 text-[10px] font-semibold transition ${
+                          className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
                             activeEqPreset === presetName
                               ? 'border-[#ff5500] bg-[#ff5500] text-white'
                               : darkMode
-                                ? 'border-white/10 bg-white/[0.04] text-neutral-400 hover:border-[#ff5500]/50 hover:text-white'
-                                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:border-[#ff5500]/60 hover:text-neutral-950'
+                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-400 hover:text-white'
+                                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:text-neutral-950'
                           }`}
                         >
                           {presetLabel}
@@ -2325,14 +2328,17 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <div className={`mt-3 flex items-center justify-between gap-2 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
+                  </div>
+                  <div className={`rounded-xl border p-3.5 space-y-2.5 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
+                    <div className="text-xs font-bold">{lang === 'en' ? 'Appearance & Language' : 'Görünüm & Dil'}</div>
+                    <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
                       className={`flex-1 cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase transition ${
                         darkMode
-                          ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
-                          : 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
+                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
                       }`}
                     >
                       {lang === 'tr' ? 'Dil: TR' : 'Lang: EN'}
@@ -2342,16 +2348,18 @@ export default function App() {
                       onClick={() => setDarkMode((d) => !d)}
                       className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
                         darkMode
-                          ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:text-white'
-                          : 'border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-[#ff5500]/60 hover:bg-neutral-200/70'
+                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
                       }`}
                     >
                       {darkMode ? <Sun className="h-3.5 w-3.5 text-[#ff5500]" /> : <Moon className="h-3.5 w-3.5 text-[#ff5500]" />}
                       {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
                     </button>
+                    </div>
                   </div>
                   {cloudUser && (
-                    <div className={`mt-3 space-y-2 border-t pt-3 ${darkMode ? 'border-white/10' : 'border-neutral-200'}`}>
+                    <div className={`rounded-xl border p-3.5 space-y-2 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
+                      <div className="text-xs font-bold">{lang === 'en' ? 'Session' : 'Oturum'}</div>
                       <button
                         type="button"
                         disabled={authBusy}

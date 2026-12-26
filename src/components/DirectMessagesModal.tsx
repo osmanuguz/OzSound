@@ -317,21 +317,21 @@ export function DirectMessagesModal({
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Direct Messages' : 'Mesajlar'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+        className={`flex h-[86vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${
           darkMode
-            ? 'border-white/12 bg-[#121216]/95 text-neutral-100'
-            : 'border-neutral-200 bg-white/95 text-neutral-900'
+            ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+            : 'border-neutral-200 bg-white text-neutral-900'
         }`}
       >
         {/* Header */}
-        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${borderCls}`}>
+        <div className={`flex items-center justify-between border-b px-5 py-3.5 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#242429] bg-[#131316] text-[#ff5500]">
               <MessageCircle className="h-4 w-4" />
             </span>
             <div>
@@ -349,7 +349,7 @@ export function DirectMessagesModal({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close' : 'Kapat'}
-            className="cursor-pointer p-1 text-neutral-500 hover:text-current"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#242429] bg-[#131316] text-neutral-400 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -368,14 +368,16 @@ export function DirectMessagesModal({
             </p>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1">
-            {/* Sol Liste: Karşılıklı Takipleşenler & Sohbetler */}
+          <div className="flex min-h-0 flex-1 gap-3 p-3 sm:gap-4 sm:p-4">
+            {/* Sol Editoryal Kart: Karşılıklı Takipleşenler & Sohbetler */}
             <aside
               className={`${
                 selectedPeer ? 'hidden sm:flex' : 'flex'
-              } w-full flex-col border-r sm:w-72 shrink-0 ${borderCls}`}
+              } w-full shrink-0 flex-col overflow-hidden rounded-xl border sm:w-72 ${
+                darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-neutral-50'
+              }`}
             >
-              <div className={`border-b p-3 ${borderCls}`}>
+              <div className={`border-b p-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500" />
                   <input
@@ -383,14 +385,16 @@ export function DirectMessagesModal({
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
                     placeholder={isEn ? 'Search mutual friends...' : 'Arkadaş ara...'}
-                    className={`w-full rounded-xl border py-1.5 pl-8 pr-3 text-xs focus:border-[#ff5500] focus:outline-none ${inputCls}`}
+                    className={`w-full rounded-lg border py-1.5 pl-8 pr-3 text-xs focus:border-[#3F3F46] focus:outline-none ${
+                      darkMode ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100 placeholder:text-neutral-500' : inputCls
+                    }`}
                   />
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              <div className="flex-1 space-y-1 overflow-y-auto p-2">
                 {contactItems.length === 0 ? (
-                  <div className="px-3 py-8 text-center text-xs text-neutral-400 space-y-2">
+                  <div className="space-y-2 px-3 py-8 text-center text-xs text-neutral-400">
                     <Users className="mx-auto h-7 w-7 text-neutral-500" />
                     <p className="font-semibold text-neutral-300">
                       {isEn ? 'No mutual followers yet' : 'Henüz karşılıklı takip yok'}
@@ -414,11 +418,13 @@ export function DirectMessagesModal({
                           setTrackPickerOpen(false);
                           setStatusNote(null);
                         }}
-                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition ${
+                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
                           isSelected
-                            ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                            ? darkMode
+                              ? 'bg-[#1D1D22] text-white'
+                              : 'bg-neutral-200 text-neutral-950'
                             : darkMode
-                              ? 'hover:bg-white/[0.05]'
+                              ? 'hover:bg-[#18181C]'
                               : 'hover:bg-neutral-100'
                         }`}
                       >
@@ -429,7 +435,7 @@ export function DirectMessagesModal({
                             className="h-9 w-9 shrink-0 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ff5500]/20 text-xs font-bold text-[#ff5500]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#242429] text-xs font-bold text-white">
                             {c.displayName.slice(0, 1).toUpperCase()}
                           </div>
                         )}
@@ -461,11 +467,13 @@ export function DirectMessagesModal({
               </div>
             </aside>
 
-            {/* Sağ Panel: Aktif Sohbet */}
+            {/* Sağ Editoryal Kart: Aktif Sohbet */}
             <section
               className={`${
                 selectedPeer ? 'flex' : 'hidden sm:flex'
-              } min-w-0 flex-1 flex-col`}
+              } min-w-0 flex-1 flex-col overflow-hidden rounded-xl border ${
+                darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'
+              }`}
             >
               {!selectedPeer ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-neutral-400">
@@ -528,7 +536,9 @@ export function DirectMessagesModal({
                         type="button"
                         disabled={sending}
                         onClick={handleInviteListenTogether}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-1.5 text-[11px] font-bold text-white hover:brightness-110 disabled:opacity-50"
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition hover:brightness-105 disabled:opacity-50 ${
+                          darkMode ? 'bg-white text-neutral-950' : 'bg-neutral-900 text-white'
+                        }`}
                       >
                         <Radio className="h-3.5 w-3.5" />
                         <span>{isEn ? 'Listen Together' : 'Beraber Dinle'}</span>

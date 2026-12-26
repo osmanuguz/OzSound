@@ -79,9 +79,9 @@ export function OpenMicModal({
         (a.likes * 3 + (repostCounts[a.id] || 0) * 5 + a.plays)
     );
 
-  const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
+  const borderCls = darkMode ? 'border-[#1E1E22]' : 'border-neutral-200';
   const subCardCls = darkMode
-    ? 'border-white/10 bg-white/[0.035]'
+    ? 'border-[#242429] bg-[#131316]'
     : 'border-neutral-200 bg-neutral-50';
 
   return (
@@ -89,21 +89,21 @@ export function OpenMicModal({
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Weekly Open Mic Challenge' : 'Haftalık Açık Sahne Meydan Okuması'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={handleClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+        className={`flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border shadow-2xl ${
           darkMode
-            ? 'border-white/12 bg-[#121216]/94 text-neutral-100'
-            : 'border-neutral-200 bg-white/95 text-neutral-900'
+            ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+            : 'border-neutral-200 bg-white text-neutral-900'
         }`}
       >
         {/* Başlık */}
         <div className={`flex items-center justify-between border-b px-6 py-4 ${borderCls}`}>
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#ff5500]/15 text-[#ff5500]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#242429] bg-[#131316] text-[#ff5500]">
               <Flame className="h-4 w-4" />
             </span>
             <div>
@@ -123,7 +123,7 @@ export function OpenMicModal({
             aria-label={isEn ? 'Close' : 'Kapat'}
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
               darkMode
-                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                ? 'border-[#242429] bg-[#131316] text-neutral-400 hover:text-white'
                 : 'border-neutral-200 bg-neutral-100 text-neutral-600'
             }`}
           >
@@ -132,19 +132,18 @@ export function OpenMicModal({
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-6">
-          {/* Haftanın Teması & Ücretsiz Beat Kartı */}
+          {/* Referans 2A-2: Editoryal Haftanın Sahnesi Banner Kartı (Sıfır Neon) */}
           <div
-            className="relative overflow-hidden rounded-2xl border border-[#ff5500]/35 p-5"
-            style={{
-              background: darkMode
-                ? 'radial-gradient(circle at 15% 20%, rgba(255,85,0,0.32), transparent 58%), rgba(20,18,22,0.9)'
-                : 'radial-gradient(circle at 15% 20%, rgba(255,85,0,0.14), transparent 58%), #fff8f4',
-            }}
+            className={`rounded-xl border p-5 ${
+              darkMode
+                ? 'border-[#242429] bg-[#131316]'
+                : 'border-neutral-200 bg-neutral-50'
+            }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#ff5500]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ff5500]">
-                  <Sparkles className="h-3 w-3" /> {isEn ? 'This Week’s Theme' : 'Bu Haftanın Teması'}
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-200">
+                  <Sparkles className="h-3 w-3 text-[#ff5500]" /> {isEn ? 'Stage of the Week' : 'Haftanın Sahnesi'}
                 </span>
                 <h3 className="text-lg font-extrabold tracking-tight">
                   {isEn ? '“City Lights at Midnight” (Free Beat)' : '“Gece Şehrin Işıkları” (Ücretsiz Beat)'}
@@ -159,20 +158,20 @@ export function OpenMicModal({
                 <button
                   type="button"
                   onClick={toggleBeat}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
                     darkMode
-                      ? 'border-white/15 bg-black/40 text-white hover:border-[#ff5500]'
-                      : 'border-neutral-300 bg-white text-neutral-900 hover:border-[#ff5500]'
+                      ? 'bg-white text-neutral-950 hover:brightness-95'
+                      : 'bg-neutral-900 text-white'
                   }`}
                 >
                   {beatPlaying ? (
                     <>
-                      <Pause className="h-3.5 w-3.5 fill-current text-[#ff5500]" />
+                      <Pause className="h-3.5 w-3.5 fill-current" />
                       {isEn ? 'Pause Beat' : 'Beati Durdur'}
                     </>
                   ) : (
                     <>
-                      <Play className="h-3.5 w-3.5 fill-current text-[#ff5500]" />
+                      <Play className="h-3.5 w-3.5 fill-current" />
                       {isEn ? 'Preview Beat' : 'Beati Dinle'}
                     </>
                   )}
@@ -182,10 +181,10 @@ export function OpenMicModal({
                     <a
                       href={WEEKLY_BEAT_URL}
                       download="ozsound-acik-sahne-beat.mp3"
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition ${
                         darkMode
-                          ? 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]'
-                          : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#ff5500]'
+                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-300 hover:text-white'
+                          : 'border-neutral-300 bg-white text-neutral-700'
                       }`}
                     >
                       {isEn ? 'Download MP3' : 'MP3 İndir'}
@@ -196,7 +195,7 @@ export function OpenMicModal({
                         stopBeat();
                         onJoinChallenge();
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white hover:brightness-110"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-semibold text-white hover:brightness-110"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       {isEn ? 'Submit Entry' : 'Yarışmaya Katıl'}
@@ -207,8 +206,8 @@ export function OpenMicModal({
             </div>
           </div>
 
-          {/* Katılımcılar & Liderlik Tablosu */}
-          <div className="space-y-2.5">
+          {/* Katılımcılar & Liderlik Tablosu — 2A-2 2 Sütunlu Editoryal Kart Izgarası */}
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neutral-400">
                 <Trophy className="h-3.5 w-3.5 text-[#ff5500]" />
@@ -222,17 +221,17 @@ export function OpenMicModal({
             </div>
 
             {challengeEntries.length === 0 ? (
-              <div className={`rounded-2xl border p-6 text-center text-xs text-neutral-400 ${subCardCls}`}>
+              <div className={`rounded-xl border p-6 text-center text-xs text-neutral-400 ${subCardCls}`}>
                 {isEn
                   ? 'No entries yet this week — be the first emerging artist to claim the #1 spotlight!'
                   : 'Bu hafta henüz katılım yok — açıklamaya #aciksahne yazıp ilk katılan ve 1. sırayı alan sen ol!'}
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {challengeEntries.map((tr, idx) => (
                   <div
                     key={tr.id}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${subCardCls}`}
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 ${subCardCls}`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span

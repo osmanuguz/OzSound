@@ -220,8 +220,8 @@ export function NowPlayingModal({
   };
 
   const pillBtnCls = darkMode
-    ? 'border-white/10 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60 hover:bg-white/[0.09] hover:text-white'
-    : 'border-neutral-200 bg-white/80 text-neutral-700 hover:border-[#ff5500] hover:text-[#ff5500]';
+    ? 'border-[#242429] bg-[#131316] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+    : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-950';
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length !== 1) return;
@@ -274,37 +274,23 @@ export function NowPlayingModal({
         transition: isDragging ? 'none' : 'transform 220ms ease-out, opacity 220ms ease-out',
       }}
       className={`fixed inset-0 z-50 flex min-h-[100dvh] flex-col overflow-y-auto pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
-        darkMode ? 'oz-ambient-dark text-neutral-100' : 'bg-neutral-50 text-neutral-900'
+        darkMode ? 'bg-[#0B0B0D] text-neutral-100' : 'bg-neutral-50 text-neutral-900'
       }`}
     >
       {/* Mobilde aşağı kaydırarak kapatma tutamacı (iPhone Dynamic Island safe-area uyumlu) */}
       <div className="flex justify-center pt-[max(0.5rem,env(safe-area-inset-top))] sm:hidden">
         <span className="h-1 w-10 rounded-full bg-white/25" />
       </div>
-      {/* Arka plan bulanık kapak ambiyansı */}
-      {darkMode && track.coverImageUrl && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-25"
-        >
-          <img
-            src={track.coverImageUrl}
-            alt=""
-            className="h-full w-full scale-125 object-cover blur-3xl saturate-150"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#08080a]/70 via-[#08080a]/60 to-[#08080a]/90" />
-        </div>
-      )}
 
-      {/* Yüzen, Yuvarlatılmış Cam Üst Bar (opak zeminli, mobilde taşma yapmaz) */}
-      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6 sm:pt-4">
-        <div
-          className={`mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 sm:px-5 ${
-            darkMode
-              ? 'border-white/12 bg-[#0b0b10]/95 text-neutral-100 shadow-lg backdrop-blur-2xl'
-              : 'border-neutral-200/90 bg-white/95 text-neutral-900 shadow-md backdrop-blur-2xl'
-          }`}
-        >
+      {/* Referans 2A-2: Tam Genişlik Mat Editoryal Üst Bar */}
+      <div
+        className={`sticky top-0 z-30 border-b ${
+          darkMode
+            ? 'border-[#1E1E22] bg-[#0B0B0D] text-neutral-100'
+            : 'border-neutral-200 bg-white text-neutral-900'
+        }`}
+      >
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
             <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 sm:text-xs">
@@ -325,33 +311,12 @@ export function NowPlayingModal({
         </div>
       </div>
 
-      {/* Ana İçerik */}
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-3 pt-6 pb-10 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:gap-10 lg:pt-10">
-        {/* Sol: Ambiyanslı Büyük Kapak + Cam Kontroller */}
+      {/* Ana İçerik — 2A-2 Editoryal Odak */}
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:pt-8">
+        {/* Sol: Keskin Mat Kare Kapak + Editoryal Kontrol Kartı */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="relative mx-auto w-full max-w-[260px] sm:max-w-[320px] lg:max-w-[350px]">
-            {/* Albüm kapağı ambiyans ışığı */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-4 -z-0 overflow-hidden rounded-[2rem] opacity-65 blur-3xl transition-opacity duration-700"
-            >
-              {track.coverImageUrl ? (
-                <img
-                  src={track.coverImageUrl}
-                  alt=""
-                  className="h-full w-full scale-125 object-cover saturate-150"
-                />
-              ) : (
-                <div
-                  className="h-full w-full"
-                  style={{
-                    background:
-                      'radial-gradient(circle at 35% 30%, rgba(255,85,0,0.65), rgba(255,115,29,0.2) 55%, transparent 75%)',
-                  }}
-                />
-              )}
-            </div>
-            <div className="relative z-10 aspect-square w-full overflow-hidden rounded-3xl border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+          <div className="relative mx-auto w-full max-w-[260px] sm:max-w-[300px] lg:max-w-[340px]">
+            <div className="relative z-10 aspect-square w-full overflow-hidden rounded-2xl border border-[#242429] bg-[#131316]">
               {track.coverImageUrl ? (
                 <img
                   src={track.coverImageUrl}
@@ -362,7 +327,7 @@ export function NowPlayingModal({
                 <div
                   className={`flex h-full w-full items-center justify-center text-6xl font-extrabold tracking-tight ${
                     darkMode
-                      ? 'bg-gradient-to-br from-[#ff5500]/85 via-[#3a1608] to-[#0e0e12] text-white'
+                      ? 'bg-gradient-to-br from-[#2a150b] via-[#17171b] to-[#0B0B0D] text-white'
                       : 'bg-gradient-to-br from-[#ff5500]/20 to-neutral-200 text-neutral-700'
                   }`}
                 >
@@ -373,10 +338,10 @@ export function NowPlayingModal({
           </div>
 
           <div
-            className={`rounded-3xl border p-5 space-y-4 ${
+            className={`rounded-2xl border p-5 space-y-4 ${
               darkMode
-                ? 'oz-glass-card'
-                : 'border-neutral-200/80 bg-white/85 shadow-md backdrop-blur-xl'
+                ? 'border-[#242429] bg-[#131316]'
+                : 'border-neutral-200 bg-white'
             }`}
           >
             <div className="flex items-start justify-between gap-4">
@@ -669,15 +634,15 @@ export function NowPlayingModal({
           )}
         </div>
 
-        {/* Sağ: Odaklanmış Şeffaf Cam Şarkı Sözleri Paneli */}
+        {/* Sağ: Referans 2A-2 Editoryal Şarkı Sözleri Paneli */}
         <div
-          className={`flex h-[480px] flex-col rounded-3xl border p-6 sm:p-7 lg:col-span-7 lg:h-[600px] ${
+          className={`flex h-[480px] flex-col rounded-2xl border p-6 sm:p-7 lg:col-span-7 lg:h-[600px] ${
             darkMode
-              ? 'oz-glass-card'
-              : 'border-neutral-200/80 bg-white/85 shadow-md backdrop-blur-xl'
+              ? 'border-[#242429] bg-[#131316]'
+              : 'border-neutral-200 bg-white'
           }`}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
             <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-400">
               {s.timedLyrics}
             </h3>
