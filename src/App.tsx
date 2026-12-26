@@ -52,6 +52,7 @@ import { UI_STRINGS, type AppLang } from './lib/i18n';
 import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import { hasTimedLyrics, requestGeminiLyricSync } from './lib/lyricSync';
+import { getActiveLyricIndex, parseTimedLyricsWithInterludes } from './lib/timedLyrics';
 import {
   checkListeningRoomExists,
   createCollabPost,
@@ -4133,17 +4134,20 @@ export default function App() {
                       </button>
                     </div>
 
-                    <div className="mt-6 max-h-48 overflow-y-auto whitespace-pre-line text-left text-[13px] leading-7 text-neutral-400">
-                      {panelTrack.lyrics && panelTrack.lyrics.trim() ? (
-                        panelTrack.lyrics.trim()
-                      ) : (
-                        <p className="text-xs text-neutral-500">
-                          {lang === 'en'
-                            ? 'Instrumental or no lyrics added yet.'
-                            : 'Bu parça enstrümantal veya henüz söz eklenmemiş.'}
-                        </p>
-                      )}
-                    </div>
+                    <SideLiveLyrics
+                      track={panelTrack}
+                      isCurrent={activeTrackId === panelTrack.id}
+                      isPlaying={isPlaying}
+                      currentTime={currentTime}
+                      darkMode={darkMode}
+                      lang={lang}
+                      onSeekLine={(sec) => {
+                        if (activeTrackId !== panelTrack.id) {
+                          handleTrackPlayClick(panelTrack);
+                        }
+                        handleSeek(sec);
+                      }}
+                    />
                   </div>
                 )}
 
@@ -4960,6 +4964,92 @@ export default function App() {
         onOpenNowPlaying={() => setNowPlayingOpen(true)}
         onOpenCarMode={() => setCarModeOpen(true)}
       />
+    </div>
+  );
+}
+
+function SideLiveLyrics({
+  track,
+  isCurrent,
+  isPlaying,
+  currentTime,
+  darkMode,
+  lang,
+  onSeekLine,
+}: {
+  track: Track;
+  isCurrent: boolean;
+  isPlaying: boolean;
+  currentTime: number;
+  darkMode: boolean;
+  lang: AppLang;
+  onSeekLine: (sec: number) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const activeRef = useRef<HTMLButtonElement | null>(null);
+  const lines = useMemo(
+    () => parseTimedLyricsWithInterludes(track.lyrics, track.durationSec || 180),
+    [track.lyrics, track.durationSec]
+  );
+  const activeIdx = isCurrent ? getActiveLyricIndex(lines, currentTime) : -1;
+
+  useEffect(() => {
+    if (!isCurrent || activeIdx < 0) return;
+    if (currentTime <= 0.4 && !isPlaying) return;
+    const container = containerRef.current;
+    const activeEl = activeRef.current;
+    if (!container || !activeEl) return;
+    const targetTop =
+      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+    container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+  }, [activeIdx, isCurrent, isPlaying, track.id]);
+
+  if (lines.length === 0) {
+    return (
+      <div className="mt-6 text-left text-xs text-neutral-500">
+        {lang === 'en'
+          ? 'Instrumental or no lyrics added yet.'
+          : 'Bu parça enstrümantal veya henüz söz eklenmemiş.'}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="no-scrollbar relative mt-6 max-h-56 space-y-2.5 overflow-y-auto pr-1 text-left"
+    >
+      {lines.map((line, idx) => {
+        const isActive = idx === activeIdx;
+        const isPast = activeIdx >= 0 && idx < activeIdx;
+        return (
+          <button
+            key={`${track.id}-sl-${idx}`}
+            ref={isActive ? activeRef : null}
+            type="button"
+            onClick={() => onSeekLine(line.timeSec)}
+            className={`block w-full cursor-pointer text-left text-[13.5px] leading-relaxed transition-all duration-200 ${
+              line.isInterlude
+                ? isActive
+                  ? 'tracking-[0.25em] text-[#ff5500] font-bold'
+                  : 'tracking-[0.25em] text-neutral-600'
+                : isActive
+                  ? darkMode
+                    ? 'font-semibold text-white'
+                    : 'font-semibold text-neutral-950'
+                  : isPast
+                    ? darkMode
+                      ? 'text-neutral-500 hover:text-neutral-300'
+                      : 'text-neutral-400 hover:text-neutral-700'
+                    : darkMode
+                      ? 'text-neutral-400/80 hover:text-neutral-200'
+                      : 'text-neutral-500 hover:text-neutral-800'
+            }`}
+          >
+            {line.text}
+          </button>
+        );
+      })}
     </div>
   );
 }
