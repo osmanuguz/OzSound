@@ -306,7 +306,7 @@ export function NowPlayingModal({
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_10px_rgba(255,85,0,0.9)]" />
+            <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
             <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 sm:text-xs">
               {s.nowPlaying} ·{' '}
               <span className={darkMode ? 'text-neutral-200' : 'text-neutral-800'}>
@@ -519,7 +519,7 @@ export function NowPlayingModal({
                 }`}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-[#ff7a29] shadow-[0_0_12px_rgba(255,85,0,0.7)] transition-all duration-150"
+                  className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-[#ff7a29] transition-all duration-150"
                   style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
                 />
               </div>
@@ -595,7 +595,7 @@ export function NowPlayingModal({
                   type="button"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
-                  className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_32px_rgba(255,85,0,0.55)] transition hover:scale-105 hover:brightness-110 active:scale-95"
+                  className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:scale-105 hover:brightness-110 active:scale-95"
                 >
                   {isPlaying ? (
                     <Pause className="h-6 w-6 fill-current" />
@@ -760,7 +760,7 @@ export function NowPlayingModal({
               <button
                 type="button"
                 onClick={() => stampLineAt(stampCursor)}
-                className="w-full cursor-pointer rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] transition hover:brightness-110 active:scale-[0.98]"
+                className="w-full cursor-pointer rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white transition hover:brightness-110 active:scale-[0.98]"
               >
                 {s.stampNow} ({formatTime(currentTime)}) — Satır #{stampCursor + 1}
               </button>

@@ -243,7 +243,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
             <button
               type="button"
               onClick={() => onPlayTrack(track)}
-              className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_10px_28px_rgba(255,85,0,0.48)] transition hover:scale-105 hover:brightness-110"
+              className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:scale-105 hover:brightness-110"
               aria-label={isCurrent && isPlaying ? 'Duraklat' : 'Oynat'}
             >
               {isCurrent && isPlaying ? (

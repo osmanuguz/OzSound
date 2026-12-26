@@ -196,7 +196,7 @@ export function OpenMicModal({
                         stopBeat();
                         onJoinChallenge();
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_6px_20px_rgba(255,85,0,0.45)] hover:brightness-110"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white hover:brightness-110"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       {isEn ? 'Submit Entry' : 'Yarışmaya Katıl'}
@@ -238,7 +238,7 @@ export function OpenMicModal({
                       <span
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                           idx === 0
-                            ? 'bg-[#ff5500] text-white shadow-[0_0_12px_rgba(255,85,0,0.6)]'
+                            ? 'bg-[#ff5500] text-white'
                             : 'bg-white/[0.08] text-neutral-400'
                         }`}
                       >

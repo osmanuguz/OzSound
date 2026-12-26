@@ -115,7 +115,7 @@ export const QrShareModal: React.FC<QrShareModalProps> = ({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-2 text-xs font-bold text-white hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" /> PNG İndir
             </button>

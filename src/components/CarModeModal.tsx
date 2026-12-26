@@ -147,7 +147,7 @@ export function CarModeModal({
           <div className="w-full max-w-sm space-y-1.5">
             <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-[#ff7a29] shadow-[0_0_14px_rgba(255,85,0,0.75)] transition-all duration-200"
+                className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-[#ff7a29] transition-all duration-200"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -173,7 +173,7 @@ export function CarModeModal({
                 type="button"
                 onClick={onTogglePlay}
                 aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
-                className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_0_38px_rgba(255,85,0,0.6)] transition hover:scale-105 hover:brightness-110 active:scale-95 sm:h-22 sm:w-22"
+                className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:scale-105 hover:brightness-110 active:scale-95 sm:h-22 sm:w-22"
               >
                 {isPlaying ? (
                   <Pause className="h-9 w-9 fill-current" />
@@ -197,7 +197,7 @@ export function CarModeModal({
               onClick={() => onToggleLike(track.id)}
               className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-7 py-2.5 text-sm font-semibold backdrop-blur-xl transition active:scale-95 ${
                 track.likedByMe
-                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500] shadow-[0_0_18px_rgba(255,85,0,0.25)]'
+                  ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
                   : 'border-white/12 bg-white/[0.06] text-neutral-200 hover:border-[#ff5500]/50'
               }`}
             >

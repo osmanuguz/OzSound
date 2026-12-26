@@ -109,7 +109,7 @@ export function ArtistSetupModal({
             }}
             className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
               role === 'listener'
-                ? 'border-[#ff5500] bg-[#ff5500]/14 shadow-[0_6px_20px_rgba(255,85,0,0.18)]'
+                ? 'border-[#ff5500] bg-[#ff5500]/14'
                 : darkMode
                   ? 'border-white/10 bg-white/[0.03] hover:border-white/25'
                   : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300'
@@ -142,7 +142,7 @@ export function ArtistSetupModal({
             }}
             className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition ${
               role === 'artist'
-                ? 'border-[#ff5500] bg-[#ff5500]/14 shadow-[0_6px_20px_rgba(255,85,0,0.18)]'
+                ? 'border-[#ff5500] bg-[#ff5500]/14'
                 : darkMode
                   ? 'border-white/10 bg-white/[0.03] hover:border-white/25'
                   : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300'
@@ -229,7 +229,7 @@ export function ArtistSetupModal({
             )}
             <button
               type="submit"
-              className="cursor-pointer rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] hover:brightness-110"
+              className="cursor-pointer rounded-full bg-[#ff5500] px-5 py-2 text-xs font-bold text-white hover:brightness-110"
             >
               {isArtist
                 ? isEn

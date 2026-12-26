@@ -124,7 +124,7 @@ export function WelcomeIntroModal({
             <img
               src="./ozsound-icon.png"
               alt="OzSound"
-              className="h-6 w-6 rounded-lg object-cover shadow-[0_0_12px_rgba(255,85,0,0.4)]"
+              className="h-6 w-6 rounded-lg object-cover"
             />
             <span className="text-sm font-extrabold tracking-tight">
               {isEn ? 'Welcome to OzSound' : 'OzSound’a Hoş Geldin'}
@@ -173,7 +173,7 @@ export function WelcomeIntroModal({
                   darkMode ? 'border-white/10 bg-white/[0.04]' : 'border-neutral-200 bg-neutral-50'
                 }`}
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#ff5500] shadow-[0_0_8px_rgba(255,85,0,0.8)]" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#ff5500]" />
                 <span>{item}</span>
               </div>
             ))}
@@ -220,7 +220,7 @@ export function WelcomeIntroModal({
                   setStep((s) => s + 1);
                 }
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-5 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] hover:brightness-110"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-5 py-1.5 text-xs font-bold text-white hover:brightness-110"
             >
               {isLast ? (isEn ? 'Start Exploring' : 'Keşfetmeye Başla') : isEn ? 'Next' : 'İleri'}
               <ArrowRight className="h-3.5 w-3.5" />

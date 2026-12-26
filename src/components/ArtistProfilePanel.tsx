@@ -364,7 +364,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           <button
             type="button"
             onClick={() => onPlayTrack(artistTracks[0])}
-            className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_10px_28px_rgba(255,85,0,0.48)] transition hover:scale-105 hover:brightness-110"
+            className="inline-flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:scale-105 hover:brightness-110"
             title={isEn ? 'Play All' : 'Tümünü Çal'}
           >
             <Play className="ml-0.5 h-6 w-6 fill-current" />
@@ -658,7 +658,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                                 ? onPlayPlaylist(pl.id)
                                 : onPlayTrack(plTracks[0])
                             }
-                            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_6px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
+                            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:brightness-110"
                             title={isEn ? 'Play playlist' : 'Listeyi çal'}
                           >
                             <Play className="ml-0.5 h-4 w-4 fill-current" />
@@ -847,7 +847,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onPlayTrack(featuredTrack)}
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white shadow-[0_6px_18px_rgba(255,85,0,0.4)] transition hover:brightness-110"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white transition hover:brightness-110"
                 >
                   <Play className="ml-0.5 h-4 w-4 fill-current" />
                 </button>

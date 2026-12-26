@@ -297,7 +297,7 @@ export function LyricQuoteModal({ isOpen, darkMode, track, onClose }: LyricQuote
                   onClick={() => setThemeId(th.id)}
                   className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                     themeId === th.id
-                      ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_2px_12px_rgba(255,85,0,0.4)]'
+                      ? 'border-[#ff5500] bg-[#ff5500] text-white'
                       : darkMode
                         ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
                         : 'border-neutral-200 bg-neutral-100 text-neutral-700'
@@ -385,7 +385,7 @@ export function LyricQuoteModal({ isOpen, darkMode, track, onClose }: LyricQuote
                     borderColor: theme.cardBorder,
                   }}
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_8px_rgba(255,85,0,0.9)]" />
+                  <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
                   OzSound
                 </div>
               </div>
@@ -406,7 +406,7 @@ export function LyricQuoteModal({ isOpen, darkMode, track, onClose }: LyricQuote
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-2 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.45)] transition hover:brightness-110"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-2 text-xs font-bold text-white transition hover:brightness-110"
               >
                 <Share2 className="h-3.5 w-3.5" /> {statusMsg || 'Paylaş'}
               </button>

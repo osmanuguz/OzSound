@@ -443,7 +443,7 @@ export function UploadTrackModal({
             <button
               type="submit"
               disabled={submitting}
-              className="cursor-pointer rounded-full bg-[#ff5500] px-6 py-2 text-xs font-bold text-white shadow-[0_4px_20px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
+              className="cursor-pointer rounded-full bg-[#ff5500] px-6 py-2 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50"
             >
               {submitting
                 ? isEn

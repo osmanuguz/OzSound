@@ -134,7 +134,7 @@ export function CollabBoardModal({
               <button
                 type="button"
                 onClick={() => setShowForm((v) => !v)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white hover:brightness-110"
               >
                 <Plus className="h-3.5 w-3.5" /> {isEn ? 'Post Listing' : 'İlan Aç'}
               </button>
@@ -224,7 +224,7 @@ export function CollabBoardModal({
                     setCopiedContact(true);
                     window.setTimeout(() => setCopiedContact(false), 2000);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white shadow-[0_4px_16px_rgba(255,85,0,0.4)] hover:brightness-110"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white hover:brightness-110"
                 >
                   {copiedContact ? (
                     <>

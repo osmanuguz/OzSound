@@ -528,7 +528,7 @@ export function DirectMessagesModal({
                         type="button"
                         disabled={sending}
                         onClick={handleInviteListenTogether}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-1.5 text-[11px] font-bold text-white shadow-[0_4px_14px_rgba(255,85,0,0.35)] hover:brightness-110 disabled:opacity-50"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3 py-1.5 text-[11px] font-bold text-white hover:brightness-110 disabled:opacity-50"
                       >
                         <Radio className="h-3.5 w-3.5" />
                         <span>{isEn ? 'Listen Together' : 'Beraber Dinle'}</span>

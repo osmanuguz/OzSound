@@ -506,7 +506,7 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                     color: palette.pillFg,
                   }}
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#ff5500] shadow-[0_0_8px_rgba(255,85,0,0.9)]" />
+                  <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
                   OzSound’da Dinle
                 </div>
               </div>
@@ -528,7 +528,7 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                       onClick={() => setTheme(key)}
                       className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                         theme === key
-                          ? 'border-[#ff5500] bg-[#ff5500] text-white shadow-[0_2px_12px_rgba(255,85,0,0.4)]'
+                          ? 'border-[#ff5500] bg-[#ff5500] text-white'
                           : darkMode
                             ? 'border-white/10 bg-white/[0.04] text-neutral-300 hover:border-[#ff5500]/50 hover:text-white'
                             : 'border-neutral-200 bg-neutral-100 text-neutral-700'
@@ -612,7 +612,7 @@ export const StoryShareModal: React.FC<StoryShareModalProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => handleShareOrDownload(true)}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ff5500] px-4 py-2.5 text-xs font-bold text-white shadow-[0_4px_20px_rgba(255,85,0,0.45)] transition hover:brightness-110 disabled:opacity-50"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ff5500] px-4 py-2.5 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50"
               >
                 <Share2 className="h-4 w-4" /> Instagram Story’de Paylaş
               </button>

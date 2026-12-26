@@ -110,7 +110,7 @@ export function ChartsPanel({
             <button
               type="button"
               onClick={() => onPlayQueue(topTracks.map((t) => t.id))}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white shadow-[0_4px_18px_rgba(255,85,0,0.4)] hover:brightness-110"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-bold text-white hover:brightness-110"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {lang === 'en' ? 'Play Top 10' : "Top 10'u Çal"}
