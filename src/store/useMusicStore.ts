@@ -682,7 +682,14 @@ export const useMusicStore = create<MusicState>()(
         const catalogById = new Map(CATALOG_TRACKS.map((t) => [t.id, t]));
         const existingTracks = (Array.isArray(persisted.tracks) ? persisted.tracks : []).map((t) => {
           const cat = catalogById.get(t.id);
-          return cat ? { ...t, coverImageUrl: cat.coverImageUrl, audioUrl: cat.audioUrl } : t;
+          return cat
+            ? {
+                ...t,
+                coverImageUrl: cat.coverImageUrl,
+                audioUrl: cat.audioUrl,
+                lyrics: t.lyrics && t.lyrics.trim() ? t.lyrics : cat.lyrics,
+              }
+            : t;
         });
         const existingIds = new Set(existingTracks.map((t) => t.id));
         const missingDefaults = INITIAL_TRACKS.filter((t) => !existingIds.has(t.id));
