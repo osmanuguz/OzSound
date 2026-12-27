@@ -5015,41 +5015,113 @@ function SideLiveLyrics({
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="no-scrollbar relative mt-6 max-h-56 space-y-2.5 overflow-y-auto pr-1 text-left"
-    >
-      {lines.map((line, idx) => {
-        const isActive = idx === activeIdx;
-        const isPast = activeIdx >= 0 && idx < activeIdx;
-        return (
-          <button
-            key={`${track.id}-sl-${idx}`}
-            ref={isActive ? activeRef : null}
-            type="button"
-            onClick={() => onSeekLine(line.timeSec)}
-            className={`block w-full cursor-pointer text-left text-[13.5px] leading-relaxed transition-all duration-200 ${
-              line.isInterlude
-                ? isActive
-                  ? 'tracking-[0.25em] text-[#ff5500] font-bold'
-                  : 'tracking-[0.25em] text-neutral-600'
-                : isActive
+    <div className="mt-6">
+      <div className="mb-3 flex items-center justify-between border-b border-[#1E1E22] pb-2">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+          {lang === 'en' ? 'Synced Lyrics' : 'Zamanlı Şarkı Sözleri'}
+        </span>
+      </div>
+      <div
+        ref={containerRef}
+        className="relative max-h-64 space-y-2 overflow-y-auto pr-1.5 text-left"
+      >
+        {lines.map((line, idx) => {
+          if (!line.isInterlude && !line.text.trim()) return null;
+          const isActive = idx === activeIdx;
+          const isPast = activeIdx >= 0 && idx < activeIdx;
+          const lineProgress = isActive
+            ? Math.min(
+                1,
+                Math.max(
+                  0,
+                  (currentTime - line.timeSec) / Math.max(0.4, line.endSec - line.timeSec)
+                )
+              )
+            : isPast
+              ? 1
+              : 0;
+
+          if (line.isInterlude) {
+            return (
+              <button
+                key={`${track.id}-sl-dot-${idx}`}
+                ref={isActive ? activeRef : null}
+                type="button"
+                aria-label={lang === 'en' ? 'Jump to instrumental section' : 'Enstrümantal bölüme git'}
+                onClick={() => onSeekLine(line.timeSec)}
+                className="flex w-full cursor-pointer items-center gap-2 px-1 py-2 text-left"
+              >
+                {[0, 1, 2].map((dot) => {
+                  const dotActive = isActive && lineProgress >= dot / 3;
+                  return (
+                    <span
+                      key={dot}
+                      className={`inline-block h-2.5 w-2.5 rounded-full transition-all duration-300 ${
+                        darkMode ? 'bg-white' : 'bg-neutral-900'
+                      }`}
+                      style={{
+                        opacity: isActive ? (dotActive ? 0.95 : 0.25) : 0.18,
+                        transform: dotActive
+                          ? 'translateY(-3px) scale(1.15)'
+                          : 'translateY(0) scale(1)',
+                      }}
+                    />
+                  );
+                })}
+              </button>
+            );
+          }
+
+          return (
+            <button
+              key={`${track.id}-sl-${idx}`}
+              ref={isActive ? activeRef : null}
+              type="button"
+              onClick={() => onSeekLine(line.timeSec)}
+              className={`block w-full cursor-pointer rounded-lg px-1 py-1.5 text-left transition-all duration-300 ${
+                isActive
                   ? darkMode
-                    ? 'font-semibold text-white'
-                    : 'font-semibold text-neutral-950'
-                  : isPast
-                    ? darkMode
-                      ? 'text-neutral-500 hover:text-neutral-300'
-                      : 'text-neutral-400 hover:text-neutral-700'
-                    : darkMode
-                      ? 'text-neutral-400/80 hover:text-neutral-200'
-                      : 'text-neutral-500 hover:text-neutral-800'
-            }`}
-          >
-            {line.text}
-          </button>
-        );
-      })}
+                    ? 'text-white'
+                    : 'text-neutral-950'
+                  : darkMode
+                    ? 'text-neutral-300 hover:text-white'
+                    : 'text-neutral-700 hover:text-black'
+              }`}
+            >
+              {isActive ? (
+                <span className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-[16px] font-bold leading-snug tracking-tight">
+                  {line.text
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .map((word, wi, arr) => {
+                      const ratio = wi / Math.max(arr.length, 1);
+                      const lit = lineProgress >= ratio;
+                      return (
+                        <span
+                          key={`${wi}-${word}`}
+                          className="inline-block transition-all duration-200"
+                          style={{
+                            opacity: lit ? 1 : 0.32,
+                            transform: lit ? 'translateY(-2px)' : 'translateY(0)',
+                          }}
+                        >
+                          {word}
+                        </span>
+                      );
+                    })}
+                </span>
+              ) : (
+                <span
+                  className="text-[14.5px] font-semibold leading-snug transition-opacity duration-300"
+                  style={{ opacity: isPast ? 0.35 : 0.42 }}
+                >
+                  {line.text}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
