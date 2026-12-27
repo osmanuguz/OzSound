@@ -613,6 +613,56 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   </div>
                 ))
               )}
+
+              {/* Albümler (Profilim ve sanatçı profillerinde görünür) */}
+              {albums.length > 0 && (
+                <div className={`mt-6 border-t pt-5 ${borderCls}`}>
+                  <h3 className="mb-3 text-sm font-bold tracking-tight">
+                    {isEn ? 'Albums' : 'Albümler'} ({albums.length})
+                  </h3>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {albums.map(([albumName, albumTracks]) => {
+                      const cover = albumTracks[0]?.coverImageUrl;
+                      return (
+                        <button
+                          key={`prof-alb-${albumName}`}
+                          type="button"
+                          onClick={() =>
+                            onOpenTrackDetail
+                              ? onOpenTrackDetail(albumTracks[0])
+                              : onPlayTrack(albumTracks[0])
+                          }
+                          className={`group cursor-pointer rounded-xl border p-2.5 text-left transition ${
+                            darkMode
+                              ? 'border-[#242429] bg-[#131316] hover:border-[#3F3F46]'
+                              : 'border-neutral-200 bg-neutral-50 hover:border-neutral-300'
+                          }`}
+                        >
+                          <div className="aspect-square w-full overflow-hidden rounded-lg border border-[#242429] bg-[#0B0B0D]">
+                            {cover ? (
+                              <img
+                                src={cover}
+                                alt={albumName}
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-xl font-black text-white">
+                                {albumName.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                          </div>
+                          <div className="mt-2 truncate text-xs font-bold group-hover:text-[#ff5500]">
+                            {albumName}
+                          </div>
+                          <div className={`text-[11px] ${mutedCls}`}>
+                            {albumTracks.length} {isEn ? 'tracks' : 'parça'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

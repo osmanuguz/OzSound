@@ -411,6 +411,8 @@ export default function App() {
   const [selectedArtistTab, setSelectedArtistTab] = useState<
     'tracks' | 'playlists' | 'reposts' | 'about' | undefined
   >(undefined);
+  const [featuredExpanded, setFeaturedExpanded] = useState(false);
+  const [repostsExpanded, setRepostsExpanded] = useState(false);
 
   const isArtistVerified = (artistName?: string | null): boolean => {
     if (!artistName || !artistName.trim()) return false;
@@ -2856,6 +2858,23 @@ export default function App() {
                         #{selectedTag} <X className="h-3 w-3" />
                       </button>
                     )}
+                    {!searchQuery.trim() && filteredTracks.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setFeaturedExpanded((v) => !v)}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                          darkMode
+                            ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
+                            : 'border-neutral-300 bg-white text-neutral-700 hover:text-neutral-950'
+                        }`}
+                      >
+                        {featuredExpanded
+                          ? (lang === 'en' ? 'Show Less' : 'Daha Az Göster')
+                          : (lang === 'en'
+                              ? `Show All (${filteredTracks.length})`
+                              : `Tümünü Gör (${filteredTracks.length})`)}
+                      </button>
+                    )}
                     <select
                       aria-label={lang === 'en' ? 'Sort' : 'Sıralama'}
                       value={sortBy}
@@ -2878,7 +2897,10 @@ export default function App() {
                   </div>
                 ) : (
                 <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                  {filteredTracks.map((tr) => {
+                  {(searchQuery.trim() || featuredExpanded
+                    ? filteredTracks
+                    : filteredTracks.slice(0, 8)
+                  ).map((tr) => {
                     const isCurr = activeTrackId === tr.id;
                     return (
                       <div
@@ -2991,12 +3013,10 @@ export default function App() {
                   verified: Boolean(p.isVerifiedAdmin) || isArtistVerified(p.displayName),
                 });
               }
-              const rising = Array.from(byKey.values())
-                .filter((a) => {
-                  if (mySelfKey && normalizeArtistKey(a.name) === mySelfKey) return false;
-                  return a.trackCount <= 5;
-                })
-                .slice(0, 4);
+              const rising = Array.from(byKey.values()).filter((a) => {
+                if (mySelfKey && normalizeArtistKey(a.name) === mySelfKey) return false;
+                return true;
+              });
               if (rising.length === 0) return null;
 
               return (
@@ -3015,13 +3035,13 @@ export default function App() {
                       {lang === 'en' ? 'Open Mic →' : 'Açık Sahne →'}
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+                  <div className="flex gap-5 overflow-x-auto pb-3">
                     {rising.map((art) => (
                       <button
                         key={art.name}
                         type="button"
                         onClick={() => openArtistProfile(art.name)}
-                        className="group flex cursor-pointer flex-col items-center text-center"
+                        className="group flex w-28 shrink-0 cursor-pointer flex-col items-center text-center sm:w-32"
                       >
                         <div className="aspect-square w-full overflow-hidden rounded-full border border-[#242429] bg-[#131316]">
                           {art.avatar ? (
@@ -4081,10 +4101,12 @@ export default function App() {
               (activeTrack && (activeTrack.moderationStatus ?? 'approved') === 'approved'
                 ? activeTrack
                 : null) || approvedTracks[0];
-            const recentReposts = reposts
+            const allRecentReposts = reposts
               .map((r) => ({ repost: r, track: approvedTracks.find((tr) => tr.id === r.trackId) }))
-              .filter((x): x is { repost: CloudRepost; track: Track } => Boolean(x.track))
-              .slice(0, 4);
+              .filter((x): x is { repost: CloudRepost; track: Track } => Boolean(x.track));
+            const recentReposts = repostsExpanded
+              ? allRecentReposts
+              : allRecentReposts.slice(0, 3);
 
             return (
               <div className="flex flex-col pb-4">
@@ -4229,10 +4251,25 @@ export default function App() {
                   </div>
                 )}
 
-                {recentReposts.length > 0 && (
+                {allRecentReposts.length > 0 && (
                   <div className={`mt-6 border-t pt-5 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
-                    <div className="mb-3 text-sm font-bold tracking-tight">
-                      {lang === 'en' ? 'Recent Reposts' : 'Tekrar Paylaşılanlar'}
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold tracking-tight">
+                        {lang === 'en' ? 'Recent Reposts' : 'Tekrar Paylaşılanlar'}
+                      </span>
+                      {allRecentReposts.length > 3 && (
+                        <button
+                          type="button"
+                          onClick={() => setRepostsExpanded((v) => !v)}
+                          className="cursor-pointer text-[11px] font-semibold text-neutral-400 transition hover:text-[#ff5500]"
+                        >
+                          {repostsExpanded
+                            ? (lang === 'en' ? 'Less' : 'Daralt')
+                            : (lang === 'en'
+                                ? `All (${allRecentReposts.length})`
+                                : `Tümü (${allRecentReposts.length})`)}
+                        </button>
+                      )}
                     </div>
                     <div className="space-y-3">
                       {recentReposts.map(({ repost, track }) => (
