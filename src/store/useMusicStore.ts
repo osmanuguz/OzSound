@@ -679,13 +679,17 @@ export const useMusicStore = create<MusicState>()(
       name: 'ozsound-store-v4',
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<MusicState>) || {};
-        const existingTracks = Array.isArray(persisted.tracks) ? persisted.tracks : [];
+        const catalogById = new Map(CATALOG_TRACKS.map((t) => [t.id, t]));
+        const existingTracks = (Array.isArray(persisted.tracks) ? persisted.tracks : []).map((t) => {
+          const cat = catalogById.get(t.id);
+          return cat ? { ...t, coverImageUrl: cat.coverImageUrl, audioUrl: cat.audioUrl } : t;
+        });
         const existingIds = new Set(existingTracks.map((t) => t.id));
         const missingDefaults = INITIAL_TRACKS.filter((t) => !existingIds.has(t.id));
         const mergedTracks = [...existingTracks, ...missingDefaults];
         const mergedArtistProfiles = {
-          ...CATALOG_ARTIST_CUSTOMIZATIONS,
           ...(persisted.artistProfiles || {}),
+          ...CATALOG_ARTIST_CUSTOMIZATIONS,
         };
         return {
           ...currentState,
