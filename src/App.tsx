@@ -53,6 +53,7 @@ import { SynthTrackPlayer } from './lib/audioEngine';
 import { deleteAudioBlob, getAudioBlob, saveAudioBlob } from './lib/audioDb';
 import { hasTimedLyrics, requestGeminiLyricSync } from './lib/lyricSync';
 import { getActiveLyricIndex, parseTimedLyricsWithInterludes } from './lib/timedLyrics';
+import { CATALOG_ARTIST_PROFILES, VERIFIED_CATALOG_ARTISTS } from './data/catalogTracks';
 import {
   checkListeningRoomExists,
   createCollabPost,
@@ -399,8 +400,17 @@ export default function App() {
   const [cloudFollowEvents, setCloudFollowEvents] = useState<CloudFollowEvent[]>([]);
   const [publicProfiles, setPublicProfiles] = useState<PublicAccountProfile[]>([]);
   const [verifiedArtistKeys, setVerifiedArtistKeys] = useState<Set<string>>(
-    () => new Set(['ozsound', 'ozsound_official', 'ozsoundofficial'])
+    () =>
+      new Set([
+        'ozsound',
+        'ozsound_official',
+        'ozsoundofficial',
+        ...VERIFIED_CATALOG_ARTISTS.map((a) => normalizeArtistKey(a)),
+      ])
   );
+  const [selectedArtistTab, setSelectedArtistTab] = useState<
+    'tracks' | 'playlists' | 'reposts' | 'about' | undefined
+  >(undefined);
 
   const isArtistVerified = (artistName?: string | null): boolean => {
     if (!artistName || !artistName.trim()) return false;
@@ -559,8 +569,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openArtistProfile = (artistName: string) => {
+  const openArtistProfile = (
+    artistName: string,
+    initialTab?: 'tracks' | 'playlists' | 'reposts' | 'about'
+  ) => {
+    setSelectedArtistTab(initialTab);
     setSelectedArtist(artistName);
+    setSelectedDetailTrackId(null);
     setTab('kesfet');
     setSearchQuery('');
     setSelectedTag(null);
@@ -3254,6 +3269,7 @@ export default function App() {
                 }}
                 cloudFollowerCount={cloudFollowerCounts[normalizeArtistKey(selectedArtist)] ?? 0}
                 isVerified={isArtistVerified(selectedArtist)}
+                initialTab={selectedArtistTab}
                 isListenerProfile={(() => {
                   const pub = publicProfiles.find(
                     (p) => normalizeArtistKey(p.displayName) === normalizeArtistKey(selectedArtist)
@@ -4148,6 +4164,68 @@ export default function App() {
                         handleSeek(sec);
                       }}
                     />
+
+                    {/* Sanatçı Hakkında Kartı (Fotoğraf solda, ad + kısa biyografi sağda, Detayları Gör -> Hakkımda) */}
+                    {(() => {
+                      const artKey = normalizeArtistKey(panelTrack.artist);
+                      const pub = publicProfiles.find((p) => normalizeArtistKey(p.displayName) === artKey);
+                      const custom = artistProfiles[panelTrack.artist];
+                      const cat = CATALOG_ARTIST_PROFILES[panelTrack.artist];
+                      const artAvatar = custom?.avatarDataUrl || pub?.avatarDataUrl || cat?.avatarDataUrl || panelTrack.coverImageUrl;
+                      const artBio =
+                        custom?.bio?.trim() ||
+                        pub?.bio?.trim() ||
+                        cat?.bio ||
+                        (lang === 'en'
+                          ? 'Independent artist sharing original music on OzSound.'
+                          : 'OzSound üzerinde sesini duyuran bağımsız sanatçı.');
+                      const artVerified = isArtistVerified(panelTrack.artist);
+                      return (
+                        <div
+                          className={`mt-5 rounded-xl border p-3.5 ${
+                            darkMode
+                              ? 'border-[#242429] bg-[#131316]'
+                              : 'border-neutral-200 bg-neutral-50'
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#242429] bg-[#0B0B0D]">
+                              {artAvatar ? (
+                                <img
+                                  src={artAvatar}
+                                  alt={panelTrack.artist}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-sm font-bold text-white">
+                                  {panelTrack.artist.slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="inline-flex max-w-full items-center gap-1 text-xs font-bold">
+                                <span className="truncate">{panelTrack.artist}</span>
+                                {artVerified && <VerifiedBadge size={13} />}
+                              </div>
+                              <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-neutral-400">
+                                {artBio}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openArtistProfile(panelTrack.artist, 'about')}
+                            className={`mt-3 w-full cursor-pointer rounded-lg border py-1.5 text-[11px] font-semibold transition ${
+                              darkMode
+                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                                : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                            }`}
+                          >
+                            {lang === 'en' ? 'View Details' : 'Detayları Gör'}
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 

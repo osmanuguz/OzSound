@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Playlist, Track, TrackComment, TrackGenre } from '../types/music';
 import { generateWaveform } from '../lib/audioEngine';
+import { CATALOG_ARTIST_CUSTOMIZATIONS, CATALOG_TRACKS } from '../data/catalogTracks';
 
 export const COVER_GRADIENTS = [
   'bg-neutral-800',
@@ -92,6 +93,7 @@ const INITIAL_TRACKS: Track[] = [
     tags: ['telifsiz', 'indie', 'vokal', 'cc-by'],
     createdAt: '2026-12-16',
   },
+  ...CATALOG_TRACKS,
 ];
 
 const INITIAL_PLAYLISTS: Playlist[] = [
@@ -221,7 +223,7 @@ export const useMusicStore = create<MusicState>()(
       followedArtists: [],
       recentlyPlayedIds: [],
       upNextIds: [],
-      artistProfiles: {},
+      artistProfiles: { ...CATALOG_ARTIST_CUSTOMIZATIONS },
       myProfile: {
         displayName: '',
         bio: 'OzSound üzerinde müzik dinleyen ve paylaşan bağımsız sanatçı.',
@@ -660,7 +662,7 @@ export const useMusicStore = create<MusicState>()(
           followedArtists: [],
           recentlyPlayedIds: [],
           upNextIds: [],
-          artistProfiles: {},
+          artistProfiles: { ...CATALOG_ARTIST_CUSTOMIZATIONS },
           myProfile: {
             displayName: '',
             bio: '',
@@ -681,10 +683,15 @@ export const useMusicStore = create<MusicState>()(
         const existingIds = new Set(existingTracks.map((t) => t.id));
         const missingDefaults = INITIAL_TRACKS.filter((t) => !existingIds.has(t.id));
         const mergedTracks = [...existingTracks, ...missingDefaults];
+        const mergedArtistProfiles = {
+          ...CATALOG_ARTIST_CUSTOMIZATIONS,
+          ...(persisted.artistProfiles || {}),
+        };
         return {
           ...currentState,
           ...persisted,
           tracks: mergedTracks,
+          artistProfiles: mergedArtistProfiles,
         };
       },
       partialize: (state) => ({

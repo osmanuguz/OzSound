@@ -23,6 +23,7 @@ import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '.
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
 import type { CloudRepost } from '../lib/cloudSync';
+import { CATALOG_ARTIST_PROFILES } from '../data/catalogTracks';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
   'SoundHelix (Telifsiz)': {
@@ -120,6 +121,7 @@ interface ArtistProfilePanelProps {
   onPlayPlaylist?: (playlistId: string) => void;
   onOpenTrackDetail?: (track: Track) => void;
   onUndoRepost?: (repostId: string) => void;
+  initialTab?: 'tracks' | 'playlists' | 'reposts' | 'about';
   onClose: () => void;
 }
 
@@ -150,6 +152,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onPlayPlaylist,
   onOpenTrackDetail,
   onUndoRepost,
+  initialTab,
   onClose,
 }) => {
   const isEn = lang === 'en';
@@ -183,16 +186,17 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
     return Array.from(map.entries());
   }, [artistTracks]);
 
-  const meta = ARTIST_BIOS[artist] || {
+  const catalogMeta = CATALOG_ARTIST_PROFILES[artist];
+  const meta = ARTIST_BIOS[artist] || (catalogMeta ? { bio: catalogMeta.bio, baseFollowers: catalogMeta.baseFollowers } : {
     bio: isEn
       ? 'Emerging independent artist sharing original music on OzSound.'
       : 'OzSound üzerinde sesini duyuran bağımsız sanatçı.',
     baseFollowers: 0,
-  };
+  });
   const activeBio = customProfile?.bio?.trim() ? customProfile.bio : meta.bio;
-  const activeAvatar = customProfile?.avatarDataUrl;
+  const activeAvatar = customProfile?.avatarDataUrl || catalogMeta?.avatarDataUrl;
   const activeBanner =
-    customProfile?.bannerDataUrl || featuredTrack?.coverImageUrl || activeAvatar;
+    customProfile?.bannerDataUrl || catalogMeta?.bannerDataUrl || featuredTrack?.coverImageUrl || activeAvatar;
   const approvedCount = artistTracks.filter(
     (t) => (t.moderationStatus ?? 'approved') === 'approved'
   ).length;
@@ -209,7 +213,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   }, [reposts, artist, tracks]);
 
   const [activeSubTab, setActiveSubTab] = useState<'tracks' | 'playlists' | 'reposts' | 'about'>(
-    isListenerProfile ? 'playlists' : 'tracks'
+    initialTab || (isListenerProfile ? 'playlists' : 'tracks')
   );
   const [editing, setEditing] = useState(false);
   const [draftBio, setDraftBio] = useState(activeBio);
@@ -221,13 +225,16 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [eventDate, setEventDate] = useState('');
   const [eventCity, setEventCity] = useState('');
   const [eventVenue, setEventVenue] = useState('');
-  const events: ArtistEvent[] = customProfile?.events ?? [];
+  const events: ArtistEvent[] =
+    customProfile?.events && customProfile.events.length > 0
+      ? customProfile.events
+      : catalogMeta?.events ?? [];
 
   useEffect(() => {
     setEditing(false);
     setAddingEvent(false);
-    setActiveSubTab(isListenerProfile ? 'playlists' : 'tracks');
-  }, [artist, isListenerProfile]);
+    setActiveSubTab(initialTab || (isListenerProfile ? 'playlists' : 'tracks'));
+  }, [artist, isListenerProfile, initialTab]);
 
   useEffect(() => {
     setDraftBio(customProfile?.bio?.trim() ? customProfile.bio : meta.bio);
