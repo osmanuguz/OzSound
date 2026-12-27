@@ -1791,10 +1791,10 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-[100dvh] pb-28 md:pb-24 transition-colors ${surfaceCls}`}>
+    <div className={`min-h-[100dvh] pb-28 md:pb-24 lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0 transition-colors ${surfaceCls}`}>
       {/* Referans 2A: Tam Genişlik Mat Koyu Üst Bar */}
       <header
-        className={`sticky top-0 z-30 border-b pt-[env(safe-area-inset-top)] ${
+        className={`sticky top-0 z-30 shrink-0 border-b pt-[env(safe-area-inset-top)] ${
           darkMode
             ? 'border-[#1E1E22] bg-[#0B0B0D] text-neutral-100'
             : 'border-neutral-200 bg-white text-neutral-900'
@@ -2430,10 +2430,10 @@ export default function App() {
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100dvh-64px)] w-full">
-        {/* Referans 2A: Tam Yükseklik Mat Koyu Sol Kenar Çubuğu (Masaüstü) */}
+      <div className="flex min-h-[calc(100dvh-64px)] w-full lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:pb-[76px]">
+        {/* Referans 2A: Tam Yükseklik Mat Koyu Sol Kenar Çubuğu (Bağımsız kaydırma) */}
         <aside
-          className={`hidden w-56 shrink-0 flex-col gap-5 border-r px-3 py-4 lg:flex ${
+          className={`hidden w-56 shrink-0 flex-col gap-5 border-r px-3 py-4 lg:flex lg:h-full lg:overflow-y-auto overscroll-contain ${
             darkMode ? 'border-[#1E1E22] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
           }`}
         >
@@ -2642,7 +2642,7 @@ export default function App() {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-7">
+        <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:h-full lg:overflow-y-auto lg:px-7 overscroll-contain">
         {/* Telefon & Tablet Arama (Telefonda sadece temiz arama çubuğu; araçlar Ayarlar menüsünde) */}
         <div className="mb-3 flex items-center gap-2 md:hidden">
           <div className="relative flex-1">
@@ -4070,9 +4070,9 @@ export default function App() {
         )}
         </main>
 
-        {/* Referans 2A: Tam Yükseklik Mat Sağ Sütun — Şu An Çalıyor, Sözler & Tekrar Paylaşılanlar */}
+        {/* Referans 2A: Tam Yükseklik Mat Sağ Sütun — Bağımsız Kaydırmalı Şu An Çalıyor */}
         <aside
-          className={`hidden w-80 shrink-0 flex-col border-l px-6 py-5 xl:flex ${
+          className={`hidden w-80 shrink-0 flex-col border-l px-6 py-5 xl:flex xl:h-full xl:overflow-y-auto overscroll-contain ${
             darkMode ? 'border-[#1E1E22] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
           }`}
         >
@@ -4087,7 +4087,7 @@ export default function App() {
               .slice(0, 4);
 
             return (
-              <div className="sticky top-20 flex flex-col">
+              <div className="flex flex-col pb-4">
                 {panelTrack && (
                   <div>
                     <div className="flex items-center justify-between">
@@ -5101,7 +5101,7 @@ function SideLiveLyrics({
       </div>
       <div
         ref={containerRef}
-        className="relative max-h-64 space-y-2 overflow-y-auto pr-1.5 text-left"
+        className="relative max-h-64 space-y-2 overflow-y-auto overscroll-contain pr-1.5 text-left"
       >
         {lines.map((line, idx) => {
           if (!line.isInterlude && !line.text.trim()) return null;
