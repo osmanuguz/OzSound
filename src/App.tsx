@@ -419,6 +419,8 @@ export default function App() {
   const [repostsExpanded, setRepostsExpanded] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [dragQueueIdx, setDragQueueIdx] = useState<number | null>(null);
+  const [playlistPickerTrack, setPlaylistPickerTrack] = useState<Track | null>(null);
+  const [quickPlaylistName, setQuickPlaylistName] = useState('');
 
   const isArtistVerified = (artistName?: string | null): boolean => {
     if (!artistName || !artistName.trim()) return false;
@@ -2931,6 +2933,7 @@ export default function App() {
                     setRepostTarget(tr);
                     setRepostNote('');
                   }}
+                  onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
                   onCopyLink={(tr) => {
                     const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
                     navigator.clipboard?.writeText(url).catch(() => {});
@@ -3174,6 +3177,18 @@ export default function App() {
                               {tr.title.slice(0, 2).toUpperCase()}
                             </div>
                           )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPlaylistPickerTrack(tr);
+                            }}
+                            title={lang === 'en' ? 'Add to Playlist' : 'Çalma Listesine Ekle'}
+                            aria-label={lang === 'en' ? 'Add to Playlist' : 'Çalma Listesine Ekle'}
+                            className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/70 text-neutral-100 opacity-0 backdrop-blur-md transition duration-200 hover:border-[#ff5500] hover:text-[#ff5500] group-hover:opacity-100"
+                          >
+                            <ListPlus className="h-4 w-4" />
+                          </button>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -5439,6 +5454,137 @@ export default function App() {
                     ? 'Repost Now'
                     : 'Tekrar Paylaş'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Çalma Listesine Ekle Modalı (Mat 2A) */}
+      {playlistPickerTrack && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setPlaylistPickerTrack(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-2xl border p-5 shadow-2xl ${
+              darkMode
+                ? 'border-[#242429] bg-[#131316] text-neutral-100'
+                : 'border-neutral-200 bg-white text-neutral-900'
+            }`}
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-sm font-bold">
+                  <ListPlus className="h-4 w-4 text-[#ff5500]" />
+                  {lang === 'en' ? 'Add to Playlist' : 'Çalma Listesine Ekle'}
+                </div>
+                <div className="mt-0.5 truncate text-xs text-neutral-500">
+                  {playlistPickerTrack.title} · {playlistPickerTrack.artist}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlaylistPickerTrack(null)}
+                className="cursor-pointer rounded-full p-1 text-neutral-400 hover:text-current"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = quickPlaylistName.trim();
+                if (!name) return;
+                createPlaylist(name);
+                const latest = useMusicStore.getState().playlists[0];
+                if (latest) {
+                  toggleTrackInPlaylist(latest.id, playlistPickerTrack.id);
+                }
+                setQuickPlaylistName('');
+                showToast(
+                  'success',
+                  lang === 'en'
+                    ? `Created "${name}" & added track!`
+                    : `"${name}" oluşturuldu ve parça eklendi!`
+                );
+              }}
+              className="mb-3 flex gap-2"
+            >
+              <input
+                type="text"
+                value={quickPlaylistName}
+                onChange={(e) => setQuickPlaylistName(e.target.value)}
+                placeholder={
+                  lang === 'en' ? 'New playlist name...' : 'Yeni çalma listesi adı...'
+                }
+                className={`min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs focus:border-[#ff5500] focus:outline-none ${borderCls} bg-transparent`}
+              />
+              <button
+                type="submit"
+                className="shrink-0 cursor-pointer rounded-xl bg-[#ff5500] px-3.5 py-2 text-xs font-bold text-white hover:brightness-110"
+              >
+                {lang === 'en' ? 'Create' : 'Oluştur'}
+              </button>
+            </form>
+
+            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+              {playlists.length === 0 ? (
+                <p className="py-4 text-center text-xs text-neutral-500">
+                  {lang === 'en'
+                    ? 'No playlists yet. Create one above.'
+                    : 'Henüz çalma listen yok. Yukarıdan yeni bir liste oluştur.'}
+                </p>
+              ) : (
+                playlists.map((pl) => {
+                  const included = pl.trackIds.includes(playlistPickerTrack.id);
+                  return (
+                    <button
+                      key={pl.id}
+                      type="button"
+                      onClick={() => {
+                        toggleTrackInPlaylist(pl.id, playlistPickerTrack.id);
+                        showToast(
+                          'success',
+                          included
+                            ? lang === 'en'
+                              ? `Removed from "${pl.name}"`
+                              : `"${pl.name}" listesinden çıkarıldı`
+                            : lang === 'en'
+                              ? `Added to "${pl.name}"`
+                              : `"${pl.name}" listesine eklendi`
+                        );
+                      }}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition ${
+                        included
+                          ? 'border-[#ff5500]/50 bg-[#ff5500]/12 text-[#ff5500]'
+                          : `${borderCls} hover:border-[#ff5500]/40`
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{pl.name}</div>
+                        <div className="text-[11px] text-neutral-500">
+                          {pl.trackIds.length} {lang === 'en' ? 'tracks' : 'parça'}
+                        </div>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold">
+                        {included ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" />
+                            {lang === 'en' ? 'Added' : 'Eklendi'}
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-3.5 w-3.5" />
+                            {lang === 'en' ? 'Add' : 'Ekle'}
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Heart,
+  ListPlus,
   Pause,
   Play,
   Repeat2,
@@ -35,6 +36,7 @@ interface TrackDetailViewProps {
   onToggleShuffle: () => void;
   onToggleLike: (trackId: string) => void;
   onOpenRepost: (track: Track) => void;
+  onOpenPlaylistPicker?: (track: Track) => void;
   onCopyLink: (track: Track) => void;
   onSelectArtist: (artist: string) => void;
   onAddComment: (trackId: string, text: string) => void;
@@ -63,6 +65,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   onToggleShuffle,
   onToggleLike,
   onOpenRepost,
+  onOpenPlaylistPicker,
   onCopyLink,
   onSelectArtist,
   onAddComment,
@@ -343,6 +346,21 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               {isEn ? 'Repost' : 'Tekrar Paylaş'}
               {repostCount > 0 ? ` (${repostCount})` : ''}
             </button>
+
+            {onOpenPlaylistPicker && (
+              <button
+                type="button"
+                onClick={() => onOpenPlaylistPicker(track)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+                }`}
+              >
+                <ListPlus className="h-4 w-4 text-[#ff5500]" />
+                {isEn ? 'Add to Playlist' : 'Listeye Ekle'}
+              </button>
+            )}
           </div>
 
           {/* Detay İçi Canlı Oynatma & Sarma Çubuğu */}
