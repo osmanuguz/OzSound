@@ -2910,6 +2910,15 @@ export default function App() {
                   commentAuthorName={autoAuthor}
                   onBack={() => setSelectedDetailTrackId(null)}
                   onPlayTrack={handleTrackPlayClick}
+                  onPlayAlbum={(albTracks, shouldShuffle) => {
+                    if (albTracks.length === 0) return;
+                    const list = shouldShuffle
+                      ? [...albTracks].sort(() => Math.random() - 0.5)
+                      : albTracks;
+                    clearUpNext();
+                    list.slice(1).reverse().forEach((tr) => addToUpNext(tr.id));
+                    handleTrackPlayClick(list[0]);
+                  }}
                   onSeek={handleSeek}
                   onPrev={handlePrevTrack}
                   onNext={handleNextTrack}
@@ -2945,6 +2954,140 @@ export default function App() {
                 />
               );
             })()}
+
+            {/* Referans 2A: Tür / Ruh Hali Keşif Şeridi + Sana Özel Günlük Mix */}
+            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && (
+              <div className="space-y-4">
+                <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+                  {(
+                    [
+                      'Tümü',
+                      'Akustik',
+                      'Anadolu Rock',
+                      'Rap / Hip-Hop',
+                      'Lo-Fi / Beat',
+                      'Elektronik / EDM',
+                      'Pop',
+                      'Klasik',
+                      'Indie / Alternatif',
+                      'Türk Halk Müziği',
+                      'Enstrümantal',
+                    ] as const
+                  ).map((g) => {
+                    const active = selectedGenre === g;
+                    return (
+                      <button
+                        key={`genre-chip-${g}`}
+                        type="button"
+                        onClick={() => setSelectedGenre(g)}
+                        className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? darkMode
+                              ? 'bg-white text-neutral-950'
+                              : 'bg-neutral-900 text-white'
+                            : darkMode
+                              ? 'border border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
+                              : 'border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-950'
+                        }`}
+                      >
+                        {g}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Sana Özel Günlük Mix Kartı */}
+                {approvedTracks.length >= 4 && (() => {
+                  const daySeed = new Date().toISOString().slice(0, 10);
+                  const likedGenres = new Set(
+                    approvedTracks.filter((t) => t.likedByMe).map((t) => t.genre)
+                  );
+                  const scored = [...approvedTracks]
+                    .map((tr) => {
+                      let h = 0;
+                      const key = `${daySeed}-${tr.id}`;
+                      for (let i = 0; i < key.length; i++) {
+                        h = (h * 31 + key.charCodeAt(i)) % 10000;
+                      }
+                      const bonus = likedGenres.has(tr.genre) ? 4000 : 0;
+                      return { tr, score: h + bonus };
+                    })
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 10)
+                    .map((x) => x.tr);
+                  const covers = scored
+                    .map((x) => x.coverImageUrl)
+                    .filter((u): u is string => Boolean(u))
+                    .slice(0, 4);
+                  return (
+                    <div
+                      className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 ${
+                        darkMode
+                          ? 'border-[#242429] bg-[#131316]'
+                          : 'border-neutral-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="grid h-14 w-14 shrink-0 grid-cols-2 grid-rows-2 overflow-hidden rounded-lg border border-[#242429] bg-[#0B0B0D]">
+                          {covers.length > 0 ? (
+                            covers.map((c, idx) => (
+                              <img key={`dmc-${idx}`} src={c} alt="" className="h-full w-full object-cover" />
+                            ))
+                          ) : (
+                            <div className="col-span-2 row-span-2 flex items-center justify-center bg-[#ff5500] text-sm font-black text-white">
+                              DM
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-[#ff5500]">
+                            {lang === 'en' ? 'Daily Mix · Made For You' : 'Günlük Mix · Sana Özel'}
+                          </div>
+                          <div className="truncate text-sm font-bold">
+                            {lang === 'en'
+                              ? "Today's 10-Track Discovery"
+                              : 'Günün 10 Parçalık Seçkisi'}
+                          </div>
+                          <div className="truncate text-xs text-neutral-400">
+                            {scored.slice(0, 3).map((x) => x.artist).join(', ')}...
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearUpNext();
+                            scored.slice(1).reverse().forEach((tr) => addToUpNext(tr.id));
+                            handleTrackPlayClick(scored[0]);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          {lang === 'en' ? 'Play Mix' : "Mix'i Oynat"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const shuf = [...scored].sort(() => Math.random() - 0.5);
+                            clearUpNext();
+                            shuf.slice(1).reverse().forEach((tr) => addToUpNext(tr.id));
+                            handleTrackPlayClick(shuf[0]);
+                          }}
+                          className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                            darkMode
+                              ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:text-white'
+                              : 'border-neutral-300 bg-neutral-100 text-neutral-800'
+                          }`}
+                        >
+                          {lang === 'en' ? 'Shuffle' : 'Karıştır'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             {/* Referans 2A: Öne Çıkan Parçalar 4 Sütunlu Kare Kapak Vitrini */}
             {!selectedDetailTrackId && !selectedArtist && (

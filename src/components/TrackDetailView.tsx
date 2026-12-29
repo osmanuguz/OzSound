@@ -28,6 +28,7 @@ interface TrackDetailViewProps {
   commentAuthorName: string;
   onBack: () => void;
   onPlayTrack: (track: Track) => void;
+  onPlayAlbum?: (tracks: Track[], shuffle?: boolean) => void;
   onSeek: (sec: number) => void;
   onPrev: () => void;
   onNext: () => void;
@@ -54,6 +55,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   commentAuthorName,
   onBack,
   onPlayTrack,
+  onPlayAlbum,
   onSeek,
   onPrev,
   onNext,
@@ -252,6 +254,35 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
                 <Play className="ml-0.5 h-6 w-6 fill-current" />
               )}
             </button>
+
+            {relatedTracks.length > 1 && onPlayAlbum && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onPlayAlbum(relatedTracks, false)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#131316] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                      : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                  }`}
+                >
+                  <Play className="h-3.5 w-3.5 fill-current text-[#ff5500]" />
+                  {isEn ? `Play Album (${relatedTracks.length})` : `Albümü Oynat (${relatedTracks.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onPlayAlbum(relatedTracks, true)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#131316] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                      : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                  }`}
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-[#ff5500]" />
+                  {isEn ? 'Shuffle Album' : 'Albümü Karıştır'}
+                </button>
+              </>
+            )}
 
             <button
               type="button"
