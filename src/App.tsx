@@ -10,6 +10,7 @@ import {
   Compass,
   Download,
   ExternalLink,
+  Film,
   Flame,
   Handshake,
   Heart,
@@ -118,6 +119,7 @@ import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { VerifiedBadge } from './components/VerifiedBadge';
 import { OpenMicModal } from './components/OpenMicModal';
 import { TrackDetailView } from './components/TrackDetailView';
+import { ReelsView } from './components/ReelsView';
 import { ArtistRoadmapCard } from './components/ArtistRoadmapCard';
 import { type Track } from './types/music';
 
@@ -139,7 +141,7 @@ const MOOD_MIXES: { id: string; label: string; genres: string[] }[] = [
   { id: 'sakin', label: 'Sakin Akustik', genres: ['Akustik', 'Anadolu Rock', 'Caz / Blues', 'Türk Halk Müziği'] },
 ];
 
-type NavTab = 'kesfet' | 'trendler' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
+type NavTab = 'kesfet' | 'reels' | 'trendler' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
 
 export default function App() {
   const {
@@ -2562,6 +2564,13 @@ export default function App() {
                   onClick: () => handleNavigateTab('kesfet'),
                 },
                 {
+                  key: 'reels',
+                  label: 'Reels',
+                  icon: Film,
+                  active: tab === 'reels',
+                  onClick: () => handleNavigateTab('reels'),
+                },
+                {
                   key: 'kutuphane',
                   label: lang === 'en' ? 'My Library' : 'Kitaplığım',
                   icon: ListMusic,
@@ -2838,6 +2847,7 @@ export default function App() {
           {(
             [
               ['kesfet', lang === 'en' ? 'Discover' : 'Keşfet', Compass],
+              ['reels', 'Reels', Film],
               ['trendler', lang === 'en' ? 'Charts' : 'Trendler', TrendingUp],
               ['kutuphane', lang === 'en' ? 'Library' : 'Kütüphane', Heart],
               ['kuyruk', lang === 'en' ? 'Queue' : 'Kuyruk', ListOrdered],
@@ -2863,6 +2873,48 @@ export default function App() {
             </button>
           ))}
         </div>
+
+        {/* 1A. SESLİ NAKARAT REELS */}
+        {tab === 'reels' && (
+          <ReelsView
+            tracks={approvedTracks}
+            activeTrackId={activeTrackId}
+            isPlaying={isPlaying}
+            currentTime={currentTime}
+            duration={activeTrack?.durationSec ?? 0}
+            followedArtists={followedArtists}
+            darkMode={darkMode}
+            lang={lang}
+            isArtistVerified={isArtistVerified}
+            onPlayTrackAt={(tr, startSec) => {
+              if (activeTrackId !== tr.id) {
+                handleTrackPlayClick(tr);
+                window.setTimeout(() => handleSeek(startSec), 350);
+              } else {
+                handleSeek(startSec);
+                if (!isPlaying) togglePlayPause();
+              }
+            }}
+            onTogglePlayPause={togglePlayPause}
+            onToggleLike={toggleLike}
+            onToggleFollow={toggleFollowArtist}
+            onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
+            onCopyLink={(tr) => {
+              const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
+              navigator.clipboard?.writeText(url).catch(() => {});
+              showToast(
+                'success',
+                lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
+              );
+            }}
+            onOpenDetail={(tr) => {
+              setSelectedArtist(null);
+              setSelectedDetailTrackId(tr.id);
+              setTab('kesfet');
+            }}
+            onSelectArtist={(artist) => openArtistProfile(artist)}
+          />
+        )}
 
         {/* 1B. HAFTALIK TOP 10 & TRENDLER */}
         {tab === 'trendler' && (
