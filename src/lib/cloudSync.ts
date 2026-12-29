@@ -418,7 +418,7 @@ export async function uploadCommunityAudioChunks(
   trackId: string,
   audioBlob?: Blob | null
 ): Promise<{ hasCloudAudio: boolean; chunkCount: number }> {
-  if (!auth.currentUser || !audioBlob || audioBlob.size <= 0 || audioBlob.size > 12 * 1024 * 1024) {
+  if (!auth.currentUser || !audioBlob || audioBlob.size <= 0 || audioBlob.size > 18 * 1024 * 1024) {
     return { hasCloudAudio: false, chunkCount: 0 };
   }
   try {

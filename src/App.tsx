@@ -2874,10 +2874,19 @@ export default function App() {
           ))}
         </div>
 
-        {/* 1A. SESLİ NAKARAT REELS */}
+        {/* 1A. SESLİ NAKARAT REELS & VİDEO PERFORMANS */}
         {tab === 'reels' && (
           <ReelsView
-            tracks={approvedTracks}
+            tracks={[
+              ...tracks.filter(
+                (tr) =>
+                  tr.tags?.includes('reel-video') &&
+                  cloudUser &&
+                  tr.ownerUid === cloudUser.uid &&
+                  (tr.moderationStatus ?? 'approved') !== 'approved'
+              ),
+              ...approvedTracks,
+            ]}
             activeTrackId={activeTrackId}
             isPlaying={isPlaying}
             currentTime={currentTime}
@@ -2885,6 +2894,7 @@ export default function App() {
             followedArtists={followedArtists}
             darkMode={darkMode}
             lang={lang}
+            canUploadVideo={!isListener}
             isArtistVerified={isArtistVerified}
             onPlayTrackAt={(tr, startSec) => {
               if (activeTrackId !== tr.id) {
@@ -2894,6 +2904,9 @@ export default function App() {
                 handleSeek(startSec);
                 if (!isPlaying) togglePlayPause();
               }
+            }}
+            onPauseAudio={() => {
+              if (isPlaying) togglePlayPause();
             }}
             onTogglePlayPause={togglePlayPause}
             onToggleLike={toggleLike}
@@ -2913,6 +2926,52 @@ export default function App() {
               setTab('kesfet');
             }}
             onSelectArtist={(artist) => openArtistProfile(artist)}
+            onUploadVideoReel={async ({ title, genre, description, durationSec, file }) => {
+              if (!cloudUser) {
+                handleGoogleSignIn();
+                throw new Error(
+                  lang === 'en'
+                    ? 'Please sign in first to publish a Video Reel.'
+                    : 'Video Reel paylaşmak için önce giriş yap.'
+                );
+              }
+              const reelId = `reel-${Date.now()}`;
+              const artistName =
+                (myProfile.displayName || cloudUser.displayName || 'Sanatçı').trim();
+              const newReel: Track = {
+                id: reelId,
+                title,
+                artist: artistName,
+                genre,
+                coverGradient: 'from-orange-500 to-neutral-900',
+                durationSec,
+                plays: 1,
+                likes: 0,
+                audioType: 'uploaded',
+                hasCloudAudio: true,
+                ownerUid: cloudUser.uid,
+                isUserUploaded: true,
+                moderationStatus: isAdmin ? 'approved' : 'pending',
+                tags: ['reel-video'],
+                description: description || 'Canlı Video Performans',
+                waveform: Array.from({ length: 48 }, () => 0.45),
+                comments: [],
+                createdAt: new Date().toISOString().slice(0, 10),
+              };
+              await saveAudioBlob(reelId, file);
+              publishTrack(newReel);
+              await publishCommunityTrack(newReel, file);
+              showToast(
+                'success',
+                isAdmin
+                  ? lang === 'en'
+                    ? 'Video Reel published!'
+                    : 'Video Reel yayınlandı!'
+                  : lang === 'en'
+                    ? 'Video Reel uploaded! It will appear for everyone after approval.'
+                    : 'Video Reel yüklendi! Onay sonrası herkese görünecek.'
+              );
+            }}
           />
         )}
 
