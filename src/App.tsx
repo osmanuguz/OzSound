@@ -169,6 +169,7 @@ export default function App() {
     addToUpNext,
     removeFromUpNext,
     moveUpNext,
+    reorderUpNext,
     clearUpNext,
     toggleLike,
     toggleFollowArtist,
@@ -413,6 +414,8 @@ export default function App() {
   >(undefined);
   const [featuredExpanded, setFeaturedExpanded] = useState(false);
   const [repostsExpanded, setRepostsExpanded] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [dragQueueIdx, setDragQueueIdx] = useState<number | null>(null);
 
   const isArtistVerified = (artistName?: string | null): boolean => {
     if (!artistName || !artistName.trim()) return false;
@@ -767,25 +770,40 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [isPlaying]);
 
-  // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), M (sessiz)
+  // Klavye kısayolları: Space (oynat/duraklat), ←/→ (5 sn sar), ↑/↓ (ses), M (sessiz), L (beğen), N/P (sonraki/önceki)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const lower = e.key.toLowerCase();
       if (e.code === 'Space') {
         e.preventDefault();
         togglePlayPause();
       } else if (e.code === 'ArrowRight') {
+        e.preventDefault();
         handleSeek(Math.min((activeTrack?.durationSec || 180) - 1, currentTime + 5));
       } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
         handleSeek(Math.max(0, currentTime - 5));
-      } else if (e.key.toLowerCase() === 'm') {
+      } else if (e.code === 'ArrowUp') {
+        e.preventDefault();
+        setVolume((v) => Math.min(1, Number((v + 0.1).toFixed(2))));
+      } else if (e.code === 'ArrowDown') {
+        e.preventDefault();
+        setVolume((v) => Math.max(0, Number((v - 0.1).toFixed(2))));
+      } else if (lower === 'm') {
         setVolume((v) => (v > 0 ? 0 : 0.75));
+      } else if (lower === 'l' && activeTrack) {
+        toggleLike(activeTrack.id);
+      } else if (lower === 'n') {
+        handleNextTrack();
+      } else if (lower === 'p') {
+        handlePrevTrack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [togglePlayPause, currentTime, activeTrack]);
+  }, [togglePlayPause, currentTime, activeTrack, toggleLike]);
 
   // Tarayıcı / İşletim Sistemi Medya Kontrolleri (Media Session API — Kilit Ekranı & Kulaklık)
   useEffect(() => {
@@ -1830,6 +1848,8 @@ export default function App() {
               <input
                 type="search"
                 value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => {
                   const val = e.target.value;
                   setSearchQuery(val);
@@ -1843,6 +1863,93 @@ export default function App() {
                     : 'border-neutral-300 bg-neutral-100 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-500'
                 }`}
               />
+              {searchFocused && searchQuery.trim().length > 0 && (() => {
+                const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
+                const quickTracks = approvedTracks
+                  .filter(
+                    (tr) =>
+                      tr.title.toLocaleLowerCase('tr-TR').includes(q) ||
+                      tr.artist.toLocaleLowerCase('tr-TR').includes(q) ||
+                      (tr.album || '').toLocaleLowerCase('tr-TR').includes(q)
+                  )
+                  .slice(0, 4);
+                const quickArtists = matchingAccounts.slice(0, 3);
+                if (quickTracks.length === 0 && quickArtists.length === 0) return null;
+                return (
+                  <div
+                    className={`absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border p-2 shadow-2xl ${
+                      darkMode
+                        ? 'border-[#242429] bg-[#131316] text-neutral-100'
+                        : 'border-neutral-200 bg-white text-neutral-900'
+                    }`}
+                  >
+                    {quickTracks.length > 0 && (
+                      <div className="space-y-0.5">
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          {lang === 'en' ? 'Tracks' : 'Parçalar'}
+                        </div>
+                        {quickTracks.map((tr) => (
+                          <button
+                            key={`qs-tr-${tr.id}`}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setSearchFocused(false);
+                              handleTrackPlayClick(tr);
+                              setSelectedDetailTrackId(tr.id);
+                            }}
+                            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition ${
+                              darkMode ? 'hover:bg-[#1D1D22]' : 'hover:bg-neutral-100'
+                            }`}
+                          >
+                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded bg-[#0B0B0D]">
+                              {tr.coverImageUrl ? (
+                                <img src={tr.coverImageUrl} alt={tr.title} className="h-full w-full object-cover" />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-white">
+                                  {tr.title.slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-semibold">{tr.title}</div>
+                              <div className="truncate text-[10.5px] text-neutral-400">
+                                {tr.artist}{tr.album ? ` · ${tr.album}` : ''}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {quickArtists.length > 0 && (
+                      <div className={`mt-1.5 space-y-0.5 border-t pt-1.5 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
+                        <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          {lang === 'en' ? 'Artists' : 'Sanatçılar'}
+                        </div>
+                        {quickArtists.map((acc) => (
+                          <button
+                            key={`qs-art-${acc.name}`}
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setSearchFocused(false);
+                              openArtistProfile(acc.name);
+                            }}
+                            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition ${
+                              darkMode ? 'hover:bg-[#1D1D22]' : 'hover:bg-neutral-100'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1 truncate font-semibold">
+                              {acc.name}
+                              {acc.verified && <VerifiedBadge size={12} />}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="hidden items-center gap-2 md:flex">
@@ -3540,7 +3647,19 @@ export default function App() {
                     .map((t, idx, arr) => (
                       <div
                         key={t.id}
-                        className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                        draggable
+                        onDragStart={() => setDragQueueIdx(idx)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragQueueIdx !== null && dragQueueIdx !== idx) {
+                            reorderUpNext(dragQueueIdx, idx);
+                          }
+                          setDragQueueIdx(null);
+                        }}
+                        onDragEnd={() => setDragQueueIdx(null)}
+                        className={`flex cursor-grab items-center justify-between gap-2 px-4 py-2.5 text-sm active:cursor-grabbing ${
+                          dragQueueIdx === idx ? 'opacity-50' : ''
+                        }`}
                       >
                         <button
                           type="button"
