@@ -1887,8 +1887,8 @@ export default function App() {
 
           {/* Sağ Araç Çubuğu (Yükle, Canlı Oda, Mesaj, Bildirim, Ayarlar, Profil) */}
           <div
-            className={`flex h-full shrink-0 items-center justify-end gap-2 px-3 sm:px-5 xl:w-80 xl:border-l ${
-              darkMode ? 'xl:border-[#1E1E22]' : 'xl:border-neutral-200'
+            className={`flex h-full shrink-0 items-center justify-end gap-2 px-3 sm:px-5 lg:w-72 lg:border-l xl:w-80 ${
+              darkMode ? 'lg:border-[#1E1E22]' : 'lg:border-neutral-200'
             }`}
           >
             <button
@@ -4090,9 +4090,9 @@ export default function App() {
         )}
         </main>
 
-        {/* Referans 2A: Tam Yükseklik Mat Sağ Sütun — Bağımsız Kaydırmalı Şu An Çalıyor */}
+        {/* Referans 2A: Tam Yükseklik Mat Sağ Sütun — Bağımsız Kaydırmalı Şu An Çalıyor (Tablet lg: ve Masaüstü xl:) */}
         <aside
-          className={`hidden w-80 shrink-0 flex-col border-l px-6 py-5 xl:flex xl:h-full xl:overflow-y-auto overscroll-contain ${
+          className={`hidden w-72 shrink-0 flex-col border-l px-5 py-5 lg:flex lg:h-full lg:overflow-y-auto xl:w-80 xl:px-6 overscroll-contain ${
             darkMode ? 'border-[#1E1E22] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
           }`}
         >
