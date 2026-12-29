@@ -28,6 +28,8 @@ export interface TrackComment {
   timestampSec: number;
   createdAt: string;
   pinned?: boolean;
+  likes?: number;
+  likedByMe?: boolean;
 }
 
 export interface TrackReaction {

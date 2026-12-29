@@ -196,7 +196,9 @@ interface MusicState {
     >
   ) => void;
   deleteTrack: (id: string) => void;
+  toggleCommentLike: (trackId: string, commentId: string) => void;
   createPlaylist: (name: string) => void;
+  importCollaborativePlaylist: (name: string, trackIds: string[]) => void;
   renamePlaylist: (playlistId: string, name: string) => void;
   deletePlaylist: (playlistId: string) => void;
   playPlaylist: (playlistId: string) => void;
@@ -428,6 +430,26 @@ export const useMusicStore = create<MusicState>()(
           ),
         })),
 
+      toggleCommentLike: (trackId, commentId) =>
+        set((state) => ({
+          tracks: state.tracks.map((t) =>
+            t.id === trackId
+              ? {
+                  ...t,
+                  comments: t.comments.map((c) => {
+                    if (c.id !== commentId) return c;
+                    const liked = !c.likedByMe;
+                    return {
+                      ...c,
+                      likedByMe: liked,
+                      likes: Math.max(0, (c.likes ?? 0) + (liked ? 1 : -1)),
+                    };
+                  }),
+                }
+              : t
+          ),
+        })),
+
       addReaction: (trackId, emoji, timestampSec) =>
         set((state) => ({
           tracks: state.tracks.map((t) =>
@@ -486,6 +508,26 @@ export const useMusicStore = create<MusicState>()(
             ...state.playlists,
           ],
         }));
+      },
+
+      importCollaborativePlaylist: (name, trackIds) => {
+        const trimmed = name.trim() || 'Ortak Liste';
+        set((state) => {
+          const validIds = Array.from(
+            new Set(trackIds.filter((id) => state.tracks.some((t) => t.id === id)))
+          );
+          return {
+            playlists: [
+              {
+                id: `pl-collab-${Date.now()}`,
+                name: `${trimmed} (Ortak)`,
+                trackIds: validIds,
+                createdAt: new Date().toISOString().slice(0, 10),
+              },
+              ...state.playlists,
+            ],
+          };
+        });
       },
 
       renamePlaylist: (playlistId, name) => {

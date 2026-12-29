@@ -38,6 +38,7 @@ interface TrackDetailViewProps {
   onCopyLink: (track: Track) => void;
   onSelectArtist: (artist: string) => void;
   onAddComment: (trackId: string, text: string) => void;
+  onToggleCommentLike?: (trackId: string, commentId: string) => void;
   onSeekToTimestamp: (track: Track, sec: number) => void;
 }
 
@@ -65,11 +66,13 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   onCopyLink,
   onSelectArtist,
   onAddComment,
+  onToggleCommentLike,
   onSeekToTimestamp,
 }) => {
   const isEn = lang === 'en';
   const [panelTab, setPanelTab] = useState<'lyrics' | 'comments'>('lyrics');
   const [commentText, setCommentText] = useState('');
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
   const isCurrent = activeTrackId === track.id;
@@ -500,6 +503,34 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
                           {c.author} · {c.createdAt}
                         </div>
                         <p className="break-words">{c.text}</p>
+                        <div className="mt-1 flex items-center gap-3 text-[10px]">
+                          {onToggleCommentLike && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleCommentLike(track.id, c.id)}
+                              className={`inline-flex cursor-pointer items-center gap-1 transition ${
+                                c.likedByMe
+                                  ? 'font-bold text-[#ff5500]'
+                                  : `${mutedCls} hover:text-[#ff5500]`
+                              }`}
+                            >
+                              <Heart
+                                className={`h-3 w-3 ${c.likedByMe ? 'fill-current' : ''}`}
+                              />
+                              <span>{c.likes ?? 0}</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCommentText(`@${c.author} `);
+                              commentInputRef.current?.focus();
+                            }}
+                            className={`cursor-pointer font-semibold transition hover:text-[#ff5500] ${mutedCls}`}
+                          >
+                            {isEn ? 'Reply' : 'Yanıtla'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))
@@ -508,6 +539,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
 
               <form onSubmit={handleSubmitComment} className="flex gap-2">
                 <input
+                  ref={commentInputRef}
                   type="text"
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}
