@@ -60,7 +60,13 @@ service cloud.firestore {
         && isSafeImageField(request.resource.data, 'avatarDataUrl', 350000)
         && isSafeImageField(request.resource.data, 'bannerDataUrl', 750000)
         && (!('events' in request.resource.data) || (request.resource.data.events is list && request.resource.data.events.size() <= 40))
-        && (!('playlists' in request.resource.data) || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 40));
+        && (!('playlists' in request.resource.data) || (request.resource.data.playlists is list && request.resource.data.playlists.size() <= 40))
+        && (!('tasteProfile' in request.resource.data) || (
+          request.resource.data.tasteProfile is map
+          && (!('topGenres' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.topGenres is list && request.resource.data.tasteProfile.topGenres.size() <= 10))
+          && (!('likedTrackIds' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.likedTrackIds is list && request.resource.data.tasteProfile.likedTrackIds.size() <= 50))
+          && (!('followedArtists' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.followedArtists is list && request.resource.data.tasteProfile.followedArtists.size() <= 50))
+        ));
       allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 
@@ -127,7 +133,15 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.uid == request.auth.uid);
 
       match /audio_chunks/{chunkId} {
-        allow read: if true;
+        allow read: if isAdmin()
+          || (isSignedIn() && resource.data.uid == request.auth.uid)
+          || (
+            exists(/databases/$(database)/documents/community_tracks/$(trackId))
+            && (
+              !('moderationStatus' in get(/databases/$(database)/documents/community_tracks/$(trackId)).data)
+              || get(/databases/$(database)/documents/community_tracks/$(trackId)).data.moderationStatus == 'approved'
+            )
+          );
         allow create: if isSignedIn()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.index is int

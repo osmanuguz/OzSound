@@ -111,6 +111,7 @@ import { CarModeModal } from './components/CarModeModal';
 import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
 import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
 import { DirectMessagesModal } from './components/DirectMessagesModal';
+import { buildTasteProfile, computeTasteMatch } from './lib/tasteMatch';
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { ChartsPanel } from './components/ChartsPanel';
@@ -993,6 +994,12 @@ export default function App() {
     const displayName = (myProfile.displayName || cloudUser.displayName || '').trim();
     if (!displayName) return;
     const myArtistCustom = artistProfiles[displayName];
+    const tasteProfile = buildTasteProfile({
+      likedTrackIds: tracks.filter((t) => t.likedByMe).map((t) => t.id),
+      recentlyPlayedIds,
+      followedArtists,
+      tracks: approvedTracks,
+    });
     publishPublicProfile({
       displayName,
       bio: myArtistCustom?.bio || myProfile.bio,
@@ -1004,11 +1011,12 @@ export default function App() {
       website: myArtistCustom?.website || myProfile.website,
       events: myArtistCustom?.events,
       playlists,
+      tasteProfile,
     }).catch(() => {});
     if (isAdmin) {
       publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles, playlists]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles, playlists, tracks, recentlyPlayedIds, followedArtists, approvedTracks]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -1132,6 +1140,17 @@ export default function App() {
   const likedTrackIds = useMemo(
     () => tracks.filter((t) => t.likedByMe).map((t) => t.id),
     [tracks]
+  );
+
+  const myTasteProfile = useMemo(
+    () =>
+      buildTasteProfile({
+        likedTrackIds,
+        recentlyPlayedIds,
+        followedArtists,
+        tracks: approvedTracks,
+      }),
+    [likedTrackIds, recentlyPlayedIds, followedArtists, approvedTracks]
   );
 
   useEffect(() => {
@@ -3726,6 +3745,16 @@ export default function App() {
                         normalizeArtistKey(selectedArtist)
                     )
                 )}
+                tasteMatch={(() => {
+                  if (!cloudUser) return null;
+                  const pub = publicProfiles.find(
+                    (p) =>
+                      normalizeArtistKey(p.displayName) ===
+                      normalizeArtistKey(selectedArtist)
+                  );
+                  if (!pub || pub.uid === cloudUser.uid) return null;
+                  return computeTasteMatch(myTasteProfile, pub.tasteProfile, lang);
+                })()}
                 onMessageClick={(() => {
                   if (!cloudUser) return undefined;
                   const pub = publicProfiles.find(
@@ -5192,6 +5221,7 @@ export default function App() {
         currentUserUid={cloudUser?.uid}
         currentUserName={myProfile.displayName || cloudUser?.displayName || 'Dinleyici'}
         currentUserAvatar={myProfile.avatarDataUrl || cloudUser?.photoURL || undefined}
+        myTasteProfile={myTasteProfile}
         mutualProfiles={mutualProfiles}
         allProfiles={publicProfiles}
         threads={directChats}

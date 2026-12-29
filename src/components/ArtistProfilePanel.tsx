@@ -23,6 +23,7 @@ import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '.
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
 import type { CloudRepost } from '../lib/cloudSync';
+import type { TasteMatchResult } from '../lib/tasteMatch';
 import { CATALOG_ARTIST_PROFILES } from '../data/catalogTracks';
 
 const ARTIST_BIOS: Record<string, { bio: string; baseFollowers: number }> = {
@@ -116,6 +117,7 @@ interface ArtistProfilePanelProps {
   onSaveProfile: (patch: ArtistProfileCustomization) => void;
   onToggleFollow: () => void;
   isMutualFollow?: boolean;
+  tasteMatch?: TasteMatchResult | null;
   onMessageClick?: () => void;
   onPlayTrack: (track: Track) => void;
   onPlayPlaylist?: (playlistId: string) => void;
@@ -147,6 +149,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onSaveProfile,
   onToggleFollow,
   isMutualFollow = false,
+  tasteMatch = null,
   onMessageClick,
   onPlayTrack,
   onPlayPlaylist,
@@ -507,6 +510,78 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             >
               {isEn ? 'Save' : 'Kaydet'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Müzik Uyumu (Taste Match) Kartı */}
+      {tasteMatch && !isOwnProfile && (
+        <div
+          className={`mx-5 mb-4 rounded-2xl border p-4 sm:mx-7 ${
+            darkMode
+              ? 'border-[#ff5500]/30 bg-gradient-to-r from-[#ff5500]/14 via-[#ff5500]/6 to-transparent'
+              : 'border-[#ff5500]/30 bg-gradient-to-r from-[#ff5500]/10 via-orange-50/70 to-white'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ff5500] text-sm font-black text-white shadow-[0_6px_18px_rgba(255,85,0,0.4)]">
+                %{tasteMatch.score}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-extrabold tracking-tight">
+                    {isEn ? 'Music Taste Match' : 'Müzik Uyumunuz'}
+                  </span>
+                  <span className="rounded-full bg-[#ff5500]/20 px-2 py-0.5 text-[10px] font-bold text-[#ff5500]">
+                    {tasteMatch.label}
+                  </span>
+                </div>
+                <p className={`mt-0.5 text-[11px] ${mutedCls}`}>
+                  {tasteMatch.sharedTrackIds.length > 0
+                    ? isEn
+                      ? `${tasteMatch.sharedTrackIds.length} shared liked tracks`
+                      : `${tasteMatch.sharedTrackIds.length} ortak beğendiğiniz şarkı`
+                    : tasteMatch.sharedArtists.length > 0
+                      ? isEn
+                        ? `${tasteMatch.sharedArtists.length} shared artists`
+                        : `${tasteMatch.sharedArtists.length} ortak takip ettiğiniz sanatçı`
+                      : isEn
+                        ? 'Based on your listening genres & likes'
+                        : 'Dinlediğiniz türler ve beğenilerinize göre hesaplandı'}
+                </p>
+              </div>
+            </div>
+            {(tasteMatch.sharedGenres.length > 0 || tasteMatch.sharedArtists.length > 0) && (
+              <div className="flex flex-wrap gap-1.5">
+                {tasteMatch.sharedGenres.map((g) => (
+                  <span
+                    key={`g-${g}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                      darkMode
+                        ? 'border-white/15 bg-white/[0.06] text-neutral-200'
+                        : 'border-neutral-300 bg-white text-neutral-700'
+                    }`}
+                  >
+                    #{g}
+                  </span>
+                ))}
+                {tasteMatch.sharedArtists.map((a) => (
+                  <span
+                    key={`a-${a}`}
+                    className="rounded-full border border-[#ff5500]/35 bg-[#ff5500]/12 px-2.5 py-0.5 text-[10px] font-semibold text-[#ff6a1a]"
+                  >
+                    {a}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className={`mt-3 h-1.5 w-full overflow-hidden rounded-full ${darkMode ? 'bg-white/10' : 'bg-neutral-200'}`}>
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#ff5500] to-amber-400 transition-all duration-500"
+              style={{ width: `${tasteMatch.score}%` }}
+            />
           </div>
         </div>
       )}

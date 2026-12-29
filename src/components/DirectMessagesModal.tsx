@@ -22,6 +22,7 @@ import {
   type DirectChatThread,
   type PublicAccountProfile,
 } from '../lib/cloudSync';
+import { computeTasteMatch, type TasteProfile } from '../lib/tasteMatch';
 
 interface DirectMessagesModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ interface DirectMessagesModalProps {
   currentUserUid?: string;
   currentUserName: string;
   currentUserAvatar?: string;
+  myTasteProfile?: TasteProfile;
   mutualProfiles: PublicAccountProfile[];
   allProfiles: PublicAccountProfile[];
   threads: DirectChatThread[];
@@ -59,6 +61,7 @@ export function DirectMessagesModal({
   currentUserUid,
   currentUserName,
   currentUserAvatar,
+  myTasteProfile,
   mutualProfiles,
   allProfiles,
   threads,
@@ -178,16 +181,22 @@ export function DirectMessagesModal({
   const selectedPeer = useMemo(() => {
     if (!selectedPeerUid) return null;
     const found = contactItems.find((c) => c.uid === selectedPeerUid);
-    if (found) return found;
     const prof = profileByUid.get(selectedPeerUid);
+    if (found) {
+      return {
+        ...found,
+        tasteMatch: computeTasteMatch(myTasteProfile, prof?.tasteProfile, lang),
+      };
+    }
     return {
       uid: selectedPeerUid,
       displayName: prof?.displayName || 'Dinleyici',
       avatarDataUrl: prof?.avatarDataUrl,
       accountRole: prof?.accountRole,
       isMutual: mutualUidSet.has(selectedPeerUid),
+      tasteMatch: computeTasteMatch(myTasteProfile, prof?.tasteProfile, lang),
     };
-  }, [selectedPeerUid, contactItems, profileByUid, mutualUidSet]);
+  }, [selectedPeerUid, contactItems, profileByUid, mutualUidSet, myTasteProfile, lang]);
 
   const filteredTracks = useMemo(() => {
     const q = trackSearch.trim().toLowerCase();
@@ -511,8 +520,18 @@ export function DirectMessagesModal({
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-bold">
-                          {selectedPeer.displayName}
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-xs font-bold">
+                            {selectedPeer.displayName}
+                          </span>
+                          {selectedPeer.tasteMatch && (
+                            <span
+                              title={selectedPeer.tasteMatch.label}
+                              className="shrink-0 rounded-full bg-[#ff5500]/18 px-2 py-0.5 text-[10px] font-extrabold text-[#ff6a1a]"
+                            >
+                              %{selectedPeer.tasteMatch.score} {isEn ? 'Match' : 'Uyum'}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[10px] text-neutral-400">
                           {selectedPeer.accountRole === 'listener'

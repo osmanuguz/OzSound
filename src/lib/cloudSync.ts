@@ -29,6 +29,7 @@ import {
   where,
 } from 'firebase/firestore';
 import type { Playlist, Track, TrackComment } from '../types/music';
+import type { TasteProfile } from './tasteMatch';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDvW2nxdxHwG9Vy7A57iwFnvyDum-hE2qk',
@@ -757,6 +758,7 @@ export interface PublicAccountProfile {
   website?: string;
   events?: CloudArtistEvent[];
   playlists?: Playlist[];
+  tasteProfile?: TasteProfile;
   isVerifiedAdmin?: boolean;
 }
 
@@ -772,6 +774,7 @@ export async function publishPublicProfile(profile: {
   website?: string;
   events?: CloudArtistEvent[];
   playlists?: Playlist[];
+  tasteProfile?: TasteProfile;
 }): Promise<void> {
   if (!auth.currentUser) return;
   const name = profile.displayName.trim();
@@ -803,6 +806,13 @@ export async function publishPublicProfile(profile: {
       createdAt: String(pl.createdAt || ''),
     }));
   }
+  if (profile.tasteProfile !== undefined) {
+    payload.tasteProfile = {
+      topGenres: profile.tasteProfile.topGenres.slice(0, 6).map((g) => String(g).slice(0, 40)),
+      likedTrackIds: profile.tasteProfile.likedTrackIds.slice(0, 40).map(String),
+      followedArtists: profile.tasteProfile.followedArtists.slice(0, 30).map((a) => String(a).slice(0, 80)),
+    };
+  }
   await setDoc(doc(db, 'public_profiles', auth.currentUser.uid), payload, { merge: true });
 }
 
@@ -829,6 +839,23 @@ export function subscribePublicProfiles(
                 createdAt: String(p.createdAt || ''),
               }))
           : [];
+        const rawTaste =
+          d.tasteProfile && typeof d.tasteProfile === 'object'
+            ? (d.tasteProfile as Record<string, unknown>)
+            : null;
+        const tasteProfile: TasteProfile | undefined = rawTaste
+          ? {
+              topGenres: Array.isArray(rawTaste.topGenres)
+                ? rawTaste.topGenres.map(String).slice(0, 10)
+                : [],
+              likedTrackIds: Array.isArray(rawTaste.likedTrackIds)
+                ? rawTaste.likedTrackIds.map(String).slice(0, 50)
+                : [],
+              followedArtists: Array.isArray(rawTaste.followedArtists)
+                ? rawTaste.followedArtists.map(String).slice(0, 50)
+                : [],
+            }
+          : undefined;
         list.push({
           uid: String(d.uid || docSnap.id),
           displayName,
@@ -841,6 +868,7 @@ export function subscribePublicProfiles(
           website: d.website ? String(d.website) : undefined,
           events: evs.length > 0 ? evs : undefined,
           playlists: pls.length > 0 ? pls : undefined,
+          tasteProfile,
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });
       });
