@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, X, Image as ImageIcon, Check } from 'lucide-react';
+import { ArrowLeft, Upload, X, Image as ImageIcon, Check } from 'lucide-react';
 import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
@@ -9,6 +9,7 @@ import type { AppLang } from '../lib/i18n';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
+  asPage?: boolean;
   darkMode: boolean;
   lang?: AppLang;
   artistName: string;
@@ -24,6 +25,7 @@ const GENRES = TRACK_GENRE_LIST;
 
 export function UploadTrackModal({
   isOpen,
+  asPage = false,
   darkMode,
   lang = 'tr',
   artistName,
@@ -180,21 +182,18 @@ export function UploadTrackModal({
     }
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="upload-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
-      onClick={() => {
-        if (!submitting) onClose();
-      }}
-    >
+  const cardContent = (
       <div
-        className={`relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+        className={`relative w-full overflow-y-auto rounded-3xl border p-6 ${
+          asPage
+            ? 'mx-auto max-w-2xl'
+            : 'max-h-[90vh] max-w-lg shadow-[0_24px_70px_rgba(0,0,0,0.75)] backdrop-blur-2xl'
+        } ${
           darkMode
-            ? 'border-white/12 bg-[#121216]/90 text-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
-            : 'border-neutral-200 bg-white/95 text-neutral-900'
+            ? asPage
+              ? 'border-[#242429] bg-[#131316] text-neutral-100'
+              : 'border-white/12 bg-[#121216]/90 text-neutral-100 shadow-[0_24px_70px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)]'
+            : 'border-neutral-200 bg-white text-neutral-900'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -203,29 +202,48 @@ export function UploadTrackModal({
             darkMode ? 'border-white/10' : 'border-neutral-200'
           }`}
         >
-          <div>
-            <h2 id="upload-title" className="text-lg font-extrabold tracking-tight">
-              {isEn ? 'Upload Track' : 'Şarkı Yükle'}
-            </h2>
-            <p className="text-xs text-neutral-400">
-              {isEn
-                ? 'MP3, WAV or OGG — publish your music for free.'
-                : 'MP3, WAV veya OGG — ücretsiz yayınla.'}
-            </p>
+          <div className="flex items-center gap-3">
+            {asPage && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={onClose}
+                aria-label={isEn ? 'Back' : 'Geri'}
+                className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-40 ${
+                  darkMode
+                    ? 'border-[#242429] bg-[#0B0B0D] text-neutral-300 hover:border-[#ff5500] hover:text-white'
+                    : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:text-neutral-950'
+                }`}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            )}
+            <div>
+              <h2 id="upload-title" className="text-lg font-extrabold tracking-tight">
+                {isEn ? 'Upload Track' : 'Şarkı Yükle'}
+              </h2>
+              <p className="text-xs text-neutral-400">
+                {isEn
+                  ? 'MP3, WAV or OGG — publish your music for free.'
+                  : 'MP3, WAV veya OGG — ücretsiz yayınla.'}
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={onClose}
-            aria-label={isEn ? 'Close' : 'Kapat'}
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-40 ${
-              darkMode
-                ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
-                : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
-            }`}
-          >
-            <X className="h-4 w-4" />
-          </button>
+          {!asPage && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onClose}
+              aria-label={isEn ? 'Close' : 'Kapat'}
+              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-40 ${
+                darkMode
+                  ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60 hover:text-white'
+                  : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -456,6 +474,27 @@ export function UploadTrackModal({
           </div>
         </form>
       </div>
+  );
+
+  if (asPage) {
+    return (
+      <section aria-labelledby="upload-title" className="py-2">
+        {cardContent}
+      </section>
+    );
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
+    >
+      {cardContent}
     </div>
   );
 }

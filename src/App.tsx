@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   BarChart3,
   Bell,
@@ -142,7 +143,19 @@ const MOOD_MIXES: { id: string; label: string; genres: string[] }[] = [
   { id: 'sakin', label: 'Sakin Akustik', genres: ['Akustik', 'Anadolu Rock', 'Caz / Blues', 'Türk Halk Müziği'] },
 ];
 
-type NavTab = 'kesfet' | 'reels' | 'trendler' | 'kutuphane' | 'kuyruk' | 'listeler' | 'studyo';
+type NavTab =
+  | 'kesfet'
+  | 'reels'
+  | 'trendler'
+  | 'kutuphane'
+  | 'kuyruk'
+  | 'listeler'
+  | 'studyo'
+  | 'album'
+  | 'sanatci'
+  | 'mesajlar'
+  | 'yukle'
+  | 'ayarlar';
 
 export default function App() {
   const {
@@ -214,12 +227,12 @@ export default function App() {
   const [lang, setLang] = useState<AppLang>('tr');
   const t = UI_STRINGS[lang];
   const [crossfadeEnabled, setCrossfadeEnabled] = useState(true);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [eqGains, setEqGains] = useState<number[]>([0, 0, 0, 0, 0]);
   const [activeEqPreset, setActiveEqPreset] = useState<string>('Düz');
   const [notifOpen, setNotifOpen] = useState(false);
   const [seenNotifCount, setSeenNotifCount] = useState(0);
   const [tab, setTab] = useState<NavTab>('kesfet');
+  const previousTabRef = useRef<NavTab>('kesfet');
   const [libraryView, setLibraryView] = useState<'all' | 'liked'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'plays' | 'likes'>('recent');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
@@ -227,7 +240,6 @@ export default function App() {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [selectedDetailTrackId, setSelectedDetailTrackId] = useState<string | null>(null);
   const [detailSubTab, setDetailSubTab] = useState<'lyrics' | 'comments' | 'tools'>('lyrics');
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [artistSetupOpen, setArtistSetupOpen] = useState(false);
   const [pendingUploadAfterSetup, setPendingUploadAfterSetup] = useState(false);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
@@ -237,7 +249,6 @@ export default function App() {
   const [openMicOpen, setOpenMicOpen] = useState(false);
   const [collabPosts, setCollabPosts] = useState<CollabPost[]>([]);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
-  const [dmModalOpen, setDmModalOpen] = useState(false);
   const [dmInitialPeerUid, setDmInitialPeerUid] = useState<string | null>(null);
   const [directChats, setDirectChats] = useState<DirectChatThread[]>([]);
   const [introOpen, setIntroOpen] = useState<boolean>(() => {
@@ -261,7 +272,6 @@ export default function App() {
   const [reposting, setReposting] = useState(false);
 
   const handleInstallAppClick = async () => {
-    setSettingsOpen(false);
     if (pwaPrompt) {
       try {
         await pwaPrompt.prompt();
@@ -361,24 +371,22 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (!settingsOpen && !notifOpen) return;
+    if (!notifOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSettingsOpen(false);
         setNotifOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen, notifOpen]);
+  }, [notifOpen]);
 
   useEffect(() => {
     if (isListener) {
-      if (tab === 'studyo') setTab('kesfet');
-      if (uploadOpen) setUploadOpen(false);
+      if (tab === 'studyo' || tab === 'yukle') setTab('kesfet');
       if (collabOpen) setCollabOpen(false);
     }
-  }, [isListener, tab, uploadOpen, collabOpen]);
+  }, [isListener, tab, collabOpen]);
   const approvedTracks = useMemo(
     () => tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved'),
     [tracks]
@@ -555,14 +563,58 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
+  const pushHashRoute = (hashPath: string) => {
+    try {
+      const target = `#${hashPath}`;
+      if (window.location.hash !== target) {
+        window.history.pushState({ ozHash: target }, '', target);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const rememberReturnTab = () => {
+    if (
+      tab !== 'album' &&
+      tab !== 'sanatci' &&
+      tab !== 'ayarlar' &&
+      tab !== 'mesajlar' &&
+      tab !== 'yukle'
+    ) {
+      previousTabRef.current = tab;
+    }
+  };
+
+  const navigateBack = () => {
+    const dest = previousTabRef.current || 'kesfet';
+    setSelectedArtist(null);
+    setSelectedDetailTrackId(null);
+    setNotifOpen(false);
+    setTab(dest);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('artist')) {
+        url.searchParams.delete('artist');
+        window.history.replaceState({}, '', url.pathname + url.search);
+      }
+      if (window.location.hash && window.location.hash !== '#/') {
+        window.history.replaceState({}, '', url.pathname + url.search);
+      }
+    } catch {
+      // ignore
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleNavigateTab = (nextTab: NavTab, nextLibraryView: 'all' | 'liked' = 'all') => {
-    if (isListener && nextTab === 'studyo') return;
+    if (isListener && (nextTab === 'studyo' || nextTab === 'yukle')) return;
     setTab(nextTab);
     if (nextTab === 'kutuphane') {
       setLibraryView(nextLibraryView);
     }
-    setSelectedArtist(null);
-    setSettingsOpen(false);
+    if (nextTab !== 'sanatci') setSelectedArtist(null);
+    if (nextTab !== 'album') setSelectedDetailTrackId(null);
     setNotifOpen(false);
     if (nextTab === 'kesfet') {
       setSearchQuery('');
@@ -573,12 +625,30 @@ export default function App() {
         const url = new URL(window.location.href);
         if (url.searchParams.has('artist')) {
           url.searchParams.delete('artist');
-          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+          window.history.replaceState({}, '', url.pathname + url.search);
+        } else if (window.location.hash) {
+          window.history.replaceState({}, '', url.pathname + url.search);
         }
       } catch {
         // ignore
       }
+    } else if (nextTab === 'ayarlar') {
+      pushHashRoute('/settings');
+    } else if (nextTab === 'mesajlar') {
+      pushHashRoute('/messages');
+    } else if (nextTab === 'yukle') {
+      pushHashRoute('/upload');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openAlbumPage = (trackId: string) => {
+    rememberReturnTab();
+    setSelectedArtist(null);
+    setSelectedDetailTrackId(trackId);
+    setNotifOpen(false);
+    setTab('album');
+    pushHashRoute(`/album/${encodeURIComponent(trackId)}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -586,30 +656,58 @@ export default function App() {
     artistName: string,
     initialTab?: 'tracks' | 'playlists' | 'reposts' | 'about'
   ) => {
+    rememberReturnTab();
     setSelectedArtistTab(initialTab);
     setSelectedArtist(artistName);
     setSelectedDetailTrackId(null);
-    setTab('kesfet');
+    setTab('sanatci');
     setSearchQuery('');
     setSelectedTag(null);
     setOnlyFollowing(false);
     setSelectedGenre('Tümü');
-    setSettingsOpen(false);
     setNotifOpen(false);
+    pushHashRoute(`/artist/${encodeURIComponent(artistName)}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openMessagesPage = (peerUid: string | null = null) => {
+    rememberReturnTab();
+    setDmInitialPeerUid(peerUid);
+    setNotifOpen(false);
+    setTab('mesajlar');
+    pushHashRoute('/messages');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openUploadPage = () => {
+    if (isListener) return;
+    if (!cloudUser) {
+      setPendingUploadAfterSetup(true);
+      handleGoogleSignIn();
+      return;
+    }
+    if (!myProfile.displayName?.trim() || !myProfile.accountRole) {
+      setPendingUploadAfterSetup(true);
+      setArtistSetupOpen(true);
+      return;
+    }
+    rememberReturnTab();
+    setNotifOpen(false);
+    setTab('yukle');
+    pushHashRoute('/upload');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openSettingsPage = () => {
+    rememberReturnTab();
+    setNotifOpen(false);
+    setTab('ayarlar');
+    pushHashRoute('/settings');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const closeArtistProfile = () => {
-    setSelectedArtist(null);
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.has('artist')) {
-        url.searchParams.delete('artist');
-        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
-      }
-    } catch {
-      // ignore
-    }
+    navigateBack();
   };
 
   const filteredTracks = useMemo(() => {
@@ -1031,13 +1129,62 @@ export default function App() {
       const artistParam = params.get('artist');
       if (artistParam && artistParam.trim()) {
         setSelectedArtist(artistParam.trim());
-        setTab('kesfet');
+        setTab('sanatci');
       }
     } catch {
       // ignore
     }
 
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    const syncFromHash = () => {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h.startsWith('/album/')) {
+        const id = decodeURIComponent(h.slice(7));
+        if (id) {
+          setSelectedDetailTrackId(id);
+          setSelectedArtist(null);
+          setTab('album');
+          return;
+        }
+      } else if (h.startsWith('/artist/')) {
+        const name = decodeURIComponent(h.slice(8));
+        if (name) {
+          setSelectedArtist(name);
+          setSelectedDetailTrackId(null);
+          setTab('sanatci');
+          return;
+        }
+      } else if (h === '/messages') {
+        setTab('mesajlar');
+        return;
+      } else if (h === '/upload') {
+        setTab('yukle');
+        return;
+      } else if (h === '/settings') {
+        setTab('ayarlar');
+        return;
+      } else if (h === '' || h === '/') {
+        setSelectedArtist(null);
+        setSelectedDetailTrackId(null);
+        setTab((prev) =>
+          prev === 'album' ||
+          prev === 'sanatci' ||
+          prev === 'mesajlar' ||
+          prev === 'yukle' ||
+          prev === 'ayarlar'
+            ? previousTabRef.current || 'kesfet'
+            : prev
+        );
+      }
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
   }, []);
 
   const roomPlayerStateRef = useRef({
@@ -1922,7 +2069,7 @@ export default function App() {
                               e.preventDefault();
                               setSearchFocused(false);
                               handleTrackPlayClick(tr);
-                              setSelectedDetailTrackId(tr.id);
+                              openAlbumPage(tr.id);
                             }}
                             className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-xs transition ${
                               darkMode ? 'hover:bg-[#1D1D22]' : 'hover:bg-neutral-100'
@@ -2043,20 +2190,12 @@ export default function App() {
             {!isListener && (
               <button
                 type="button"
-                onClick={() => {
-                  if (!cloudUser) {
-                    setPendingUploadAfterSetup(true);
-                    handleGoogleSignIn();
-                    return;
-                  }
-                  if (!myProfile.displayName?.trim() || !myProfile.accountRole) {
-                    setPendingUploadAfterSetup(true);
-                    setArtistSetupOpen(true);
-                    return;
-                  }
-                  setUploadOpen(true);
-                }}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+                onClick={openUploadPage}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  tab === 'yukle'
+                    ? 'bg-white text-neutral-950'
+                    : 'bg-[#ff5500] text-white hover:brightness-110'
+                }`}
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>{t.upload}</span>
@@ -2070,9 +2209,7 @@ export default function App() {
                   onClick={() => {
                     const myName = (myProfile.displayName || cloudUser.displayName || '').trim();
                     if (myName) {
-                      setSelectedDetailTrackId(null);
-                      setTab('kesfet');
-                      setSelectedArtist(myName);
+                      openArtistProfile(myName);
                     } else {
                       setProfileOpen(true);
                     }
@@ -2120,19 +2257,14 @@ export default function App() {
               </button>
             )}
 
-            {/* Mesajlar & Beraber Dinle (Karşılıklı Takip DM) */}
+            {/* Mesajlar & Beraber Dinle (Ayrı Sayfa) */}
             <button
               type="button"
-              onClick={() => {
-                setDmInitialPeerUid(null);
-                setDmModalOpen(true);
-                setNotifOpen(false);
-                setSettingsOpen(false);
-              }}
+              onClick={() => openMessagesPage(null)}
               aria-label={lang === 'en' ? 'Messages' : 'Mesajlar'}
               title={lang === 'en' ? 'Messages & Listen Together' : 'Mesajlar & Beraber Dinle'}
               className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
-                dmModalOpen
+                tab === 'mesajlar'
                   ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
                   : darkMode
                     ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
@@ -2152,7 +2284,6 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setNotifOpen((v) => !v);
-                  setSettingsOpen(false);
                   setSeenNotifCount(notifications.length);
                 }}
                 aria-label={lang === 'en' ? 'Notifications' : 'Bildirimler'}
@@ -2239,328 +2370,22 @@ export default function App() {
               )}
             </div>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setSettingsOpen((v) => !v);
-                  setNotifOpen(false);
-                }}
-                aria-label={lang === 'en' ? 'Player settings' : 'Oynatıcı ayarları'}
-                title={lang === 'en' ? 'Player settings' : 'Oynatıcı ayarları'}
-                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
-                  settingsOpen
-                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                    : darkMode
-                      ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
-                      : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
-                }`}
-              >
-                <Settings className="h-3.5 w-3.5" />
-              </button>
-              {settingsOpen && (
-                <div
-                  className={`absolute right-0 z-40 mt-2.5 max-h-[82vh] w-80 space-y-3 overflow-y-auto rounded-2xl border p-3.5 shadow-2xl ${
-                    darkMode
-                      ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
-                      : 'border-neutral-200 bg-neutral-50 text-neutral-900'
-                  }`}
-                >
-                  {/* Telefon için Hızlı Araçlar (Canlı Oda, Collab, Tanıtım, Çıkış) */}
-                  <div className={`mb-3 space-y-1.5 border-b pb-3 sm:hidden ${borderCls}`}>
-                    <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
-                      {lang === 'en' ? 'Quick Menu' : 'Hızlı Menü'}
-                    </div>
-                    <div className={`grid ${isListener ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5`}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRoomModalOpen(true);
-                          setSettingsOpen(false);
-                        }}
-                        className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
-                          activeRoom
-                            ? 'border-[#ff5500] bg-[#ff5500]/10 text-[#ff5500]'
-                            : darkMode
-                              ? `${borderCls} bg-white/[0.03] text-neutral-200`
-                              : 'border-neutral-200 bg-neutral-100 text-neutral-800'
-                        }`}
-                      >
-                        <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
-                        <span className="truncate">
-                          {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
-                        </span>
-                      </button>
-                      {!isListener && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCollabOpen(true);
-                            setSettingsOpen(false);
-                          }}
-                          className={`flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium ${
-                            darkMode
-                              ? `${borderCls} bg-white/[0.03] text-neutral-200`
-                              : 'border-neutral-200 bg-neutral-100 text-neutral-800'
-                          }`}
-                        >
-                          <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
-                          <span>Collab</span>
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIntroOpen(true);
-                          setSettingsOpen(false);
-                        }}
-                        className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] transition ${
-                          darkMode
-                            ? `${borderCls} text-neutral-400 hover:text-white`
-                            : 'border-neutral-200 bg-neutral-50 text-neutral-700 hover:text-neutral-950'
-                        }`}
-                      >
-                        <HelpCircle className="h-3.5 w-3.5" />
-                        {lang === 'en' ? 'Intro' : 'Tanıtım'}
-                      </button>
-                      {cloudUser && (
-                        <button
-                          type="button"
-                          disabled={authBusy}
-                          onClick={() => {
-                            setSettingsOpen(false);
-                            handleSignOut();
-                          }}
-                          className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] text-red-400 hover:bg-red-500/10 ${borderCls}`}
-                        >
-                          <LogOut className="h-3.5 w-3.5" />
-                          {lang === 'en' ? 'Sign Out' : 'Çıkış'}
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                      <a
-                        href="https://appgallery.huawei.com/app/C120347053"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/35 bg-rose-500/12 px-2 py-1.5 text-[11px] font-semibold text-rose-400 hover:bg-rose-500/20"
-                      >
-                        <Download className="h-3 w-3" /> AppGallery
-                      </a>
-                      <a
-                        href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-1.5 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
-                      >
-                        <Smartphone className="h-3 w-3" /> Android APK
-                      </a>
-                    </div>
-                  </div>
-                  {/* Tüm cihazlar (iOS, Windows, Android) için Ana Ekrana Ekle butonu */}
-                  <button
-                    type="button"
-                    onClick={handleInstallAppClick}
-                    className="mb-3 flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#ff5500]/40 bg-[#ff5500]/15 px-3 py-2.5 text-left text-xs font-bold text-[#ff5500] transition hover:bg-[#ff5500]/25"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Download className="h-4 w-4 shrink-0" />
-                      <span>{lang === 'en' ? 'Add to Home Screen' : 'Ana Ekrana Ekle'}</span>
-                    </span>
-                    <span className="text-[10px] font-medium opacity-80">iOS · PC · Android</span>
-                  </button>
-
-                  <div className={`rounded-xl border p-3.5 space-y-3 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
-                  <div className="text-xs font-bold text-white">
-                    {t.playerSettings}
-                  </div>
-                  <label
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
-                      darkMode
-                        ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
-                        : 'border-neutral-200 bg-neutral-50 text-neutral-800'
-                    }`}
-                  >
-                    <span>{t.fadeIn}</span>
-                    <input
-                      type="checkbox"
-                      checked={crossfadeEnabled}
-                      onChange={(e) => setCrossfadeEnabled(e.target.checked)}
-                      className="accent-[#ff5500]"
-                    />
-                  </label>
-                  <div className={`border-t pt-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
-                    <div className="mb-2 text-[11px] font-semibold text-neutral-400">
-                      {t.defaultAudioProfile}
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {(
-                        [
-                          ['standard', t.stereo],
-                          ['atmos_hrtf', t.atmos],
-                          ['concert', t.concert],
-                          ['bass_boost', t.bass],
-                        ] as [SpatialMode, string][]
-                      ).map(([mode, label]) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          onClick={() => setSpatialMode(mode)}
-                          className={`cursor-pointer rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                            spatialMode === mode
-                              ? darkMode
-                                ? 'border-white bg-white text-neutral-950'
-                                : 'border-neutral-900 bg-neutral-900 text-white'
-                              : darkMode
-                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
-                                : 'border-neutral-200 bg-neutral-100 text-neutral-800 hover:bg-neutral-200/70'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className={`border-t pt-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
-                    <div className="mb-2 text-[11px] font-semibold text-neutral-400">
-                      {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
-                    </div>
-                    <div className="mb-2.5 flex flex-wrap gap-1">
-                      {Object.entries(EQ_PRESETS).map(([presetName, values]) => {
-                        const presetLabel =
-                          lang === 'en'
-                            ? ({ Düz: 'Flat', Pop: 'Pop', Rock: 'Rock', Akustik: 'Acoustic', Bas: 'Bass', Vokal: 'Vocal' }[presetName] || presetName)
-                            : presetName;
-                        return (
-                        <button
-                          key={presetName}
-                          type="button"
-                          onClick={() => {
-                            setActiveEqPreset(presetName);
-                            setEqGains([...values]);
-                          }}
-                          className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
-                            activeEqPreset === presetName
-                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
-                              : darkMode
-                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-400 hover:text-white'
-                                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:text-neutral-950'
-                          }`}
-                        >
-                          {presetLabel}
-                        </button>
-                        );
-                      })}
-                    </div>
-                    <div className="space-y-1.5">
-                      {EQ_LABELS.map((lbl, idx) => (
-                        <div key={lbl} className="flex items-center gap-2 text-[10px]">
-                          <span className={darkMode ? 'w-10 text-neutral-400' : 'w-10 text-neutral-600'}>{lbl}</span>
-                          <input
-                            type="range"
-                            min={-12}
-                            max={12}
-                            step={1}
-                            value={eqGains[idx]}
-                            onChange={(e) => {
-                              const next = [...eqGains];
-                              next[idx] = Number(e.target.value);
-                              setEqGains(next);
-                              setActiveEqPreset('Özel');
-                            }}
-                            className="h-1 flex-1 accent-[#ff5500]"
-                          />
-                          <span className={`w-7 text-right font-mono tabular-nums ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`}>
-                            {eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  </div>
-                  <div className={`rounded-xl border p-3.5 space-y-2.5 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
-                    <div className="text-xs font-bold">{lang === 'en' ? 'Appearance & Language' : 'Görünüm & Dil'}</div>
-                    <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
-                      className={`flex-1 cursor-pointer rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase transition ${
-                        darkMode
-                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
-                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
-                      }`}
-                    >
-                      {lang === 'tr' ? 'Dil: TR' : 'Lang: EN'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDarkMode((d) => !d)}
-                      className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
-                        darkMode
-                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
-                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
-                      }`}
-                    >
-                      {darkMode ? <Sun className="h-3.5 w-3.5 text-[#ff5500]" /> : <Moon className="h-3.5 w-3.5 text-[#ff5500]" />}
-                      {darkMode ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
-                    </button>
-                    </div>
-                  </div>
-                  {cloudUser && (
-                    <div className={`rounded-xl border p-3.5 space-y-2 ${darkMode ? 'border-[#242429] bg-[#131316]' : 'border-neutral-200 bg-white'}`}>
-                      <div className="text-xs font-bold">{lang === 'en' ? 'Session' : 'Oturum'}</div>
-                      <button
-                        type="button"
-                        disabled={authBusy}
-                        onClick={() => {
-                          setSettingsOpen(false);
-                          handleSignOut();
-                        }}
-                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/12 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500/20 hover:text-red-300"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        {lang === 'en' ? 'Sign Out' : 'Hesaptan Çık'}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={authBusy}
-                        onClick={async () => {
-                          const ok1 = window.confirm(
-                            lang === 'en'
-                              ? 'Are you sure you want to permanently delete your OzSound account? This cannot be undone.'
-                              : 'OzSound hesabını kalıcı olarak silmek istediğine emin misin? Bu işlem geri alınamaz.'
-                          );
-                          if (!ok1) return;
-                          setSettingsOpen(false);
-                          setAuthBusy(true);
-                          try {
-                            await deleteMyAccount();
-                            resetUserSession();
-                            setSelectedArtist(null);
-                            setSelectedDetailTrackId(null);
-                            showToast(
-                              'success',
-                              lang === 'en' ? 'Your account has been permanently deleted.' : 'Hesabın kalıcı olarak silindi.'
-                            );
-                          } catch (err: unknown) {
-                            const msg = err instanceof Error ? err.message : 'Hesap silinemedi.';
-                            showToast('error', msg);
-                          } finally {
-                            setAuthBusy(false);
-                          }
-                        }}
-                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/25 bg-transparent px-3 py-1.5 text-[11px] font-semibold text-red-400/80 transition hover:border-red-500/60 hover:bg-red-500/15 hover:text-red-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {lang === 'en' ? 'Delete Account Permanently' : 'Hesabı Kalıcı Sil'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Ayarlar (Ayrı Sayfa) */}
+            <button
+              type="button"
+              onClick={openSettingsPage}
+              aria-label={lang === 'en' ? 'Settings' : 'Ayarlar'}
+              title={lang === 'en' ? 'Settings' : 'Ayarlar'}
+              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition ${
+                tab === 'ayarlar'
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : darkMode
+                    ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
+                    : 'border-neutral-200 bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </header>
@@ -2653,6 +2478,32 @@ export default function App() {
                   icon: Heart,
                   active: tab === 'kutuphane' && libraryView === 'liked',
                   onClick: () => handleNavigateTab('kutuphane', 'liked'),
+                },
+                {
+                  key: 'mesajlar',
+                  label: lang === 'en' ? 'Messages' : 'Mesajlar',
+                  icon: MessageCircle,
+                  active: tab === 'mesajlar',
+                  badge: unreadDmCount,
+                  onClick: () => openMessagesPage(null),
+                },
+                ...(!isListener
+                  ? [
+                      {
+                        key: 'yukle',
+                        label: t.upload,
+                        icon: Upload,
+                        active: tab === 'yukle',
+                        onClick: openUploadPage,
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'ayarlar',
+                  label: lang === 'en' ? 'Settings' : 'Ayarlar',
+                  icon: Settings,
+                  active: tab === 'ayarlar',
+                  onClick: openSettingsPage,
                 },
               ] as {
                 key: string;
@@ -2940,9 +2791,7 @@ export default function App() {
               );
             }}
             onOpenDetail={(tr) => {
-              setSelectedArtist(null);
-              setSelectedDetailTrackId(tr.id);
-              setTab('kesfet');
+              openAlbumPage(tr.id);
             }}
             onSelectArtist={(artist) => openArtistProfile(artist)}
             onUploadVideoReel={async ({ title, genre, description, durationSec, file }) => {
@@ -3018,82 +2867,11 @@ export default function App() {
           />
         )}
 
-        {/* 1. KEŞFET */}
+        {/* 1. KEŞFET (Yalnızca Ana Keşif Ekranı) */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
-            {/* Konsept C — Sinematik Parça / Albüm Detay Görünümü */}
-            {selectedDetailTrackId && (() => {
-              const detailTrack = approvedTracks.find((tr) => tr.id === selectedDetailTrackId);
-              if (!detailTrack) return null;
-              const autoAuthor =
-                myProfile.displayName.trim() ||
-                cloudUser?.displayName?.trim() ||
-                (cloudUser?.email ? cloudUser.email.split('@')[0] : '') ||
-                (lang === 'en' ? 'Listener' : 'Dinleyici');
-              return (
-                <TrackDetailView
-                  track={detailTrack}
-                  allTracks={approvedTracks}
-                  activeTrackId={activeTrackId}
-                  isPlaying={isPlaying}
-                  currentTime={currentTime}
-                  duration={detailTrack.durationSec}
-                  shuffle={shuffle}
-                  darkMode={darkMode}
-                  lang={lang}
-                  repostCount={reposts.filter((r) => r.trackId === detailTrack.id).length}
-                  commentAuthorName={autoAuthor}
-                  onBack={() => setSelectedDetailTrackId(null)}
-                  onPlayTrack={handleTrackPlayClick}
-                  onPlayAlbum={(albTracks, shouldShuffle) => {
-                    if (albTracks.length === 0) return;
-                    const list = shouldShuffle
-                      ? [...albTracks].sort(() => Math.random() - 0.5)
-                      : albTracks;
-                    clearUpNext();
-                    list.slice(1).reverse().forEach((tr) => addToUpNext(tr.id));
-                    handleTrackPlayClick(list[0]);
-                  }}
-                  onSeek={handleSeek}
-                  onPrev={handlePrevTrack}
-                  onNext={handleNextTrack}
-                  onToggleShuffle={toggleShuffle}
-                  onToggleLike={toggleLike}
-                  onOpenRepost={(tr) => {
-                    setRepostTarget(tr);
-                    setRepostNote('');
-                  }}
-                  onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
-                  onCopyLink={(tr) => {
-                    const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
-                    navigator.clipboard?.writeText(url).catch(() => {});
-                    showToast(
-                      'success',
-                      lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
-                    );
-                  }}
-                  onSelectArtist={(artistName) => {
-                    setSelectedDetailTrackId(null);
-                    setSelectedArtist(artistName);
-                  }}
-                  onAddComment={(trackId, text) => {
-                    const sec = activeTrackId === trackId ? Math.floor(currentTime) : 0;
-                    addComment(trackId, autoAuthor, text, sec);
-                    if (cloudUser) {
-                      publishCommunityComment(trackId, autoAuthor, text, sec).catch(() => {});
-                    }
-                  }}
-                  onToggleCommentLike={toggleCommentLike}
-                  onSeekToTimestamp={(tr, sec) => {
-                    if (activeTrackId !== tr.id) handleTrackPlayClick(tr);
-                    handleSeek(sec);
-                  }}
-                />
-              );
-            })()}
-
             {/* Referans 2A: Tür / Ruh Hali Keşif Şeridi + Sana Özel Günlük Mix */}
-            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && (
+            {!searchQuery.trim() && (
               <div className="space-y-4">
                 <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
                   {(
@@ -3227,8 +3005,7 @@ export default function App() {
             )}
 
             {/* Referans 2A: Öne Çıkan Parçalar 4 Sütunlu Kare Kapak Vitrini */}
-            {!selectedDetailTrackId && !selectedArtist && (
-              <div className="space-y-4">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold tracking-tight">
                     {searchQuery.trim()
@@ -3292,7 +3069,7 @@ export default function App() {
                     return (
                       <div
                         key={`grid-${tr.id}`}
-                        onClick={() => setSelectedDetailTrackId(tr.id)}
+                        onClick={() => openAlbumPage(tr.id)}
                         className="group cursor-pointer space-y-2.5"
                       >
                         <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#242429] bg-[#131316]">
@@ -3351,7 +3128,7 @@ export default function App() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedArtist(tr.artist);
+                              openArtistProfile(tr.artist);
                             }}
                             className={`mt-0.5 block max-w-full cursor-pointer truncate text-left text-xs hover:underline ${
                               darkMode ? 'text-neutral-400' : 'text-neutral-500'
@@ -3366,10 +3143,9 @@ export default function App() {
                 </div>
                 )}
               </div>
-            )}
 
             {/* Yeni Keşifler: Sesini Duyuran Yeni Başlayan Sanatçılar Vitrini (kendi hesabını göstermez) */}
-            {!selectedDetailTrackId && !selectedArtist && !searchQuery.trim() && (() => {
+            {!searchQuery.trim() && (() => {
               const mySelfKey = normalizeArtistKey(
                 myProfile.displayName || cloudUser?.displayName || ''
               );
@@ -3646,8 +3422,98 @@ export default function App() {
                 </div>
               );
             })()}
+          </section>
+        )}
 
-            {!selectedDetailTrackId && selectedArtist && (
+        {/* AYRI SAYFA: ALBÜM / PARÇA DETAY */}
+        {tab === 'album' && (() => {
+          const detailTrack = approvedTracks.find((tr) => tr.id === selectedDetailTrackId);
+          if (!detailTrack) {
+            return (
+              <section className={`rounded-2xl border p-8 text-center ${cardCls}`}>
+                <p className="text-sm font-semibold">
+                  {lang === 'en' ? 'Album or track not found.' : 'Albüm veya parça bulunamadı.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={navigateBack}
+                  className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-2 text-xs font-bold text-white"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {lang === 'en' ? 'Go Back' : 'Geri Dön'}
+                </button>
+              </section>
+            );
+          }
+          const autoAuthor =
+            myProfile.displayName.trim() ||
+            cloudUser?.displayName?.trim() ||
+            (cloudUser?.email ? cloudUser.email.split('@')[0] : '') ||
+            (lang === 'en' ? 'Listener' : 'Dinleyici');
+          return (
+            <section className="space-y-4">
+              <TrackDetailView
+                track={detailTrack}
+                allTracks={approvedTracks}
+                activeTrackId={activeTrackId}
+                isPlaying={isPlaying}
+                currentTime={currentTime}
+                duration={detailTrack.durationSec}
+                shuffle={shuffle}
+                darkMode={darkMode}
+                lang={lang}
+                repostCount={reposts.filter((r) => r.trackId === detailTrack.id).length}
+                commentAuthorName={autoAuthor}
+                onBack={navigateBack}
+                onPlayTrack={handleTrackPlayClick}
+                onPlayAlbum={(albTracks, shouldShuffle) => {
+                  if (albTracks.length === 0) return;
+                  const list = shouldShuffle
+                    ? [...albTracks].sort(() => Math.random() - 0.5)
+                    : albTracks;
+                  clearUpNext();
+                  list.slice(1).reverse().forEach((tr) => addToUpNext(tr.id));
+                  handleTrackPlayClick(list[0]);
+                }}
+                onSeek={handleSeek}
+                onPrev={handlePrevTrack}
+                onNext={handleNextTrack}
+                onToggleShuffle={toggleShuffle}
+                onToggleLike={toggleLike}
+                onOpenRepost={(tr) => {
+                  setRepostTarget(tr);
+                  setRepostNote('');
+                }}
+                onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
+                onCopyLink={(tr) => {
+                  const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
+                  navigator.clipboard?.writeText(url).catch(() => {});
+                  showToast(
+                    'success',
+                    lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
+                  );
+                }}
+                onSelectArtist={(artistName) => openArtistProfile(artistName)}
+                onAddComment={(trackId, text) => {
+                  const sec = activeTrackId === trackId ? Math.floor(currentTime) : 0;
+                  addComment(trackId, autoAuthor, text, sec);
+                  if (cloudUser) {
+                    publishCommunityComment(trackId, autoAuthor, text, sec).catch(() => {});
+                  }
+                }}
+                onToggleCommentLike={toggleCommentLike}
+                onSeekToTimestamp={(tr, sec) => {
+                  if (activeTrackId !== tr.id) handleTrackPlayClick(tr);
+                  handleSeek(sec);
+                }}
+              />
+            </section>
+          );
+        })()}
+
+        {/* AYRI SAYFA: SANATÇI / KULLANICI PROFİLİ */}
+        {tab === 'sanatci' && selectedArtist && (
+          <section className="space-y-4">
               <ArtistProfilePanel
                 artist={selectedArtist}
                 tracks={approvedTracks}
@@ -3774,8 +3640,7 @@ export default function App() {
                       );
                       return;
                     }
-                    setDmInitialPeerUid(pub.uid);
-                    setDmModalOpen(true);
+                    openMessagesPage(pub.uid);
                   };
                 })()}
                 onPlayTrack={handleTrackPlayClick}
@@ -3794,10 +3659,7 @@ export default function App() {
                     .find((tr): tr is Track => Boolean(tr));
                   if (first) handleTrackPlayClick(first);
                 }}
-                onOpenTrackDetail={(tr) => {
-                  setSelectedArtist(null);
-                  setSelectedDetailTrackId(tr.id);
-                }}
+                onOpenTrackDetail={(tr) => openAlbumPage(tr.id)}
                 onUndoRepost={(repostId) => {
                   deleteCommunityRepost(repostId)
                     .then(() =>
@@ -3810,7 +3672,450 @@ export default function App() {
                 }}
                 onClose={closeArtistProfile}
               />
-            )}
+          </section>
+        )}
+
+        {/* AYRI SAYFA: MESAJLAR & BERABER DİNLE */}
+        {tab === 'mesajlar' && (
+          <DirectMessagesModal
+            isOpen={true}
+            asPage={true}
+            darkMode={darkMode}
+            lang={lang}
+            currentUserUid={cloudUser?.uid}
+            currentUserName={myProfile.displayName || cloudUser?.displayName || 'Dinleyici'}
+            currentUserAvatar={myProfile.avatarDataUrl || cloudUser?.photoURL || undefined}
+            myTasteProfile={myTasteProfile}
+            mutualProfiles={mutualProfiles}
+            allProfiles={publicProfiles}
+            threads={directChats}
+            tracks={approvedTracks}
+            activeTrack={activeTrack}
+            initialPeerUid={dmInitialPeerUid}
+            onPlayTrack={(trackId) => {
+              const found = approvedTracks.find((tr) => tr.id === trackId);
+              if (found) {
+                handleTrackPlayClick(found);
+                showToast(
+                  'success',
+                  lang === 'en' ? `Playing: ${found.title}` : `Çalınıyor: ${found.title}`
+                );
+              } else {
+                showToast(
+                  'error',
+                  lang === 'en' ? 'Track not found.' : 'Parça bulunamadı.'
+                );
+              }
+            }}
+            onStartListenTogether={async () => {
+              const track = activeTrack || approvedTracks[0];
+              if (!track || !cloudUser) return null;
+              const code = activeRoomCode || `OZ-${1000 + Math.floor(Math.random() * 9000)}`;
+              await createOrUpdateListeningRoom({
+                code,
+                hostName: myProfile.displayName || cloudUser.displayName || 'Dinleyici',
+                trackId: track.id,
+                trackTitle: track.title,
+                trackArtist: track.artist,
+                isPlaying,
+                positionSec: Math.floor(currentTime),
+              });
+              setActiveRoomCode(code);
+              return {
+                roomCode: code,
+                trackTitle: track.title,
+                trackArtist: track.artist,
+              };
+            }}
+            onJoinListeningRoom={async (code) => {
+              const exists = await checkListeningRoomExists(code);
+              if (!exists) return false;
+              setActiveRoomCode(code);
+              setRoomModalOpen(true);
+              return true;
+            }}
+            onClose={navigateBack}
+          />
+        )}
+
+        {/* AYRI SAYFA: PARÇA YÜKLE */}
+        {tab === 'yukle' && !isListener && (
+          <UploadTrackModal
+            isOpen={true}
+            asPage={true}
+            darkMode={darkMode}
+            lang={lang}
+            artistName={
+              myProfile.displayName ||
+              cloudUser?.displayName ||
+              (lang === 'en' ? 'Independent Artist' : 'Bağımsız Sanatçı')
+            }
+            onClose={navigateBack}
+            onPublished={async (track, onStatus, options) => {
+              const initialStatus: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending';
+              let finalTrack: Track = { ...track, moderationStatus: initialStatus };
+              let aiFailed = false;
+              if (cloudUser) {
+                onStatus('Ses dosyası buluta hazırlanıyor...');
+                const blob = await getAudioBlob(track.id).catch(() => null);
+                const pre = await uploadCommunityAudioChunks(track.id, blob);
+                finalTrack = {
+                  ...finalTrack,
+                  hasCloudAudio: pre.hasCloudAudio,
+                  ownerUid: cloudUser.uid,
+                  moderationStatus: initialStatus,
+                };
+
+                const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
+                const wantsAiSync = Boolean(options?.useAiSync);
+                if (
+                  wantsAiSync &&
+                  pre.hasCloudAudio &&
+                  hasManualLyrics &&
+                  !hasTimedLyrics(track.lyrics, track.durationSec)
+                ) {
+                  onStatus('Yapay Zeka yazdığın sözleri saniyeliyor (~5 sn)...');
+                  try {
+                    const syncedLrc = await requestGeminiLyricSync(
+                      track.id,
+                      track.lyrics,
+                      track.durationSec
+                    );
+                    if (syncedLrc.trim()) {
+                      finalTrack = { ...finalTrack, lyrics: syncedLrc };
+                    }
+                  } catch {
+                    aiFailed = true;
+                  }
+                  autoSyncedLyricIdsRef.current.add(track.id);
+                }
+
+                onStatus(isAdmin ? 'Parça yayınlanıyor...' : 'Parça incelemeye gönderiliyor...');
+                await publishCommunityTrack(finalTrack, null, pre);
+              }
+              setCurrentTime(0);
+              publishTrack(finalTrack);
+              if (!isAdmin) {
+                showToast(
+                  'success',
+                  `"${finalTrack.title}" incelemeye gönderildi! Telif ve kalite onayından sonra herkese açık yayınlanacak.`
+                );
+              } else if (aiFailed) {
+                showToast(
+                  'success',
+                  `"${finalTrack.title}" yayınlandı! AI saniyeleyemedi — Elle İnce Ayar ile kolayca saniyeleyebilirsin.`
+                );
+              } else {
+                showToast('success', `"${finalTrack.title}" başarıyla yayınlandı!`);
+              }
+            }}
+          />
+        )}
+
+        {/* AYRI SAYFA: AYARLAR */}
+        {tab === 'ayarlar' && (
+          <section className="mx-auto max-w-4xl space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={navigateBack}
+                  aria-label={lang === 'en' ? 'Back' : 'Geri'}
+                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#131316] text-neutral-300 hover:border-[#ff5500] hover:text-white'
+                      : 'border-neutral-200 bg-white text-neutral-700 hover:text-neutral-950'
+                  }`}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <div>
+                  <h1 className="text-xl font-extrabold tracking-tight">
+                    {lang === 'en' ? 'Settings' : 'Ayarlar'}
+                  </h1>
+                  <p className="text-xs text-neutral-400">
+                    {lang === 'en'
+                      ? 'Audio engine, appearance, app shortcuts & account management'
+                      : 'Ses motoru, görünüm, uygulama kısayolları ve hesap yönetimi'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {/* Ses & Oynatıcı Ayarları */}
+              <div className={`space-y-4 rounded-2xl border p-5 ${cardCls}`}>
+                <div className="text-sm font-bold">{t.playerSettings}</div>
+                <label
+                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+                      : 'border-neutral-200 bg-neutral-50 text-neutral-800'
+                  }`}
+                >
+                  <span>{t.fadeIn}</span>
+                  <input
+                    type="checkbox"
+                    checked={crossfadeEnabled}
+                    onChange={(e) => setCrossfadeEnabled(e.target.checked)}
+                    className="accent-[#ff5500]"
+                  />
+                </label>
+
+                <div className={`border-t pt-4 ${borderCls}`}>
+                  <div className="mb-2.5 text-xs font-semibold text-neutral-400">
+                    {t.defaultAudioProfile}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ['standard', t.stereo],
+                        ['atmos_hrtf', t.atmos],
+                        ['concert', t.concert],
+                        ['bass_boost', t.bass],
+                      ] as [SpatialMode, string][]
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setSpatialMode(mode)}
+                        className={`cursor-pointer rounded-full border px-3 py-2 text-xs font-semibold transition ${
+                          spatialMode === mode
+                            ? darkMode
+                              ? 'border-white bg-white text-neutral-950'
+                              : 'border-neutral-900 bg-neutral-900 text-white'
+                            : darkMode
+                              ? 'border-[#242429] bg-[#0B0B0D] text-neutral-300 hover:border-[#3F3F46] hover:text-white'
+                              : 'border-neutral-200 bg-neutral-100 text-neutral-800 hover:bg-neutral-200/70'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={`border-t pt-4 ${borderCls}`}>
+                  <div className="mb-2.5 text-xs font-semibold text-neutral-400">
+                    {lang === 'en' ? '5-Band Manual EQ' : '5-Bant Manuel EQ'}
+                  </div>
+                  <div className="mb-3 flex flex-wrap gap-1.5">
+                    {Object.entries(EQ_PRESETS).map(([presetName, values]) => {
+                      const presetLabel =
+                        lang === 'en'
+                          ? ({ Düz: 'Flat', Pop: 'Pop', Rock: 'Rock', Akustik: 'Acoustic', Bas: 'Bass', Vokal: 'Vocal' }[presetName] || presetName)
+                          : presetName;
+                      return (
+                        <button
+                          key={presetName}
+                          type="button"
+                          onClick={() => {
+                            setActiveEqPreset(presetName);
+                            setEqGains([...values]);
+                          }}
+                          className={`cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                            activeEqPreset === presetName
+                              ? 'border-[#ff5500] bg-[#ff5500] text-white'
+                              : darkMode
+                                ? 'border-[#242429] bg-[#0B0B0D] text-neutral-400 hover:text-white'
+                                : 'border-neutral-200 bg-neutral-100 text-neutral-700 hover:text-neutral-950'
+                          }`}
+                        >
+                          {presetLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="space-y-2">
+                    {EQ_LABELS.map((lbl, idx) => (
+                      <div key={lbl} className="flex items-center gap-3 text-xs">
+                        <span className={darkMode ? 'w-12 text-neutral-400' : 'w-12 text-neutral-600'}>{lbl}</span>
+                        <input
+                          type="range"
+                          min={-12}
+                          max={12}
+                          step={1}
+                          value={eqGains[idx]}
+                          onChange={(e) => {
+                            const next = [...eqGains];
+                            next[idx] = Number(e.target.value);
+                            setEqGains(next);
+                            setActiveEqPreset('Özel');
+                          }}
+                          className="h-1.5 flex-1 accent-[#ff5500]"
+                        />
+                        <span className={`w-8 text-right font-mono tabular-nums ${darkMode ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                          {eqGains[idx] > 0 ? `+${eqGains[idx]}` : eqGains[idx]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sağ Sütun: Görünüm, Uygulama ve Oturum */}
+              <div className="space-y-5">
+                <div className={`space-y-3 rounded-2xl border p-5 ${cardCls}`}>
+                  <div className="text-sm font-bold">
+                    {lang === 'en' ? 'Appearance & Language' : 'Görünüm & Dil'}
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setLang((l) => (l === 'tr' ? 'en' : 'tr'))}
+                      className={`flex-1 cursor-pointer rounded-full border px-4 py-2 text-xs font-semibold uppercase transition ${
+                        darkMode
+                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
+                      }`}
+                    >
+                      {lang === 'tr' ? 'Dil: Türkçe (TR)' : 'Language: EN'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDarkMode((d) => !d)}
+                      className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                        darkMode
+                          ? 'border-[#242429] bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46] hover:text-white'
+                          : 'border-neutral-300 bg-neutral-100 text-neutral-800'
+                      }`}
+                    >
+                      {darkMode ? <Sun className="h-4 w-4 text-[#ff5500]" /> : <Moon className="h-4 w-4 text-[#ff5500]" />}
+                      {darkMode ? (lang === 'en' ? 'Light Mode' : 'Açık Tema') : lang === 'en' ? 'Dark Mode' : 'Koyu Tema'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className={`space-y-3 rounded-2xl border p-5 ${cardCls}`}>
+                  <div className="text-sm font-bold">
+                    {lang === 'en' ? 'App & Quick Tools' : 'Uygulama & Hızlı Araçlar'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleInstallAppClick}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#ff5500]/40 bg-[#ff5500]/15 px-4 py-2.5 text-left text-xs font-bold text-[#ff5500] transition hover:bg-[#ff5500]/25"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>{lang === 'en' ? 'Add to Home Screen' : 'Ana Ekrana Ekle'}</span>
+                    </span>
+                    <span className="text-[10px] font-medium opacity-80">iOS · PC · Android</span>
+                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRoomModalOpen(true)}
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                        activeRoom
+                          ? 'border-[#ff5500] bg-[#ff5500]/10 text-[#ff5500]'
+                          : darkMode
+                            ? `${borderCls} bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46]`
+                            : 'border-neutral-200 bg-neutral-100 text-neutral-800'
+                      }`}
+                    >
+                      <Radio className="h-3.5 w-3.5 text-[#ff5500]" />
+                      <span className="truncate">
+                        {activeRoom ? activeRoom.code : lang === 'en' ? 'Live Room' : 'Canlı Oda'}
+                      </span>
+                    </button>
+                    {!isListener && (
+                      <button
+                        type="button"
+                        onClick={() => setCollabOpen(true)}
+                        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                          darkMode
+                            ? `${borderCls} bg-[#0B0B0D] text-neutral-200 hover:border-[#3F3F46]`
+                            : 'border-neutral-200 bg-neutral-100 text-neutral-800'
+                        }`}
+                      >
+                        <Handshake className="h-3.5 w-3.5 text-[#ff5500]" />
+                        <span>Collab</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIntroOpen(true)}
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                        darkMode
+                          ? `${borderCls} bg-[#0B0B0D] text-neutral-300 hover:text-white`
+                          : 'border-neutral-200 bg-neutral-100 text-neutral-800'
+                      }`}
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                      {lang === 'en' ? 'Intro' : 'Tanıtım'}
+                    </button>
+                    <a
+                      href="https://appgallery.huawei.com/app/C120347053"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/20"
+                    >
+                      <Download className="h-3.5 w-3.5" /> AppGallery
+                    </a>
+                    <a
+                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-3 py-2 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
+                    >
+                      <Smartphone className="h-3.5 w-3.5" /> Android APK
+                    </a>
+                  </div>
+                </div>
+
+                {cloudUser && (
+                  <div className={`space-y-2.5 rounded-2xl border p-5 ${cardCls}`}>
+                    <div className="text-sm font-bold">
+                      {lang === 'en' ? 'Account & Session' : 'Hesap & Oturum'}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={handleSignOut}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/12 px-4 py-2.5 text-xs font-bold text-red-400 transition hover:bg-red-500/20 hover:text-red-300"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {lang === 'en' ? 'Sign Out' : 'Hesaptan Çık'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={authBusy}
+                      onClick={async () => {
+                        const ok1 = window.confirm(
+                          lang === 'en'
+                            ? 'Are you sure you want to permanently delete your OzSound account? This cannot be undone.'
+                            : 'OzSound hesabını kalıcı olarak silmek istediğine emin misin? Bu işlem geri alınamaz.'
+                        );
+                        if (!ok1) return;
+                        setAuthBusy(true);
+                        try {
+                          await deleteMyAccount();
+                          resetUserSession();
+                          setSelectedArtist(null);
+                          setSelectedDetailTrackId(null);
+                          setTab('kesfet');
+                          showToast(
+                            'success',
+                            lang === 'en'
+                              ? 'Your account has been permanently deleted.'
+                              : 'Hesabın kalıcı olarak silindi.'
+                          );
+                        } catch (err: unknown) {
+                          const msg = err instanceof Error ? err.message : 'Hesap silinemedi.';
+                          showToast('error', msg);
+                        } finally {
+                          setAuthBusy(false);
+                        }
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-500/25 bg-transparent px-4 py-2 text-xs font-semibold text-red-400/80 transition hover:border-red-500/60 hover:bg-red-500/15 hover:text-red-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {lang === 'en' ? 'Delete Account Permanently' : 'Hesabı Kalıcı Sil'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </section>
         )}
 
@@ -4420,7 +4725,7 @@ export default function App() {
                 if (cloudUser) setProfileOpen(true);
                 else handleGoogleSignIn();
               }}
-              onOpenUpload={() => setUploadOpen(true)}
+              onOpenUpload={openUploadPage}
               onOpenCollab={() => setCollabOpen(true)}
               onOpenOpenMic={() => setOpenMicOpen(true)}
             />
@@ -4585,7 +4890,7 @@ export default function App() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setUploadOpen(true)}
+                  onClick={openUploadPage}
                   className="cursor-pointer rounded bg-[#ff5500] px-3 py-1 text-xs font-medium text-white"
                 >
                   {lang === 'en' ? 'Upload New' : 'Yeni Yükle'}
@@ -4696,11 +5001,7 @@ export default function App() {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedArtist(null);
-                        setTab('kesfet');
-                        setSelectedDetailTrackId(panelTrack.id);
-                      }}
+                      onClick={() => openAlbumPage(panelTrack.id)}
                       className="mx-auto mt-5 block aspect-square w-52 cursor-pointer overflow-hidden rounded-xl border border-[#242429] bg-[#131316]"
                     >
                       {panelTrack.coverImageUrl ? (
@@ -4719,22 +5020,14 @@ export default function App() {
                     <div className="mt-4 text-center">
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedArtist(null);
-                          setTab('kesfet');
-                          setSelectedDetailTrackId(panelTrack.id);
-                        }}
+                        onClick={() => openAlbumPage(panelTrack.id)}
                         className="block w-full cursor-pointer truncate text-base font-bold hover:text-[#ff5500]"
                       >
                         {panelTrack.title}
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setSelectedDetailTrackId(null);
-                          setTab('kesfet');
-                          setSelectedArtist(panelTrack.artist);
-                        }}
+                        onClick={() => openArtistProfile(panelTrack.artist)}
                         className="mt-0.5 block w-full cursor-pointer truncate text-xs text-neutral-400 hover:underline"
                       >
                         {panelTrack.artist}
@@ -4901,7 +5194,9 @@ export default function App() {
           setArtistSetupOpen(false);
           if (pendingUploadAfterSetup && accountRole === 'artist') {
             setPendingUploadAfterSetup(false);
-            setUploadOpen(true);
+            rememberReturnTab();
+            setTab('yukle');
+            pushHashRoute('/upload');
           } else {
             setPendingUploadAfterSetup(false);
           }
@@ -4909,72 +5204,6 @@ export default function App() {
         onClose={() => {
           setArtistSetupOpen(false);
           setPendingUploadAfterSetup(false);
-        }}
-      />
-
-      <UploadTrackModal
-        isOpen={uploadOpen && !isListener}
-        darkMode={darkMode}
-        lang={lang}
-        artistName={myProfile.displayName || cloudUser?.displayName || (lang === 'en' ? 'Independent Artist' : 'Bağımsız Sanatçı')}
-        onClose={() => setUploadOpen(false)}
-        onPublished={async (track, onStatus, options) => {
-          const initialStatus: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending';
-          let finalTrack: Track = { ...track, moderationStatus: initialStatus };
-          let aiFailed = false;
-          if (cloudUser) {
-            onStatus('Ses dosyası buluta hazırlanıyor...');
-            const blob = await getAudioBlob(track.id).catch(() => null);
-            const pre = await uploadCommunityAudioChunks(track.id, blob);
-            finalTrack = {
-              ...finalTrack,
-              hasCloudAudio: pre.hasCloudAudio,
-              ownerUid: cloudUser.uid,
-              moderationStatus: initialStatus,
-            };
-
-            const hasManualLyrics = Boolean(track.lyrics && track.lyrics.trim());
-            const wantsAiSync = Boolean(options?.useAiSync);
-            if (
-              wantsAiSync &&
-              pre.hasCloudAudio &&
-              hasManualLyrics &&
-              !hasTimedLyrics(track.lyrics, track.durationSec)
-            ) {
-              onStatus('Yapay Zeka yazdığın sözleri saniyeliyor (~5 sn)...');
-              try {
-                const syncedLrc = await requestGeminiLyricSync(
-                  track.id,
-                  track.lyrics,
-                  track.durationSec
-                );
-                if (syncedLrc.trim()) {
-                  finalTrack = { ...finalTrack, lyrics: syncedLrc };
-                }
-              } catch {
-                aiFailed = true;
-              }
-              autoSyncedLyricIdsRef.current.add(track.id);
-            }
-
-            onStatus(isAdmin ? 'Parça yayınlanıyor...' : 'Parça incelemeye gönderiliyor...');
-            await publishCommunityTrack(finalTrack, null, pre);
-          }
-          setCurrentTime(0);
-          publishTrack(finalTrack);
-          if (!isAdmin) {
-            showToast(
-              'success',
-              `"${finalTrack.title}" incelemeye gönderildi! Telif ve kalite onayından sonra herkese açık yayınlanacak.`
-            );
-          } else if (aiFailed) {
-            showToast(
-              'success',
-              `"${finalTrack.title}" yayınlandı! AI saniyeleyemedi — Elle İnce Ayar ile kolayca saniyeleyebilirsin.`
-            );
-          } else {
-            showToast('success', `"${finalTrack.title}" başarıyla yayınlandı!`);
-          }
         }}
       />
 
@@ -5118,12 +5347,7 @@ export default function App() {
         onPlayTrack={handleTrackPlayClick}
         onJoinChallenge={() => {
           setOpenMicOpen(false);
-          if (!cloudUser) {
-            setPendingUploadAfterSetup(true);
-            handleGoogleSignIn();
-            return;
-          }
-          setUploadOpen(true);
+          openUploadPage();
         }}
         onClose={() => setOpenMicOpen(false)}
       />
@@ -5212,65 +5436,6 @@ export default function App() {
           );
         }}
         onClose={() => setRoomModalOpen(false)}
-      />
-
-      <DirectMessagesModal
-        isOpen={dmModalOpen}
-        darkMode={darkMode}
-        lang={lang}
-        currentUserUid={cloudUser?.uid}
-        currentUserName={myProfile.displayName || cloudUser?.displayName || 'Dinleyici'}
-        currentUserAvatar={myProfile.avatarDataUrl || cloudUser?.photoURL || undefined}
-        myTasteProfile={myTasteProfile}
-        mutualProfiles={mutualProfiles}
-        allProfiles={publicProfiles}
-        threads={directChats}
-        tracks={approvedTracks}
-        activeTrack={activeTrack}
-        initialPeerUid={dmInitialPeerUid}
-        onPlayTrack={(trackId) => {
-          const found = approvedTracks.find((tr) => tr.id === trackId);
-          if (found) {
-            handleTrackPlayClick(found);
-            showToast(
-              'success',
-              lang === 'en' ? `Playing: ${found.title}` : `Çalınıyor: ${found.title}`
-            );
-          } else {
-            showToast(
-              'error',
-              lang === 'en' ? 'Track not found.' : 'Parça bulunamadı.'
-            );
-          }
-        }}
-        onStartListenTogether={async () => {
-          const track = activeTrack || approvedTracks[0];
-          if (!track || !cloudUser) return null;
-          const code = activeRoomCode || `OZ-${1000 + Math.floor(Math.random() * 9000)}`;
-          await createOrUpdateListeningRoom({
-            code,
-            hostName: myProfile.displayName || cloudUser.displayName || 'Dinleyici',
-            trackId: track.id,
-            trackTitle: track.title,
-            trackArtist: track.artist,
-            isPlaying,
-            positionSec: Math.floor(currentTime),
-          });
-          setActiveRoomCode(code);
-          return {
-            roomCode: code,
-            trackTitle: track.title,
-            trackArtist: track.artist,
-          };
-        }}
-        onJoinListeningRoom={async (code) => {
-          const exists = await checkListeningRoomExists(code);
-          if (!exists) return false;
-          setActiveRoomCode(code);
-          setRoomModalOpen(true);
-          return true;
-        }}
-        onClose={() => setDmModalOpen(false)}
       />
 
       {/* iOS, Windows & Android Ana Ekrana Ekle Rehber Penceresi */}
