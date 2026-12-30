@@ -1,20 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
   Car,
   Check,
   ChevronDown,
   Clock,
+  Flame,
+  Headphones,
   Heart,
   Instagram,
+  ListMusic,
   Mic2,
   MoreHorizontal,
   Pause,
   Play,
   Quote,
+  Repeat,
+  Repeat1,
   Save,
+  Shuffle,
   SkipBack,
   SkipForward,
+  Sparkles,
+  Volume2,
 } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
@@ -35,9 +44,13 @@ interface NowPlayingModalProps {
   darkMode: boolean;
   lang?: AppLang;
   track: Track | null;
+  upNextTracks?: Track[];
   isPlaying: boolean;
   currentTime: number;
   spatialMode: SpatialMode;
+  shuffle?: boolean;
+  repeatOne?: boolean;
+  volume?: number;
   loopA: number | null;
   loopB: number | null;
   onSetLoopA: () => void;
@@ -49,6 +62,10 @@ interface NowPlayingModalProps {
   onNext: () => void;
   onSeek: (sec: number) => void;
   onToggleLike: (id: string) => void;
+  onToggleShuffle?: () => void;
+  onToggleRepeatOne?: () => void;
+  onVolumeChange?: (v: number) => void;
+  onPlayTrack?: (track: Track) => void;
   onSpatialModeChange: (m: SpatialMode) => void;
   onOpenStoryShare: (track: Track) => void;
   onOpenCarMode?: () => void;
@@ -65,15 +82,28 @@ export function NowPlayingModal({
   darkMode,
   lang = 'tr',
   track,
+  upNextTracks = [],
   isPlaying,
   currentTime,
   spatialMode,
+  shuffle = false,
+  repeatOne = false,
+  volume = 0.75,
+  loopA,
+  loopB,
+  onSetLoopA,
+  onSetLoopB,
+  onClearLoop,
   onClose,
   onTogglePlay,
   onPrev,
   onNext,
   onSeek,
   onToggleLike,
+  onToggleShuffle,
+  onToggleRepeatOne,
+  onVolumeChange,
+  onPlayTrack,
   onSpatialModeChange,
   onOpenStoryShare,
   onOpenCarMode,
@@ -91,6 +121,7 @@ export function NowPlayingModal({
   const [stampCursor, setStampCursor] = useState(0);
   const [syncSaved, setSyncSaved] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<'lyrics' | 'queue'>('lyrics');
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const touchStartYRef = useRef<number | null>(null);
@@ -282,7 +313,7 @@ export function NowPlayingModal({
         <span className="h-1 w-10 rounded-full bg-white/25" />
       </div>
 
-      {/* Referans 2A-2: Tam Genişlik Mat Editoryal Üst Bar */}
+      {/* Referans 2A-2: Tam Genişlik Mat Stüdyo Üst Bar (Telefon / Tablet / PC Uyumlu) */}
       <div
         className={`sticky top-0 z-30 border-b ${
           darkMode
@@ -290,31 +321,93 @@ export function NowPlayingModal({
             : 'border-neutral-200 bg-white text-neutral-900'
         }`}
       >
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="h-2 w-2 rounded-full bg-[#ff5500]" />
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-400 sm:text-xs">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={s.close}
+              className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition ${pillBtnCls}`}
+            >
+              <ArrowLeft className="hidden h-4 w-4 sm:block" />
+              <ChevronDown className="h-4 w-4 sm:hidden" />
+            </button>
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#ff5500]" />
+            <span className="truncate text-[11px] font-semibold uppercase tracking-widest text-neutral-400 sm:text-xs">
               {s.nowPlaying} ·{' '}
               <span className={darkMode ? 'text-neutral-200' : 'text-neutral-800'}>
                 {track.genre}
               </span>
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={s.close}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${pillBtnCls}`}
-          >
-            <ChevronDown className="h-4 w-4" /> {s.close}
-          </button>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={cycleSpatial}
+              className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:inline-flex ${
+                spatialMode !== 'standard'
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : pillBtnCls
+              }`}
+            >
+              <Headphones className="h-3.5 w-3.5" />
+              <span>{spatialLabel}</span>
+            </button>
+            {onToggleKaraoke && (
+              <button
+                type="button"
+                onClick={onToggleKaraoke}
+                className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition lg:inline-flex ${
+                  karaokeMode
+                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                    : pillBtnCls
+                }`}
+              >
+                <Mic2 className="h-3.5 w-3.5" />
+                <span>Karaoke</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (loopA === null) onSetLoopA();
+                else if (loopB === null) onSetLoopB();
+                else onClearLoop();
+              }}
+              className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition lg:inline-flex ${
+                loopA !== null
+                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                  : pillBtnCls
+              }`}
+            >
+              <Repeat className="h-3.5 w-3.5" />
+              <span>
+                {loopA === null
+                  ? 'A-B'
+                  : loopB === null
+                    ? `A: ${formatTime(loopA)}`
+                    : `${formatTime(loopA)}-${formatTime(loopB)}`}
+              </span>
+            </button>
+            {onOpenCarMode && (
+              <button
+                type="button"
+                onClick={onOpenCarMode}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white transition hover:brightness-110"
+              >
+                <Car className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{s.carMode}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Ana İçerik — 2A-2 Editoryal Odak */}
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:pt-8">
-        {/* Sol: Keskin Mat Kare Kapak + Editoryal Kontrol Kartı */}
-        <div className="space-y-5 lg:col-span-5">
+      {/* Ana İçerik — Telefon (1 sütun) · Tablet (2 sütun) · Bilgisayar (3 sütun) */}
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-start gap-6 px-4 pt-5 pb-10 sm:px-6 md:grid-cols-12 lg:gap-7">
+        {/* Sol: Keskin Mat Kare Kapak + Kontrol Kartı */}
+        <div className="space-y-5 md:col-span-5 xl:col-span-4">
           <div className="relative mx-auto w-full max-w-[260px] sm:max-w-[300px] lg:max-w-[340px]">
             <div className="relative z-10 aspect-square w-full overflow-hidden rounded-2xl border border-[#242429] bg-[#131316]">
               {track.coverImageUrl ? (
@@ -502,23 +595,30 @@ export function NowPlayingModal({
                 </div>
               )}
 
-              {/* Anlık saniye tepkileri */}
+              {/* Anlık saniye tepkileri (Emoji yerine özel OzSound vektör ikonları) */}
               {onAddReaction && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="flex items-center gap-1.5">
-                    {(['🔥', '❤️', '🎧', '👏'] as const).map((emoji) => {
-                      const count = (track.reactions || []).filter((r) => r.emoji === emoji).length;
+                    {(
+                      [
+                        { key: '🔥', label: 'Ateş', Icon: Flame },
+                        { key: '❤️', label: 'Sevdim', Icon: Heart },
+                        { key: '🎧', label: 'Ses', Icon: Headphones },
+                        { key: '👏', label: 'Harika', Icon: Sparkles },
+                      ] as const
+                    ).map(({ key, label, Icon }) => {
+                      const count = (track.reactions || []).filter((r) => r.emoji === key).length;
                       return (
                         <button
-                          key={emoji}
+                          key={key}
                           type="button"
-                          onClick={() => onAddReaction(track.id, emoji, Math.floor(currentTime))}
-                          title={`${formatTime(currentTime)} anına ${emoji} bırak`}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition active:scale-95 ${pillBtnCls}`}
+                          onClick={() => onAddReaction(track.id, key, Math.floor(currentTime))}
+                          title={`${formatTime(currentTime)} — ${label}`}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition active:scale-95 ${pillBtnCls}`}
                         >
-                          <span>{emoji}</span>
+                          <Icon className="h-3.5 w-3.5 text-[#ff5500]" />
                           {count > 0 && (
-                            <span className="text-[10px] tabular-nums text-neutral-400">
+                            <span className="text-[10px] font-semibold tabular-nums text-neutral-400">
                               {count}
                             </span>
                           )}
@@ -531,13 +631,9 @@ export function NowPlayingModal({
                       (r) => Math.abs(r.timestampSec - currentTime) <= 2.2
                     );
                     if (nearby.length === 0) return null;
-                    const recentEmojis = Array.from(new Set(nearby.map((r) => r.emoji))).slice(
-                      0,
-                      4
-                    );
                     return (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#ff5500]">
-                        <span>{recentEmojis.join(' ')}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#ff5500]">
+                        <Flame className="h-3 w-3" />
                         <span className="tabular-nums">{nearby.length}</span>
                       </span>
                     );
@@ -546,15 +642,37 @@ export function NowPlayingModal({
               )}
             </div>
 
+            {/* Özel OzSound Kontrol Satırı: Karıştır · Önceki · Oynat · Sonraki · Tekrarla */}
             <div className="flex items-center justify-between pt-1">
+              {onToggleShuffle ? (
+                <button
+                  type="button"
+                  onClick={onToggleShuffle}
+                  aria-label={lang === 'en' ? 'Shuffle' : 'Karıştır'}
+                  title={lang === 'en' ? 'Shuffle' : 'Karıştır'}
+                  className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 ${
+                    shuffle
+                      ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                      : pillBtnCls
+                  }`}
+                >
+                  <Shuffle className="h-4 w-4" />
+                  {shuffle && (
+                    <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#ff5500]" />
+                  )}
+                </button>
+              ) : (
+                <span className="w-9" />
+              )}
+
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={onPrev}
                   aria-label="Önceki"
-                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${pillBtnCls}`}
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 ${pillBtnCls}`}
                 >
-                  <SkipBack className="h-4 w-4" />
+                  <SkipBack className="h-4 w-4 fill-current" />
                 </button>
                 <button
                   type="button"
@@ -572,28 +690,63 @@ export function NowPlayingModal({
                   type="button"
                   onClick={onNext}
                   aria-label="Sonraki"
-                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition ${pillBtnCls}`}
+                  className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 ${pillBtnCls}`}
                 >
-                  <SkipForward className="h-4 w-4" />
+                  <SkipForward className="h-4 w-4 fill-current" />
                 </button>
               </div>
 
+              {onToggleRepeatOne ? (
+                <button
+                  type="button"
+                  onClick={onToggleRepeatOne}
+                  aria-label={lang === 'en' ? 'Repeat Track' : 'Tek Parça Tekrarla'}
+                  title={lang === 'en' ? 'Repeat Track' : 'Tek Parça Tekrarla'}
+                  className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 ${
+                    repeatOne
+                      ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
+                      : pillBtnCls
+                  }`}
+                >
+                  {repeatOne ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
+                  {repeatOne && (
+                    <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#ff5500]" />
+                  )}
+                </button>
+              ) : (
+                <span className="w-9" />
+              )}
+            </div>
+
+            {/* Ses seviyesi + Ses profili (Mobil & Tablet görünümü) */}
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+              {onVolumeChange ? (
+                <div className="flex flex-1 items-center gap-2">
+                  <Volume2 className="h-4 w-4 shrink-0 text-neutral-400" />
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.02}
+                    value={volume}
+                    onChange={(e) => onVolumeChange(Number(e.target.value))}
+                    aria-label={lang === 'en' ? 'Volume' : 'Ses seviyesi'}
+                    className="h-1 flex-1 cursor-pointer accent-[#ff5500]"
+                  />
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={cycleSpatial}
                 aria-label="Ses profili"
-                title={
-                  lang === 'en'
-                    ? 'Switch audio profile (Stereo / 3D Atmos / Concert / Bass)'
-                    : 'Ses profilini değiştir (Stereo / 3D Atmos / Konser / Bas)'
-                }
-                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition md:hidden ${
                   spatialMode !== 'standard'
-                    ? 'border-[#ff5500]/60 bg-[#ff5500]/15 text-[#ff5500]'
+                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
                     : pillBtnCls
                 }`}
               >
-                {spatialLabel}
+                <Headphones className="h-3 w-3" />
+                <span>{spatialLabel}</span>
               </button>
             </div>
           </div>
@@ -634,19 +787,42 @@ export function NowPlayingModal({
           )}
         </div>
 
-        {/* Sağ: Referans 2A-2 Editoryal Şarkı Sözleri Paneli */}
+        {/* Orta / Sağ: Canlı Şarkı Sözleri (+ Telefon/Tablet için Sıradaki sekmesi) */}
         <div
-          className={`flex h-[480px] flex-col rounded-2xl border p-6 sm:p-7 lg:col-span-7 lg:h-[600px] ${
+          className={`flex h-[480px] flex-col rounded-2xl border p-5 sm:p-6 md:col-span-7 md:h-[600px] xl:col-span-5 ${
             darkMode
               ? 'border-[#242429] bg-[#131316]'
               : 'border-neutral-200 bg-white'
           }`}
         >
           <div className={`mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-400">
-              {s.timedLyrics}
-            </h3>
-            {timedLines.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setRightTab('lyrics')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                  rightTab === 'lyrics'
+                    ? 'bg-[#ff5500] text-white'
+                    : `border ${pillBtnCls}`
+                }`}
+              >
+                <Mic2 className="h-3.5 w-3.5" />
+                <span>{s.timedLyrics}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab('queue')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition xl:hidden ${
+                  rightTab === 'queue'
+                    ? 'bg-[#ff5500] text-white'
+                    : `border ${pillBtnCls}`
+                }`}
+              >
+                <ListMusic className="h-3.5 w-3.5" />
+                <span>{lang === 'en' ? 'Up Next' : 'Sıradaki'} ({upNextTracks.length})</span>
+              </button>
+            </div>
+            {rightTab === 'lyrics' && timedLines.length > 0 && (
               <div className="flex items-center gap-1.5">
                 {syncSaved && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
@@ -734,7 +910,12 @@ export function NowPlayingModal({
           {track.description && !syncMode && (
             <p className="mb-4 text-xs leading-relaxed text-neutral-500">{track.description}</p>
           )}
-          <div ref={lyricsScrollRef} className="relative flex-1 space-y-2.5 overflow-y-auto pr-1">
+          <div
+            ref={lyricsScrollRef}
+            className={`relative flex-1 space-y-2.5 overflow-y-auto pr-1 ${
+              rightTab === 'queue' ? 'hidden xl:block' : ''
+            }`}
+          >
             {timedLines.length > 0 ? (
               timedLines.map((line, idx) => {
                 if (!line.isInterlude && !line.text.trim()) return null;
@@ -838,6 +1019,95 @@ export function NowPlayingModal({
               })
             ) : (
               <p className="text-sm text-neutral-500">{s.noLyrics}</p>
+            )}
+          </div>
+          {rightTab === 'queue' && (
+            <div className="flex-1 space-y-2 overflow-y-auto pr-1 xl:hidden">
+              {upNextTracks.length === 0 ? (
+                <p className="py-10 text-center text-xs text-neutral-500">
+                  {lang === 'en' ? 'No upcoming tracks in queue.' : 'Sırada başka parça yok.'}
+                </p>
+              ) : (
+                upNextTracks.map((item) => (
+                  <button
+                    key={`m-q-${item.id}`}
+                    type="button"
+                    onClick={() => onPlayTrack?.(item)}
+                    className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-left transition ${
+                      darkMode
+                        ? 'border-[#242429] bg-[#0B0B0D] hover:border-[#ff5500]/60'
+                        : 'border-neutral-200 bg-neutral-50 hover:border-[#ff5500]'
+                    }`}
+                  >
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#242429] bg-[#131316]">
+                      {item.coverImageUrl ? (
+                        <img src={item.coverImageUrl} alt={item.title} className="h-full w-full object-cover" />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs font-bold text-white">
+                          {item.title.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-bold">{item.title}</div>
+                      <div className="truncate text-[11px] text-neutral-400">{item.artist}</div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Sağ 3. Sütun (Bilgisayar / 1280px+): Sıradaki Parçalar */}
+        <div
+          className={`hidden h-[600px] flex-col rounded-2xl border p-5 xl:col-span-3 xl:flex ${
+            darkMode
+              ? 'border-[#242429] bg-[#131316]'
+              : 'border-neutral-200 bg-white'
+          }`}
+        >
+          <div className={`mb-3 flex items-center justify-between border-b pb-3 ${darkMode ? 'border-[#1E1E22]' : 'border-neutral-200'}`}>
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-neutral-400">
+              <ListMusic className="h-3.5 w-3.5 text-[#ff5500]" />
+              <span>{lang === 'en' ? 'Up Next' : 'Sıradaki'}</span>
+            </span>
+            <span className="text-[11px] font-semibold text-neutral-500">
+              {upNextTracks.length}
+            </span>
+          </div>
+          <div className="flex-1 space-y-2 overflow-y-auto pr-1">
+            {upNextTracks.length === 0 ? (
+              <p className="py-10 text-center text-xs text-neutral-500">
+                {lang === 'en' ? 'No upcoming tracks.' : 'Sırada başka parça yok.'}
+              </p>
+            ) : (
+              upNextTracks.map((item) => (
+                <button
+                  key={`d-q-${item.id}`}
+                  type="button"
+                  onClick={() => onPlayTrack?.(item)}
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl border p-2 text-left transition ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#0B0B0D] hover:border-[#ff5500]/60'
+                      : 'border-neutral-200 bg-neutral-50 hover:border-[#ff5500]'
+                  }`}
+                >
+                  <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#242429] bg-[#131316]">
+                    {item.coverImageUrl ? (
+                      <img src={item.coverImageUrl} alt={item.title} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs font-bold text-white">
+                        {item.title.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold">{item.title}</div>
+                    <div className="truncate text-[11px] text-neutral-400">{item.artist}</div>
+                  </div>
+                </button>
+              ))
             )}
           </div>
         </div>

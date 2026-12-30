@@ -5212,9 +5212,21 @@ export default function App() {
         darkMode={darkMode}
         lang={lang}
         track={activeTrack}
+        upNextTracks={(() => {
+          const queued = upNextIds
+            .map((id) => approvedTracks.find((tr) => tr.id === id))
+            .filter((tr): tr is Track => Boolean(tr));
+          const rest = approvedTracks.filter(
+            (tr) => !upNextIds.includes(tr.id) && tr.id !== activeTrack?.id
+          );
+          return [...queued, ...rest].slice(0, 14);
+        })()}
         isPlaying={isPlaying}
         currentTime={currentTime}
         spatialMode={spatialMode}
+        shuffle={shuffle}
+        repeatOne={repeatOne}
+        volume={volume}
         loopA={loopA}
         loopB={loopB}
         onSetLoopA={() => {
@@ -5236,6 +5248,10 @@ export default function App() {
         onNext={handleNextTrack}
         onSeek={handleSeek}
         onToggleLike={toggleLike}
+        onToggleShuffle={toggleShuffle}
+        onToggleRepeatOne={toggleRepeatOne}
+        onVolumeChange={setVolume}
+        onPlayTrack={handleTrackPlayClick}
         onSpatialModeChange={setSpatialMode}
         onOpenStoryShare={(t) => setStoryTrack(t)}
         onSaveSyncedLyrics={(trackId, syncedLyrics) => {
@@ -5257,16 +5273,31 @@ export default function App() {
 
       <CarModeModal
         isOpen={carModeOpen}
+        darkMode={darkMode}
         lang={lang}
         track={activeTrack}
+        upNextTracks={(() => {
+          const queued = upNextIds
+            .map((id) => approvedTracks.find((tr) => tr.id === id))
+            .filter((tr): tr is Track => Boolean(tr));
+          const rest = approvedTracks.filter(
+            (tr) => !upNextIds.includes(tr.id)
+          );
+          return [...queued, ...rest].slice(0, 12);
+        })()}
         isPlaying={isPlaying}
         currentTime={currentTime}
+        shuffle={shuffle}
+        repeatOne={repeatOne}
         onClose={() => setCarModeOpen(false)}
         onTogglePlay={togglePlayPause}
         onPrev={handlePrevTrack}
         onNext={handleNextTrack}
         onSeek={handleSeek}
         onToggleLike={toggleLike}
+        onToggleShuffle={toggleShuffle}
+        onToggleRepeatOne={toggleRepeatOne}
+        onPlayTrack={handleTrackPlayClick}
       />
 
       <StoryShareModal
