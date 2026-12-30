@@ -313,7 +313,7 @@ export function NowPlayingModal({
         <span className="h-1 w-10 rounded-full bg-white/25" />
       </div>
 
-      {/* Referans 2A-2: Tam Genişlik Mat Stüdyo Üst Bar (Telefon / Tablet / PC Uyumlu) */}
+      {/* Referans 2A-2: Temiz Mat Stüdyo Üst Bar */}
       <div
         className={`sticky top-0 z-30 border-b ${
           darkMode
@@ -339,67 +339,6 @@ export function NowPlayingModal({
                 {track.genre}
               </span>
             </span>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={cycleSpatial}
-              className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:inline-flex ${
-                spatialMode !== 'standard'
-                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                  : pillBtnCls
-              }`}
-            >
-              <Headphones className="h-3.5 w-3.5" />
-              <span>{spatialLabel}</span>
-            </button>
-            {onToggleKaraoke && (
-              <button
-                type="button"
-                onClick={onToggleKaraoke}
-                className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition lg:inline-flex ${
-                  karaokeMode
-                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                    : pillBtnCls
-                }`}
-              >
-                <Mic2 className="h-3.5 w-3.5" />
-                <span>Karaoke</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                if (loopA === null) onSetLoopA();
-                else if (loopB === null) onSetLoopB();
-                else onClearLoop();
-              }}
-              className={`hidden cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition lg:inline-flex ${
-                loopA !== null
-                  ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                  : pillBtnCls
-              }`}
-            >
-              <Repeat className="h-3.5 w-3.5" />
-              <span>
-                {loopA === null
-                  ? 'A-B'
-                  : loopB === null
-                    ? `A: ${formatTime(loopA)}`
-                    : `${formatTime(loopA)}-${formatTime(loopB)}`}
-              </span>
-            </button>
-            {onOpenCarMode && (
-              <button
-                type="button"
-                onClick={onOpenCarMode}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white transition hover:brightness-110"
-              >
-                <Car className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{s.carMode}</span>
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -476,12 +415,31 @@ export function NowPlayingModal({
 
                   {optionsOpen && (
                     <div
-                      className={`absolute right-0 z-30 mt-2 w-52 space-y-1 rounded-2xl border p-2 shadow-[0_20px_50px_rgba(0,0,0,0.75)] backdrop-blur-2xl ${
+                      className={`absolute right-0 z-30 mt-2 w-56 space-y-1 rounded-2xl border p-2 shadow-2xl ${
                         darkMode
-                          ? 'border-white/12 bg-[#111115]/95 text-neutral-100'
-                          : 'border-neutral-200 bg-white/95 text-neutral-900'
+                          ? 'border-[#242429] bg-[#131316] text-neutral-100'
+                          : 'border-neutral-200 bg-white text-neutral-900'
                       }`}
                     >
+                      <button
+                        type="button"
+                        onClick={cycleSpatial}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          spatialMode !== 'standard'
+                            ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                            : darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Headphones className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {spatialLabel}
+                        </span>
+                        <span className="text-[10px] opacity-70">
+                          {lang === 'en' ? 'Switch' : 'Değiştir'}
+                        </span>
+                      </button>
                       {onToggleKaraoke && (
                         <button
                           type="button"
@@ -503,6 +461,35 @@ export function NowPlayingModal({
                           {karaokeMode && <Check className="h-3.5 w-3.5" />}
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (loopA === null) onSetLoopA();
+                          else if (loopB === null) onSetLoopB();
+                          else onClearLoop();
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          loopA !== null
+                            ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                            : darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Repeat className="h-3.5 w-3.5" />
+                          {lang === 'en' ? 'A-B Loop' : 'A-B Döngü'}
+                        </span>
+                        <span className="font-mono text-[10px]">
+                          {loopA === null
+                            ? lang === 'en'
+                              ? 'Set A'
+                              : 'A Seç'
+                            : loopB === null
+                              ? `A: ${formatTime(loopA)}`
+                              : `${formatTime(loopA)}-${formatTime(loopB)}`}
+                        </span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -718,37 +705,22 @@ export function NowPlayingModal({
               )}
             </div>
 
-            {/* Ses seviyesi + Ses profili (Mobil & Tablet görünümü) */}
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-              {onVolumeChange ? (
-                <div className="flex flex-1 items-center gap-2">
-                  <Volume2 className="h-4 w-4 shrink-0 text-neutral-400" />
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.02}
-                    value={volume}
-                    onChange={(e) => onVolumeChange(Number(e.target.value))}
-                    aria-label={lang === 'en' ? 'Volume' : 'Ses seviyesi'}
-                    className="h-1 flex-1 cursor-pointer accent-[#ff5500]"
-                  />
-                </div>
-              ) : null}
-              <button
-                type="button"
-                onClick={cycleSpatial}
-                aria-label="Ses profili"
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition md:hidden ${
-                  spatialMode !== 'standard'
-                    ? 'border-[#ff5500] bg-[#ff5500]/15 text-[#ff5500]'
-                    : pillBtnCls
-                }`}
-              >
-                <Headphones className="h-3 w-3" />
-                <span>{spatialLabel}</span>
-              </button>
-            </div>
+            {/* Ses seviyesi */}
+            {onVolumeChange && (
+              <div className="flex items-center gap-2 border-t border-white/10 pt-3">
+                <Volume2 className="h-4 w-4 shrink-0 text-neutral-400" />
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.02}
+                  value={volume}
+                  onChange={(e) => onVolumeChange(Number(e.target.value))}
+                  aria-label={lang === 'en' ? 'Volume' : 'Ses seviyesi'}
+                  className="h-1 flex-1 cursor-pointer accent-[#ff5500]"
+                />
+              </div>
+            )}
           </div>
 
           {/* Şarkının Hikayesi & Akor / BPM Notları */}
