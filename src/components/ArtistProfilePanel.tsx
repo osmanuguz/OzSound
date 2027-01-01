@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Award,
   Calendar,
   Camera,
   Check,
@@ -18,7 +19,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import type { Playlist, Track } from '../types/music';
+import type { EarlyDiscovererBadge, Playlist, Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
@@ -118,6 +119,7 @@ interface ArtistProfilePanelProps {
   onToggleFollow: () => void;
   isMutualFollow?: boolean;
   tasteMatch?: TasteMatchResult | null;
+  earlyBadges?: EarlyDiscovererBadge[];
   onMessageClick?: () => void;
   onPlayTrack: (track: Track) => void;
   onPlayPlaylist?: (playlistId: string) => void;
@@ -150,6 +152,7 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   onToggleFollow,
   isMutualFollow = false,
   tasteMatch = null,
+  earlyBadges = [],
   onMessageClick,
   onPlayTrack,
   onPlayPlaylist,
@@ -933,8 +936,62 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           )}
         </div>
 
-        {/* SAĞ SÜTUN (%35): Öne Çıkan Parça + Konser & Sahne Takvimi Cam Kartları */}
+        {/* SAĞ SÜTUN (%35): İlk 50 Keşifçi + Öne Çıkan Parça + Konser & Sahne Takvimi */}
         <div className="space-y-4 lg:col-span-4">
+          {earlyBadges.length > 0 && (
+            <div
+              className={`rounded-2xl border p-4 ${
+                darkMode
+                  ? 'border-[#242429] bg-[#131316]'
+                  : 'border-neutral-200 bg-neutral-50'
+              }`}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ff5500]">
+                  <Award className="h-3.5 w-3.5" />
+                  {isEn ? 'Early 50 Discoverer' : 'İlk 50 Keşifçi Rozetleri'}
+                </div>
+                <span className="rounded-full border border-[#ff5500]/35 bg-[#ff5500]/12 px-2 py-0.5 text-[10px] font-bold text-[#ff5500]">
+                  {earlyBadges.length}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {earlyBadges.slice(0, 8).map((badge) => {
+                  const matched = tracks.find((t) => t.id === badge.trackId);
+                  return (
+                    <button
+                      key={`eb-${badge.trackId}`}
+                      type="button"
+                      disabled={!matched}
+                      onClick={() => {
+                        if (!matched) return;
+                        if (onOpenTrackDetail) onOpenTrackDetail(matched);
+                        else onPlayTrack(matched);
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition ${
+                        matched ? 'cursor-pointer hover:border-[#ff5500]/60' : 'cursor-default opacity-80'
+                      } ${
+                        darkMode
+                          ? 'border-[#242429] bg-[#0B0B0D]'
+                          : 'border-neutral-200 bg-white'
+                      }`}
+                    >
+                      <span className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#ff5500]/40 bg-[#ff5500]/15 px-2 py-1 text-[11px] font-extrabold tabular-nums text-[#ff5500]">
+                        #{Math.max(1, Math.min(50, badge.rankAtDiscovery))}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-xs font-bold">{badge.trackTitle}</div>
+                        <div className={`truncate text-[11px] ${mutedCls}`}>
+                          {badge.artist}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {featuredTrack && (
             <div className={`rounded-2xl border p-4 ${borderCls} ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
               <div className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ff5500]">

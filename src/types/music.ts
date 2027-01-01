@@ -21,6 +21,16 @@ export type TrackGenre = 'Tümü' | (typeof TRACK_GENRE_LIST)[number];
 
 export type SynthPreset = 'lofi' | 'indie' | 'anatolian' | 'trap' | 'acoustic' | 'synthpop';
 
+export type AudioFxPreset = 'normal' | 'slowed_reverb' | 'nightcore' | 'practice_75';
+
+export interface EarlyDiscovererBadge {
+  trackId: string;
+  trackTitle: string;
+  artist: string;
+  discoveredAtMs: number;
+  rankAtDiscovery: number;
+}
+
 export interface TrackComment {
   id: string;
   author: string;
@@ -68,6 +78,8 @@ export interface Track {
   moderationStatus?: 'approved' | 'pending' | 'rejected';
   moderationReason?: string;
   isExplicit?: boolean;
+  isUnlistedDemo?: boolean;
+  demoToken?: string;
   album?: string;
   tags?: string[];
 }

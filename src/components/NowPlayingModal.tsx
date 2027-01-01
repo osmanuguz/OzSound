@@ -25,7 +25,7 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import type { Track } from '../types/music';
+import type { AudioFxPreset, Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
 import { UI_STRINGS, type AppLang } from '../lib/i18n';
 import type { SpatialMode } from './PlayerBar';
@@ -48,6 +48,7 @@ interface NowPlayingModalProps {
   isPlaying: boolean;
   currentTime: number;
   spatialMode: SpatialMode;
+  audioFxPreset?: AudioFxPreset;
   shuffle?: boolean;
   repeatOne?: boolean;
   volume?: number;
@@ -67,6 +68,7 @@ interface NowPlayingModalProps {
   onVolumeChange?: (v: number) => void;
   onPlayTrack?: (track: Track) => void;
   onSpatialModeChange: (m: SpatialMode) => void;
+  onAudioFxChange?: (fx: AudioFxPreset) => void;
   onOpenStoryShare: (track: Track) => void;
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
@@ -86,6 +88,7 @@ export function NowPlayingModal({
   isPlaying,
   currentTime,
   spatialMode,
+  audioFxPreset = 'normal',
   shuffle = false,
   repeatOne = false,
   volume = 0.75,
@@ -105,6 +108,7 @@ export function NowPlayingModal({
   onVolumeChange,
   onPlayTrack,
   onSpatialModeChange,
+  onAudioFxChange,
   onOpenStoryShare,
   onOpenCarMode,
   onSaveSyncedLyrics,
@@ -440,6 +444,46 @@ export function NowPlayingModal({
                           {lang === 'en' ? 'Switch' : 'Değiştir'}
                         </span>
                       </button>
+                      {onAudioFxChange && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const order: AudioFxPreset[] = [
+                              'normal',
+                              'slowed_reverb',
+                              'nightcore',
+                              'practice_75',
+                            ];
+                            const next = order[(order.indexOf(audioFxPreset) + 1) % order.length];
+                            onAudioFxChange(next);
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            audioFxPreset !== 'normal'
+                              ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                              : darkMode
+                                ? 'text-neutral-200 hover:bg-white/[0.07]'
+                                : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Sparkles className="h-3.5 w-3.5 text-[#ff5500]" />
+                            {audioFxPreset === 'slowed_reverb'
+                              ? 'Slowed + Reverb'
+                              : audioFxPreset === 'nightcore'
+                                ? 'Nightcore'
+                                : audioFxPreset === 'practice_75'
+                                  ? lang === 'en'
+                                    ? 'Practice 75%'
+                                    : 'Pratik %75'
+                                  : lang === 'en'
+                                    ? 'FX: Normal'
+                                    : 'Efekt: Normal'}
+                          </span>
+                          <span className="text-[10px] opacity-70">
+                            {lang === 'en' ? 'Switch' : 'Değiştir'}
+                          </span>
+                        </button>
+                      )}
                       {onToggleKaraoke && (
                         <button
                           type="button"

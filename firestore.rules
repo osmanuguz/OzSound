@@ -24,6 +24,8 @@ service cloud.firestore {
             data.audioUrl == ''
             || data.audioUrl.matches('^\\./audio/[A-Za-z0-9_.-]+$')
             || data.audioUrl.matches('^https://ozsound\\.com/audio/[A-Za-z0-9_.-]+$')
+            || data.audioUrl.matches('^https://media\\.ozsound\\.com/tracks/[A-Za-z0-9_./-]+$')
+            || data.audioUrl.matches('^https://[A-Za-z0-9.-]+\\.r2\\.dev/tracks/[A-Za-z0-9_./-]+$')
           )
         );
     }
@@ -66,7 +68,8 @@ service cloud.firestore {
           && (!('topGenres' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.topGenres is list && request.resource.data.tasteProfile.topGenres.size() <= 10))
           && (!('likedTrackIds' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.likedTrackIds is list && request.resource.data.tasteProfile.likedTrackIds.size() <= 50))
           && (!('followedArtists' in request.resource.data.tasteProfile) || (request.resource.data.tasteProfile.followedArtists is list && request.resource.data.tasteProfile.followedArtists.size() <= 50))
-        ));
+        ))
+        && (!('earlyBadges' in request.resource.data) || (request.resource.data.earlyBadges is list && request.resource.data.earlyBadges.size() <= 20));
       allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
     }
 
@@ -95,7 +98,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if isSignedIn()
         && request.resource.data.uid == request.auth.uid
-        && (isAdmin() || request.resource.data.moderationStatus == 'pending')
+        && (isAdmin() || request.resource.data.moderationStatus == 'pending' || request.resource.data.isUnlistedDemo == true)
+        && isSafeOptionalStr(request.resource.data, 'demoToken', 64)
         && isSafeOptionalStr(request.resource.data, 'title', 150)
         && isSafeOptionalStr(request.resource.data, 'artist', 100)
         && isSafeOptionalStr(request.resource.data, 'genre', 60)
@@ -140,6 +144,7 @@ service cloud.firestore {
             && (
               !('moderationStatus' in get(/databases/$(database)/documents/community_tracks/$(trackId)).data)
               || get(/databases/$(database)/documents/community_tracks/$(trackId)).data.moderationStatus == 'approved'
+              || get(/databases/$(database)/documents/community_tracks/$(trackId)).data.isUnlistedDemo == true
             )
           );
         allow create: if isSignedIn()
@@ -277,6 +282,19 @@ service cloud.firestore {
         allow delete: if isAdmin()
           || (isSignedIn() && resource.data.senderUid == request.auth.uid);
       }
+    }
+
+    // Haftalık 1v1 Şarkı / Beat Düellosu oyları (her kullanıcı eşleşme başına 1 oy)
+    match /battle_votes/{voteId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.choice in ['A', 'B']
+        && isSafeOptionalStr(request.resource.data, 'weekKey', 20)
+        && isSafeOptionalStr(request.resource.data, 'matchId', 40)
+        && isSafeOptionalStr(request.resource.data, 'trackId', 120);
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
     // Tanımsız tüm diğer koleksiyonlara varsayılan tam erişim engeli

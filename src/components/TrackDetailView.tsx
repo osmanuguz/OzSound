@@ -1,8 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
+  Copy,
   Heart,
   ListPlus,
+  Lock,
   Pause,
   Play,
   Repeat2,
@@ -73,8 +76,11 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   onSeekToTimestamp,
 }) => {
   const isEn = lang === 'en';
-  const [panelTab, setPanelTab] = useState<'lyrics' | 'comments'>('lyrics');
+  const [panelTab, setPanelTab] = useState<'lyrics' | 'comments'>(
+    track.isUnlistedDemo ? 'comments' : 'lyrics'
+  );
   const [commentText, setCommentText] = useState('');
+  const [copiedDemoLink, setCopiedDemoLink] = useState(false);
   const commentInputRef = useRef<HTMLInputElement | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
@@ -204,8 +210,19 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
             </div>
 
             <div className="min-w-0 flex-1 space-y-2">
-              <span className="inline-block text-[11px] font-extrabold uppercase tracking-widest text-[#ff5500]">
-                {hasAlbum ? (isEn ? 'Album' : 'Albüm') : isEn ? 'Single' : 'Tekli'}
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#ff5500]">
+                {track.isUnlistedDemo ? (
+                  <>
+                    <Lock className="h-3 w-3" />
+                    {isEn ? 'Private Demo' : 'Gizli Demo'}
+                  </>
+                ) : hasAlbum ? (
+                  isEn ? 'Album' : 'Albüm'
+                ) : isEn ? (
+                  'Single'
+                ) : (
+                  'Tekli'
+                )}
               </span>
               <h1 className="text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
                 {track.title}
@@ -232,6 +249,55 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               </div>
             </div>
           </div>
+
+          {track.isUnlistedDemo && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${
+                darkMode
+                  ? 'border-[#ff5500]/40 bg-[#131316]/90 text-neutral-100'
+                  : 'border-[#ff5500]/40 bg-orange-50 text-neutral-900'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#ff5500]/15 text-[#ff5500]">
+                  <Lock className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold">
+                    {isEn
+                      ? 'Private Demo · Timestamped Mix Feedback'
+                      : 'Gizli Demo · Saniyeli Mix Geri Bildirim Modu'}
+                  </div>
+                  <p className={`text-[11px] ${mutedCls}`}>
+                    {isEn
+                      ? 'Hidden from Discover & Search. Only people with your private link can listen and drop timestamped notes.'
+                      : 'Keşfet ve aramalarda gizlidir. Yalnızca özel linki olanlar dinleyip saniyeli mix notu bırakabilir.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onCopyLink(track);
+                  setCopiedDemoLink(true);
+                  window.setTimeout(() => setCopiedDemoLink(false), 2200);
+                }}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#ff5500] px-3.5 py-1.5 text-xs font-bold text-white transition hover:brightness-110"
+              >
+                {copiedDemoLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    {isEn ? 'Link Copied' : 'Link Kopyalandı'}
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    {isEn ? 'Copy Private Demo Link' : 'Özel Demo Linkini Kopyala'}
+                  </>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* Aksiyon Barı */}
           <div className="flex flex-wrap items-center gap-3 pt-1">

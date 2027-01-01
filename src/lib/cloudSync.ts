@@ -28,7 +28,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import type { Playlist, Track, TrackComment } from '../types/music';
+import type { EarlyDiscovererBadge, Playlist, Track, TrackComment } from '../types/music';
 import type { TasteProfile } from './tasteMatch';
 
 const firebaseConfig = {
@@ -94,6 +94,7 @@ export interface OzSoundCloudPayload {
   followedArtists: string[];
   recentlyPlayedIds: string[];
   playlists: Playlist[];
+  earlyBadges?: EarlyDiscovererBadge[];
   artistProfiles?: Record<
     string,
     {
@@ -197,6 +198,38 @@ function sanitizeSafeImageUrl(raw: unknown): string | undefined {
   return undefined;
 }
 
+export const OZSOUND_API_BASE = 'https://ozsound-api.vercel.app';
+
+export function buildShareTrackUrl(trackId: string, demoToken?: string): string {
+  const base = `${OZSOUND_API_BASE}/api/share?track=${encodeURIComponent(trackId)}`;
+  if (demoToken && demoToken.trim()) {
+    return `${base}&demo=${encodeURIComponent(demoToken.trim())}`;
+  }
+  return base;
+}
+
+function normalizeEarlyBadges(raw: unknown): EarlyDiscovererBadge[] {
+  if (!Array.isArray(raw)) return [];
+  const out: EarlyDiscovererBadge[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const trackId = String(r.trackId || '').trim().slice(0, 120);
+    if (!trackId || seen.has(trackId)) continue;
+    seen.add(trackId);
+    out.push({
+      trackId,
+      trackTitle: String(r.trackTitle || 'Parça').slice(0, 120),
+      artist: String(r.artist || 'Sanatçı').slice(0, 100),
+      rankAtDiscovery: Math.max(1, Math.min(50, Number(r.rankAtDiscovery ?? r.rank ?? 1) || 1)),
+      discoveredAtMs: Number(r.discoveredAtMs || Date.now()) || Date.now(),
+    });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
 function sanitizeSafeAudioUrl(raw: unknown): string {
   const fallback = './audio/gece_surusu.mp3';
   if (typeof raw !== 'string') return fallback;
@@ -206,13 +239,16 @@ function sanitizeSafeAudioUrl(raw: unknown): string {
   }
   try {
     const parsed = new URL(trimmed);
-    if (
-      parsed.protocol === 'https:' &&
-      parsed.hostname === 'ozsound.com' &&
-      parsed.pathname.startsWith('/audio/') &&
-      !parsed.pathname.includes('..')
-    ) {
-      return parsed.toString();
+    if (parsed.protocol === 'https:' && !parsed.pathname.includes('..')) {
+      if (parsed.hostname === 'ozsound.com' && parsed.pathname.startsWith('/audio/')) {
+        return parsed.toString();
+      }
+      if (
+        (parsed.hostname === 'media.ozsound.com' || parsed.hostname.endsWith('.r2.dev')) &&
+        parsed.pathname.startsWith('/tracks/')
+      ) {
+        return parsed.toString();
+      }
     }
   } catch {
     return fallback;
@@ -236,6 +272,7 @@ export function subscribeCloudLibrary(
         followedArtists: Array.isArray(raw.followedArtists) ? raw.followedArtists : [],
         recentlyPlayedIds: Array.isArray(raw.recentlyPlayedIds) ? raw.recentlyPlayedIds : [],
         playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
+        earlyBadges: normalizeEarlyBadges(raw.earlyBadges),
         artistProfiles: (() => {
           if (!raw.artistProfiles || typeof raw.artistProfiles !== 'object') return {};
           const out: NonNullable<OzSoundCloudPayload['artistProfiles']> = {};
@@ -281,6 +318,7 @@ export async function saveCloudLibrary(
         followedArtists: payload.followedArtists,
         recentlyPlayedIds: payload.recentlyPlayedIds,
         playlists: payload.playlists,
+        earlyBadges: normalizeEarlyBadges(payload.earlyBadges),
         artistProfiles: payload.artistProfiles || {},
         myProfile: payload.myProfile || {},
         updatedAt: new Date().toISOString(),
@@ -384,6 +422,8 @@ export function subscribeCommunityTracks(
               : 'approved',
           moderationReason: d.moderationReason ? String(d.moderationReason) : undefined,
           isExplicit: Boolean(d.isExplicit),
+          isUnlistedDemo: Boolean(d.isUnlistedDemo),
+          demoToken: d.demoToken ? String(d.demoToken) : undefined,
         });
       });
       onTracks(list);
@@ -418,12 +458,38 @@ function base64ToBlob(b64: string, mime = 'audio/mpeg'): Blob {
 export async function uploadCommunityAudioChunks(
   trackId: string,
   audioBlob?: Blob | null
-): Promise<{ hasCloudAudio: boolean; chunkCount: number }> {
+): Promise<{ hasCloudAudio: boolean; chunkCount: number; r2AudioUrl?: string }> {
   if (!auth.currentUser || !audioBlob || audioBlob.size <= 0 || audioBlob.size > 18 * 1024 * 1024) {
     return { hasCloudAudio: false, chunkCount: 0 };
   }
   try {
     const b64 = await blobToBase64(audioBlob);
+    const mime = (audioBlob.type || 'audio/mpeg').toLowerCase();
+
+    // 1. Önce Cloudflare R2 CDN yüklemesini dene (yapılandırılmışsa 0 çıkış maliyetiyle doğrudan streaming)
+    if (audioBlob.size <= 15 * 1024 * 1024) {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        const r2Res = await fetch(`${OZSOUND_API_BASE}/api/r2-upload`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ trackId, mime, base64: b64 }),
+        });
+        if (r2Res.ok) {
+          const data = (await r2Res.json()) as { uploaded?: boolean; audioUrl?: string };
+          if (data.uploaded && typeof data.audioUrl === 'string' && data.audioUrl.startsWith('https://')) {
+            return { hasCloudAudio: false, chunkCount: 0, r2AudioUrl: data.audioUrl };
+          }
+        }
+      } catch {
+        // R2 yapılandırılmamış veya geçici erişilemezse sessizce Firestore parçacık yedeğine geç
+      }
+    }
+
+    // 2. Güvenli yedek: Firestore audio_chunks
     const chunkSize = 500_000;
     const chunkCount = Math.ceil(b64.length / chunkSize);
     for (let i = 0; i < chunkCount; i++) {
@@ -445,11 +511,12 @@ export async function uploadCommunityAudioChunks(
 export async function publishCommunityTrack(
   track: Track,
   audioBlob?: Blob | null,
-  preUploaded?: { hasCloudAudio: boolean; chunkCount: number }
+  preUploaded?: { hasCloudAudio: boolean; chunkCount: number; r2AudioUrl?: string }
 ): Promise<void> {
   if (!auth.currentUser) return;
-  const { hasCloudAudio, chunkCount } =
+  const { hasCloudAudio, chunkCount, r2AudioUrl } =
     preUploaded ?? (await uploadCommunityAudioChunks(track.id, audioBlob));
+  const resolvedAudioUrl = r2AudioUrl || track.audioUrl || './audio/gece_surusu.mp3';
 
   await setDoc(doc(db, 'community_tracks', track.id), {
     title: track.title,
@@ -460,7 +527,7 @@ export async function publishCommunityTrack(
     durationSec: track.durationSec,
     plays: track.plays,
     likes: track.likes,
-    audioUrl: track.audioUrl || './audio/gece_surusu.mp3',
+    audioUrl: resolvedAudioUrl,
     hasCloudAudio,
     chunkCount,
     lyrics: track.lyrics || '',
@@ -473,6 +540,8 @@ export async function publishCommunityTrack(
       : 'pending',
     moderationReason: '',
     isExplicit: isAdminEmail(auth.currentUser.email) ? Boolean(track.isExplicit) : false,
+    isUnlistedDemo: Boolean(track.isUnlistedDemo),
+    demoToken: track.isUnlistedDemo && track.demoToken ? track.demoToken.slice(0, 64) : '',
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -504,6 +573,12 @@ export async function fetchCommunityTrackById(trackId: string): Promise<Track | 
       isUserUploaded: true,
       hasCloudAudio: Boolean(d.hasCloudAudio),
       ownerUid: d.uid ? String(d.uid) : undefined,
+      moderationStatus:
+        d.moderationStatus === 'pending' || d.moderationStatus === 'rejected'
+          ? d.moderationStatus
+          : 'approved',
+      isUnlistedDemo: Boolean(d.isUnlistedDemo),
+      demoToken: d.demoToken ? String(d.demoToken) : undefined,
     };
   } catch (err) {
     console.warn('Tekil topluluk parçası çekme uyarısı:', err);
@@ -759,6 +834,7 @@ export interface PublicAccountProfile {
   events?: CloudArtistEvent[];
   playlists?: Playlist[];
   tasteProfile?: TasteProfile;
+  earlyBadges?: EarlyDiscovererBadge[];
   isVerifiedAdmin?: boolean;
 }
 
@@ -775,6 +851,7 @@ export async function publishPublicProfile(profile: {
   events?: CloudArtistEvent[];
   playlists?: Playlist[];
   tasteProfile?: TasteProfile;
+  earlyBadges?: EarlyDiscovererBadge[];
 }): Promise<void> {
   if (!auth.currentUser) return;
   const name = profile.displayName.trim();
@@ -812,6 +889,9 @@ export async function publishPublicProfile(profile: {
       likedTrackIds: profile.tasteProfile.likedTrackIds.slice(0, 40).map(String),
       followedArtists: profile.tasteProfile.followedArtists.slice(0, 30).map((a) => String(a).slice(0, 80)),
     };
+  }
+  if (profile.earlyBadges !== undefined) {
+    payload.earlyBadges = normalizeEarlyBadges(profile.earlyBadges);
   }
   await setDoc(doc(db, 'public_profiles', auth.currentUser.uid), payload, { merge: true });
 }
@@ -869,6 +949,10 @@ export function subscribePublicProfiles(
           events: evs.length > 0 ? evs : undefined,
           playlists: pls.length > 0 ? pls : undefined,
           tasteProfile,
+          earlyBadges: (() => {
+            const eb = normalizeEarlyBadges(d.earlyBadges);
+            return eb.length > 0 ? eb : undefined;
+          })(),
           isVerifiedAdmin: Boolean(d.isVerifiedAdmin),
         });
       });
@@ -1303,4 +1387,74 @@ export async function markDirectChatRead(chatId: string, uid: string): Promise<v
   await updateDoc(doc(db, 'direct_chats', chatId), {
     unreadBy: arrayRemove(uid),
   }).catch(() => {});
+}
+
+// ---------- Haftalık 1v1 Şarkı / Beat Düellosu (Battle Arena) ----------
+
+export function getCurrentWeekKey(now = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+export interface BattleVote {
+  id: string;
+  weekKey: string;
+  matchId: string;
+  uid: string;
+  choice: 'A' | 'B';
+  trackId: string;
+  updatedAtMs: number;
+}
+
+export function subscribeBattleVotes(
+  weekKey: string,
+  cb: (votes: BattleVote[]) => void
+): () => void {
+  const q = query(collection(db, 'battle_votes'), where('weekKey', '==', weekKey));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: BattleVote[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const choice = d.choice === 'B' ? 'B' : d.choice === 'A' ? 'A' : null;
+        if (!choice) return;
+        list.push({
+          id: docSnap.id,
+          weekKey: String(d.weekKey || weekKey),
+          matchId: String(d.matchId || ''),
+          uid: String(d.uid || ''),
+          choice,
+          trackId: String(d.trackId || ''),
+          updatedAtMs: Number(d.updatedAtMs || 0),
+        });
+      });
+      cb(list);
+    },
+    (err) => console.warn('Düello oyları dinleme uyarısı:', err)
+  );
+}
+
+export async function castBattleVote(params: {
+  weekKey: string;
+  matchId: string;
+  choice: 'A' | 'B';
+  trackId: string;
+}): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Oy vermek için önce giriş yapmalısın.');
+  }
+  const voteId = `${params.weekKey}__${params.matchId}__${auth.currentUser.uid}`;
+  await setDoc(doc(db, 'battle_votes', voteId), {
+    weekKey: params.weekKey.slice(0, 20),
+    matchId: params.matchId.slice(0, 40),
+    uid: auth.currentUser.uid,
+    choice: params.choice,
+    trackId: params.trackId.slice(0, 120),
+    updatedAtMs: Date.now(),
+  });
 }

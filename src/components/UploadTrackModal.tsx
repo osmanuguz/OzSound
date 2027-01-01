@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Upload, X, Image as ImageIcon, Check } from 'lucide-react';
+import { ArrowLeft, Upload, X, Image as ImageIcon, Check, Lock, Palette } from 'lucide-react';
 import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
 import { generateWaveform } from '../lib/audioEngine';
 import { TRACK_GENRE_LIST, type Track } from '../types/music';
 import type { AppLang } from '../lib/i18n';
+import { CoverGeneratorModal } from './CoverGeneratorModal';
 
 interface UploadTrackModalProps {
   isOpen: boolean;
@@ -44,6 +45,8 @@ export function UploadTrackModal({
   const [submitting, setSubmitting] = useState(false);
   const [prepStatus, setPrepStatus] = useState<string>('');
   const [useAiSync, setUseAiSync] = useState<boolean>(true);
+  const [isUnlistedDemo, setIsUnlistedDemo] = useState<boolean>(false);
+  const [coverGenOpen, setCoverGenOpen] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
@@ -137,13 +140,19 @@ export function UploadTrackModal({
       const id = `usr-${Date.now()}`;
       if (audioFile) await saveAudioBlob(id, audioFile);
 
+      const demoToken = isUnlistedDemo
+        ? `${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
+        : undefined;
+
       await onPublished(
         {
           id,
           title: parsed.data.title,
           artist: parsed.data.artist,
           genre: parsed.data.genre,
-          description: parsed.data.description,
+          description:
+            parsed.data.description ||
+            (isUnlistedDemo ? 'Gizli Demo — Saniyeli geri bildirim' : undefined),
           lyrics: parsed.data.lyrics,
           coverGradient: COVER_GRADIENTS[Math.floor(Math.random() * COVER_GRADIENTS.length)],
           coverImageUrl: coverDataUrl || undefined,
@@ -156,6 +165,8 @@ export function UploadTrackModal({
           comments: [],
           createdAt: new Date().toISOString().slice(0, 10),
           isUserUploaded: true,
+          isUnlistedDemo,
+          demoToken,
         },
         (msg) => setPrepStatus(msg),
         { useAiSync: hasTypedLyrics && !alreadyHasLrc && useAiSync }
@@ -166,6 +177,7 @@ export function UploadTrackModal({
       setLyrics('');
       setAudioFile(null);
       setCoverDataUrl('');
+      setIsUnlistedDemo(false);
       setPrepStatus('');
       onClose();
     } catch (err) {
@@ -330,27 +342,68 @@ export function UploadTrackModal({
               <label className="mb-1.5 block text-xs font-medium text-neutral-400">
                 {isEn ? 'Cover Artwork' : 'Kapak Görseli'}
               </label>
-              <label
-                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs transition ${
-                  darkMode
-                    ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
-                    : 'border-neutral-300 bg-white text-neutral-600 hover:border-[#ff5500]'
-                }`}
-              >
-                <input type="file" accept="image/*" onChange={handleCoverChange} className="hidden" />
-                <ImageIcon className="h-4 w-4 text-[#ff5500]" />
-                <span>
-                  {coverDataUrl
-                    ? isEn
-                      ? 'Cover selected ✓'
-                      : 'Kapak seçildi ✓'
-                    : isEn
-                      ? 'Choose image'
-                      : 'Görsel seç'}
-                </span>
-              </label>
+              <div className="flex items-center gap-2">
+                <label
+                  className={`flex flex-1 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs transition ${
+                    darkMode
+                      ? 'border-white/10 bg-white/[0.05] text-neutral-300 hover:border-[#ff5500]/60'
+                      : 'border-neutral-300 bg-white text-neutral-600 hover:border-[#ff5500]'
+                  }`}
+                >
+                  <input type="file" accept="image/*" onChange={handleCoverChange} className="hidden" />
+                  <ImageIcon className="h-4 w-4 shrink-0 text-[#ff5500]" />
+                  <span className="truncate">
+                    {coverDataUrl
+                      ? isEn
+                        ? 'Selected'
+                        : 'Seçildi'
+                      : isEn
+                        ? 'Choose'
+                        : 'Seç'}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setCoverGenOpen(true)}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#ff5500]/45 bg-[#ff5500]/12 px-3 py-2.5 text-xs font-bold text-[#ff5500] hover:bg-[#ff5500]/20"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>{isEn ? 'Create' : 'Oluştur'}</span>
+                </button>
+              </div>
             </div>
           </div>
+
+          {/* Gizli Demo & Saniyeli Geri Bildirim Modu */}
+          <label
+            className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+              isUnlistedDemo
+                ? 'border-[#ff5500] bg-[#ff5500]/10'
+                : darkMode
+                  ? 'border-white/10 bg-white/[0.04]'
+                  : 'border-neutral-200 bg-neutral-50'
+            }`}
+          >
+            <div className="flex items-start gap-2.5">
+              <Lock className={`mt-0.5 h-4 w-4 shrink-0 ${isUnlistedDemo ? 'text-[#ff5500]' : 'text-neutral-400'}`} />
+              <div>
+                <div className={`font-bold ${darkMode ? 'text-neutral-100' : 'text-neutral-900'}`}>
+                  {isEn ? 'Private Demo Mode (Link Only)' : 'Gizli Demo Modu (Sadece Linki Olanlar)'}
+                </div>
+                <div className="text-[11px] text-neutral-400">
+                  {isEn
+                    ? 'Hidden from Discover; share the private link for timestamped mix feedback.'
+                    : 'Keşfet’te gizlenir; özel davet linkini paylaştığın kişiler saniyeli not bırakabilir.'}
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={isUnlistedDemo}
+              onChange={(e) => setIsUnlistedDemo(e.target.checked)}
+              className="h-4 w-4 accent-[#ff5500]"
+            />
+          </label>
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-400">
@@ -480,6 +533,16 @@ export function UploadTrackModal({
     return (
       <section aria-labelledby="upload-title" className="py-2">
         {cardContent}
+        <CoverGeneratorModal
+          isOpen={coverGenOpen}
+          darkMode={darkMode}
+          lang={lang}
+          defaultTitle={title}
+          artistName={artistName}
+          genre={genre}
+          onApply={(dataUrl) => setCoverDataUrl(dataUrl)}
+          onClose={() => setCoverGenOpen(false)}
+        />
       </section>
     );
   }
@@ -495,6 +558,16 @@ export function UploadTrackModal({
       }}
     >
       {cardContent}
+      <CoverGeneratorModal
+        isOpen={coverGenOpen}
+        darkMode={darkMode}
+        lang={lang}
+        defaultTitle={title}
+        artistName={artistName}
+        genre={genre}
+        onApply={(dataUrl) => setCoverDataUrl(dataUrl)}
+        onClose={() => setCoverGenOpen(false)}
+      />
     </div>
   );
 }

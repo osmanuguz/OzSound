@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -14,12 +14,14 @@ import {
   Film,
   Flame,
   Handshake,
+  Headphones,
   Heart,
   HelpCircle,
   Instagram,
   ListMusic,
   ListOrdered,
   ListPlus,
+  Lock,
   LogIn,
   LogOut,
   MessageCircle,
@@ -41,6 +43,7 @@ import {
   Smartphone,
   Sparkles,
   Sun,
+  Swords,
   Trash2,
   TrendingUp,
   Upload,
@@ -58,6 +61,7 @@ import { hasTimedLyrics, requestGeminiLyricSync } from './lib/lyricSync';
 import { getActiveLyricIndex, parseTimedLyricsWithInterludes } from './lib/timedLyrics';
 import { CATALOG_ARTIST_PROFILES, VERIFIED_CATALOG_ARTISTS } from './data/catalogTracks';
 import {
+  buildShareTrackUrl,
   checkListeningRoomExists,
   createCollabPost,
   createOrUpdateListeningRoom,
@@ -101,29 +105,119 @@ import {
   type PublicAccountProfile,
 } from './lib/cloudSync';
 import { WaveformBars } from './components/WaveformBars';
-import { UploadTrackModal } from './components/UploadTrackModal';
-import { NowPlayingModal } from './components/NowPlayingModal';
-import { ArtistProfilePanel } from './components/ArtistProfilePanel';
-import { StoryShareModal } from './components/StoryShareModal';
-import { UserProfileModal } from './components/UserProfileModal';
-import { EditTrackModal } from './components/EditTrackModal';
-import { QrShareModal } from './components/QrShareModal';
-import { CarModeModal } from './components/CarModeModal';
-import { CollabBoardModal, type CollabPost } from './components/CollabBoardModal';
-import { ListeningRoomModal, type ListeningRoomState } from './components/ListeningRoomModal';
-import { DirectMessagesModal } from './components/DirectMessagesModal';
+import type { CollabPost } from './components/CollabBoardModal';
+import type { ListeningRoomState } from './components/ListeningRoomModal';
 import { buildTasteProfile, computeTasteMatch } from './lib/tasteMatch';
 import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
-import { ChartsPanel } from './components/ChartsPanel';
-import { StudioTools } from './components/StudioTools';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { VerifiedBadge } from './components/VerifiedBadge';
-import { OpenMicModal } from './components/OpenMicModal';
-import { TrackDetailView } from './components/TrackDetailView';
-import { ReelsView } from './components/ReelsView';
-import { ArtistRoadmapCard } from './components/ArtistRoadmapCard';
-import { type Track } from './types/music';
+import type { AudioFxPreset, EarlyDiscovererBadge, Track } from './types/music';
+
+const UploadTrackModal = lazy(() =>
+  import('./components/UploadTrackModal').then((m) => ({ default: m.UploadTrackModal }))
+);
+const NowPlayingModal = lazy(() =>
+  import('./components/NowPlayingModal').then((m) => ({ default: m.NowPlayingModal }))
+);
+const ArtistProfilePanel = lazy(() =>
+  import('./components/ArtistProfilePanel').then((m) => ({ default: m.ArtistProfilePanel }))
+);
+const StoryShareModal = lazy(() =>
+  import('./components/StoryShareModal').then((m) => ({ default: m.StoryShareModal }))
+);
+const UserProfileModal = lazy(() =>
+  import('./components/UserProfileModal').then((m) => ({ default: m.UserProfileModal }))
+);
+const EditTrackModal = lazy(() =>
+  import('./components/EditTrackModal').then((m) => ({ default: m.EditTrackModal }))
+);
+const QrShareModal = lazy(() =>
+  import('./components/QrShareModal').then((m) => ({ default: m.QrShareModal }))
+);
+const CarModeModal = lazy(() =>
+  import('./components/CarModeModal').then((m) => ({ default: m.CarModeModal }))
+);
+const CollabBoardModal = lazy(() =>
+  import('./components/CollabBoardModal').then((m) => ({ default: m.CollabBoardModal }))
+);
+const ListeningRoomModal = lazy(() =>
+  import('./components/ListeningRoomModal').then((m) => ({ default: m.ListeningRoomModal }))
+);
+const DirectMessagesModal = lazy(() =>
+  import('./components/DirectMessagesModal').then((m) => ({ default: m.DirectMessagesModal }))
+);
+const ChartsPanel = lazy(() =>
+  import('./components/ChartsPanel').then((m) => ({ default: m.ChartsPanel }))
+);
+const StudioTools = lazy(() =>
+  import('./components/StudioTools').then((m) => ({ default: m.StudioTools }))
+);
+const OpenMicModal = lazy(() =>
+  import('./components/OpenMicModal').then((m) => ({ default: m.OpenMicModal }))
+);
+const TrackDetailView = lazy(() =>
+  import('./components/TrackDetailView').then((m) => ({ default: m.TrackDetailView }))
+);
+const ReelsView = lazy(() =>
+  import('./components/ReelsView').then((m) => ({ default: m.ReelsView }))
+);
+const ArtistRoadmapCard = lazy(() =>
+  import('./components/ArtistRoadmapCard').then((m) => ({ default: m.ArtistRoadmapCard }))
+);
+const BattleArenaPage = lazy(() =>
+  import('./components/BattleArenaPage').then((m) => ({ default: m.BattleArenaPage }))
+);
+const MusicQuizPage = lazy(() =>
+  import('./components/MusicQuizPage').then((m) => ({ default: m.MusicQuizPage }))
+);
+
+const EARLY_BADGES_STORAGE_KEY = 'ozsound-early-badges-v1';
+
+function createStudioReverbBuffer(ctx: AudioContext): AudioBuffer {
+  const sampleRate = ctx.sampleRate || 44100;
+  const length = Math.floor(sampleRate * 2.2);
+  const buffer = ctx.createBuffer(2, length, sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      const decay = Math.pow(1 - i / length, 2.6);
+      data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+    }
+  }
+  return buffer;
+}
+
+function getFxAudioSettings(
+  fx: AudioFxPreset,
+  basePlaybackRate: number
+): { rate: number; preservesPitch: boolean; reverbWet: number; reverbDry: number } {
+  if (fx === 'slowed_reverb') {
+    return { rate: 0.84, preservesPitch: false, reverbWet: 0.45, reverbDry: 0.82 };
+  }
+  if (fx === 'nightcore') {
+    return { rate: 1.22, preservesPitch: false, reverbWet: 0.08, reverbDry: 1.0 };
+  }
+  if (fx === 'practice_75') {
+    return { rate: 0.75, preservesPitch: true, reverbWet: 0, reverbDry: 1.0 };
+  }
+  return { rate: basePlaybackRate, preservesPitch: true, reverbWet: 0, reverbDry: 1.0 };
+}
+
+function applyPitchPreservation(audio: HTMLAudioElement, preserve: boolean) {
+  const el = audio as HTMLAudioElement & {
+    preservesPitch?: boolean;
+    mozPreservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+  };
+  try {
+    if ('preservesPitch' in el) el.preservesPitch = preserve;
+    if ('mozPreservesPitch' in el) el.mozPreservesPitch = preserve;
+    if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = preserve;
+  } catch {
+    // ignore
+  }
+}
 
 const EQ_FREQS = [60, 230, 910, 3600, 14000] as const;
 const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'] as const;
@@ -147,6 +241,8 @@ type NavTab =
   | 'kesfet'
   | 'reels'
   | 'trendler'
+  | 'arena'
+  | 'quiz'
   | 'kutuphane'
   | 'kuyruk'
   | 'listeler'
@@ -316,10 +412,22 @@ export default function App() {
   const [actualAudioDuration, setActualAudioDuration] = useState<number | null>(null);
   const [volume, setVolume] = useState(0.75);
   const [spatialMode, setSpatialMode] = useState<SpatialMode>('standard');
+  const [audioFxPreset, setAudioFxPreset] = useState<AudioFxPreset>('normal');
   const [playbackRate, setPlaybackRate] = useState(1);
   const [sleepMinutesLeft, setSleepMinutesLeft] = useState<number | null>(null);
   const [loopA, setLoopA] = useState<number | null>(null);
   const [loopB, setLoopB] = useState<number | null>(null);
+  const [unlockedDemoTrackId, setUnlockedDemoTrackId] = useState<string | null>(null);
+  const [earlyBadges, setEarlyBadges] = useState<EarlyDiscovererBadge[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(EARLY_BADGES_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as EarlyDiscovererBadge[]).slice(0, 20) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const synthRef = useRef<SynthTrackPlayer | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -333,6 +441,8 @@ export default function App() {
     analyser: AnalyserNode;
     dryGain: GainNode;
     karaokeGain: GainNode;
+    reverbDryGain: GainNode;
+    reverbWetGain: GainNode;
   } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -388,13 +498,58 @@ export default function App() {
     }
   }, [isListener, tab, collabOpen]);
   const approvedTracks = useMemo(
-    () => tracks.filter((t) => (t.moderationStatus ?? 'approved') === 'approved'),
+    () => tracks.filter((t) => !t.isUnlistedDemo && (t.moderationStatus ?? 'approved') === 'approved'),
     [tracks]
   );
   const pendingTracks = useMemo(
-    () => tracks.filter((t) => t.moderationStatus === 'pending'),
+    () => tracks.filter((t) => !t.isUnlistedDemo && t.moderationStatus === 'pending'),
     [tracks]
   );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(EARLY_BADGES_STORAGE_KEY, JSON.stringify(earlyBadges.slice(0, 20)));
+    } catch {
+      // ignore
+    }
+  }, [earlyBadges]);
+
+  const maybeAwardEarlyBadge = (target: Track) => {
+    if (!cloudUser) return;
+    if (target.isUnlistedDemo) return;
+    if (!target.isUserUploaded) return;
+    if ((target.moderationStatus ?? 'approved') !== 'approved') return;
+    if (target.ownerUid && target.ownerUid === cloudUser.uid) return;
+    const plays = Number(target.plays || 1);
+    if (plays > 50) return;
+    setEarlyBadges((prev) => {
+      if (prev.length >= 20 || prev.some((b) => b.trackId === target.id)) return prev;
+      const rank = Math.max(1, Math.min(50, plays));
+      const next: EarlyDiscovererBadge = {
+        trackId: target.id,
+        trackTitle: target.title,
+        artist: target.artist,
+        rankAtDiscovery: rank,
+        discoveredAtMs: Date.now(),
+      };
+      showToast(
+        'success',
+        lang === 'en'
+          ? `Early 50 Discoverer badge earned: ${target.title} (#${rank})`
+          : `İlk 50 Keşifçi rozeti kazandın: ${target.title} (#${rank})`
+      );
+      return [next, ...prev].slice(0, 20);
+    });
+  };
+
+  const handleLikeTrack = (trackId: string) => {
+    const target = tracks.find((tr) => tr.id === trackId);
+    const willLike = Boolean(target && !target.likedByMe);
+    toggleLike(trackId);
+    if (willLike && target) {
+      maybeAwardEarlyBadge(target);
+    }
+  };
 
   const [aiReports, setAiReports] = useState<
     Record<
@@ -638,6 +793,10 @@ export default function App() {
       pushHashRoute('/messages');
     } else if (nextTab === 'yukle') {
       pushHashRoute('/upload');
+    } else if (nextTab === 'arena') {
+      pushHashRoute('/arena');
+    } else if (nextTab === 'quiz') {
+      pushHashRoute('/quiz');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -828,7 +987,7 @@ export default function App() {
       .slice(0, 6);
   }, [searchQuery, publicProfiles, approvedTracks, artistProfiles, cloudFollowerCounts, verifiedArtistKeys, myProfile.displayName, myProfile.avatarDataUrl, myProfile.bio, cloudUser?.displayName, isAdmin]);
 
-  // URL'den doğrudan şarkı açma (?track=... veya #track=...) — Instagram Story yönlendirmesi
+  // URL'den doğrudan şarkı veya Gizli Demo açma (?track=...&demo=...)
   const deepLinkHandledRef = useRef(false);
   const deepLinkFetchedRef = useRef(false);
   useEffect(() => {
@@ -838,17 +997,47 @@ export default function App() {
     const targetId = params.get('track') || (hashMatch ? decodeURIComponent(hashMatch[1]) : null);
     if (!targetId) return;
 
-    const found = tracks.find((t) => t.id === targetId);
+    const demoParam = (params.get('demo') || '').trim();
     const startSecParam = Number(params.get('t') || '0');
     const safeStart = Number.isFinite(startSecParam) && startSecParam > 0 ? Math.floor(startSecParam) : 0;
-    if (found) {
+
+    const openTarget = (target: Track) => {
+      if (target.isUnlistedDemo) {
+        const isOwnerOrAdmin = isAdmin || Boolean(cloudUser?.uid && target.ownerUid === cloudUser.uid);
+        const tokenMatches = Boolean(demoParam && target.demoToken && demoParam === target.demoToken);
+        if (!isOwnerOrAdmin && !tokenMatches) {
+          deepLinkHandledRef.current = true;
+          showToast(
+            'error',
+            lang === 'en'
+              ? 'This private demo requires a valid invite link.'
+              : 'Bu gizli demo yalnızca özel davet linki ile dinlenebilir.'
+          );
+          return;
+        }
+        deepLinkHandledRef.current = true;
+        setUnlockedDemoTrackId(target.id);
+        setCurrentTime(safeStart);
+        playTrack(target.id);
+        openAlbumPage(target.id);
+        if (safeStart > 0) {
+          window.setTimeout(() => handleSeek(safeStart), 600);
+        }
+        return;
+      }
+
       deepLinkHandledRef.current = true;
       setCurrentTime(safeStart);
-      playTrack(found.id);
+      playTrack(target.id);
       setNowPlayingOpen(true);
       if (safeStart > 0) {
         window.setTimeout(() => handleSeek(safeStart), 600);
       }
+    };
+
+    const found = tracks.find((t) => t.id === targetId);
+    if (found) {
+      openTarget(found);
       return;
     }
 
@@ -857,13 +1046,10 @@ export default function App() {
       fetchCommunityTrackById(targetId).then((cloudTrack) => {
         if (!cloudTrack || deepLinkHandledRef.current) return;
         mergeCommunityTracks([cloudTrack]);
-        deepLinkHandledRef.current = true;
-        setCurrentTime(0);
-        playTrack(cloudTrack.id);
-        setNowPlayingOpen(true);
+        openTarget(cloudTrack);
       });
     }
-  }, [tracks, playTrack, mergeCommunityTracks]);
+  }, [tracks, playTrack, mergeCommunityTracks, isAdmin, cloudUser?.uid]);
 
   // Mobil tarayıcıda ekran kapanınca / arka plana geçince AudioContext'i canlı tut
   useEffect(() => {
@@ -900,7 +1086,7 @@ export default function App() {
       } else if (lower === 'm') {
         setVolume((v) => (v > 0 ? 0 : 0.75));
       } else if (lower === 'l' && activeTrack) {
-        toggleLike(activeTrack.id);
+        handleLikeTrack(activeTrack.id);
       } else if (lower === 'n') {
         handleNextTrack();
       } else if (lower === 'p') {
@@ -966,11 +1152,19 @@ export default function App() {
   }, [volume]);
 
   useEffect(() => {
-    synthRef.current?.setPlaybackRate(playbackRate);
+    const fx = getFxAudioSettings(audioFxPreset, playbackRate);
+    synthRef.current?.setPlaybackRate(fx.rate);
     if (htmlAudioRef.current) {
-      htmlAudioRef.current.playbackRate = playbackRate;
+      htmlAudioRef.current.playbackRate = fx.rate;
+      applyPitchPreservation(htmlAudioRef.current, fx.preservesPitch);
     }
-  }, [playbackRate]);
+    const nodes = spatialNodesRef.current;
+    if (nodes && audioCtxRef.current) {
+      const now = audioCtxRef.current.currentTime;
+      nodes.reverbWetGain.gain.setTargetAtTime(fx.reverbWet, now, 0.08);
+      nodes.reverbDryGain.gain.setTargetAtTime(fx.reverbDry, now, 0.08);
+    }
+  }, [playbackRate, audioFxPreset]);
 
   // Parça değişince A-B döngüsünü ve gerçek süreyi sıfırla
   useEffect(() => {
@@ -1110,11 +1304,12 @@ export default function App() {
       events: myArtistCustom?.events,
       playlists,
       tasteProfile,
+      earlyBadges,
     }).catch(() => {});
     if (isAdmin) {
       publishVerifiedArtist(displayName).catch(() => {});
     }
-  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles, playlists, tracks, recentlyPlayedIds, followedArtists, approvedTracks]);
+  }, [cloudUser, isAdmin, myProfile.displayName, myProfile.bio, myProfile.accountRole, myProfile.avatarDataUrl, myProfile.instagram, myProfile.youtube, myProfile.website, artistProfiles, playlists, tracks, recentlyPlayedIds, followedArtists, approvedTracks, earlyBadges]);
 
   // PWA Kurulum (beforeinstallprompt) ve ?artist= Link-in-Bio derin bağlantısı
   useEffect(() => {
@@ -1161,6 +1356,12 @@ export default function App() {
         return;
       } else if (h === '/settings') {
         setTab('ayarlar');
+        return;
+      } else if (h === '/arena') {
+        setTab('arena');
+        return;
+      } else if (h === '/quiz') {
+        setTab('quiz');
         return;
       } else if (h === '' || h === '/') {
         setSelectedArtist(null);
@@ -1256,12 +1457,21 @@ export default function App() {
         followedArtists: data.followedArtists,
         recentlyPlayedIds: data.recentlyPlayedIds,
         playlists: data.playlists,
+        earlyBadges: data.earlyBadges || [],
         artistProfiles: data.artistProfiles || {},
         myProfile: data.myProfile || {},
       });
       lastSyncedJsonRef.current = serialized;
       cloudReadyRef.current = true;
       hydrateFromCloud(data);
+      if (Array.isArray(data.earlyBadges) && data.earlyBadges.length > 0) {
+        setEarlyBadges((prev) => {
+          const map = new Map<string, EarlyDiscovererBadge>();
+          for (const b of data.earlyBadges || []) map.set(b.trackId, b);
+          for (const b of prev) if (!map.has(b.trackId)) map.set(b.trackId, b);
+          return Array.from(map.values()).slice(0, 20);
+        });
+      }
       setSyncStatus('synced');
     });
     const readyTimer = window.setTimeout(() => {
@@ -1307,6 +1517,7 @@ export default function App() {
       followedArtists,
       recentlyPlayedIds,
       playlists,
+      earlyBadges,
       artistProfiles,
       myProfile,
     };
@@ -1325,7 +1536,7 @@ export default function App() {
     }, 600);
 
     return () => window.clearTimeout(timer);
-  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists, artistProfiles, myProfile]);
+  }, [cloudUser, likedTrackIds, followedArtists, recentlyPlayedIds, playlists, earlyBadges, artistProfiles, myProfile]);
 
   const handleGoogleSignIn = async () => {
     setAuthBusy(true);
@@ -1349,6 +1560,8 @@ export default function App() {
       synthRef.current?.stop();
       await signOutUser();
       resetUserSession();
+      setEarlyBadges([]);
+      setUnlockedDemoTrackId(null);
       setSelectedArtist(null);
       setOnlyFollowing(false);
       setProfileOpen(false);
@@ -1609,13 +1822,35 @@ export default function App() {
               prev.connect(f);
               prev = f;
             }
-            prev.connect(panner);
+            const fxInit = getFxAudioSettings(audioFxPreset, playbackRate);
+            const reverbDryGain = ctx.createGain();
+            reverbDryGain.gain.value = fxInit.reverbDry;
+            const reverbWetGain = ctx.createGain();
+            reverbWetGain.gain.value = fxInit.reverbWet;
+            const convolver = ctx.createConvolver();
+            convolver.buffer = createStudioReverbBuffer(ctx);
+            prev.connect(reverbDryGain);
+            reverbDryGain.connect(panner);
+            prev.connect(convolver);
+            convolver.connect(reverbWetGain);
+            reverbWetGain.connect(panner);
+
             const analyser = ctx.createAnalyser();
             analyser.fftSize = 256;
             analyser.smoothingTimeConstant = 0.8;
             panner.connect(analyser);
             analyser.connect(ctx.destination);
-            spatialNodesRef.current = { panner, bass, treble, eqNodes, analyser, dryGain, karaokeGain };
+            spatialNodesRef.current = {
+              panner,
+              bass,
+              treble,
+              eqNodes,
+              analyser,
+              dryGain,
+              karaokeGain,
+              reverbDryGain,
+              reverbWetGain,
+            };
           } catch {}
         }
 
@@ -1639,8 +1874,10 @@ export default function App() {
           audio.currentTime = 0;
           setCurrentTime(0);
         }
+        const fxPlay = getFxAudioSettings(audioFxPreset, playbackRate);
         audio.volume = crossfadeEnabled ? 0.05 : volume;
-        audio.playbackRate = playbackRate;
+        audio.playbackRate = fxPlay.rate;
+        applyPitchPreservation(audio, fxPlay.preservesPitch);
         audio.play().then(() => {
           if (!crossfadeEnabled || cancelled) return;
           let step = 0;
@@ -1675,6 +1912,7 @@ export default function App() {
     } else {
       setCurrentTime(0);
       playTrack(track.id);
+      maybeAwardEarlyBadge(track);
       if (track.isUserUploaded && cloudUser) {
         incrementCommunityPlayCount(track.id).catch(() => {});
       }
@@ -1691,8 +1929,8 @@ export default function App() {
     }
   };
 
-  const handleShare = (trackId: string) => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?track=${trackId}`;
+  const handleShare = (trackId: string, demoToken?: string) => {
+    const shareUrl = buildShareTrackUrl(trackId, demoToken);
     navigator.clipboard?.writeText(shareUrl).catch(() => {});
     setCopiedId(trackId);
     setTimeout(() => setCopiedId(null), 1800);
@@ -2473,6 +2711,20 @@ export default function App() {
                   onClick: () => handleNavigateTab('trendler'),
                 },
                 {
+                  key: 'arena',
+                  label: lang === 'en' ? '1v1 Battle' : '1v1 Düello',
+                  icon: Swords,
+                  active: tab === 'arena',
+                  onClick: () => handleNavigateTab('arena'),
+                },
+                {
+                  key: 'quiz',
+                  label: lang === 'en' ? '5s Quiz' : '5 Sn Quiz',
+                  icon: Headphones,
+                  active: tab === 'quiz',
+                  onClick: () => handleNavigateTab('quiz'),
+                },
+                {
                   key: 'begenilenler',
                   label: lang === 'en' ? 'Liked Songs' : 'Beğenilenler',
                   icon: Heart,
@@ -2719,6 +2971,8 @@ export default function App() {
               ['kesfet', lang === 'en' ? 'Discover' : 'Keşfet', Compass],
               ['reels', 'Reels', Film],
               ['trendler', lang === 'en' ? 'Charts' : 'Trendler', TrendingUp],
+              ['arena', lang === 'en' ? '1v1 Battle' : '1v1 Düello', Swords],
+              ['quiz', lang === 'en' ? '5s Quiz' : '5 Sn Quiz', Headphones],
               ['kutuphane', lang === 'en' ? 'Library' : 'Kütüphane', Heart],
               ['kuyruk', lang === 'en' ? 'Queue' : 'Kuyruk', ListOrdered],
               ['listeler', lang === 'en' ? 'Playlists' : 'Listeler', ListMusic],
@@ -2745,6 +2999,13 @@ export default function App() {
         </div>
 
         {/* 1A. SESLİ NAKARAT REELS & VİDEO PERFORMANS */}
+        <Suspense
+          fallback={
+            <div className="flex min-h-[240px] items-center justify-center text-xs text-neutral-500">
+              {lang === 'en' ? 'Loading...' : 'Yükleniyor...'}
+            </div>
+          }
+        >
         {tab === 'reels' && (
           <ReelsView
             tracks={[
@@ -2779,15 +3040,15 @@ export default function App() {
               if (isPlaying) togglePlayPause();
             }}
             onTogglePlayPause={togglePlayPause}
-            onToggleLike={toggleLike}
+            onToggleLike={handleLikeTrack}
             onToggleFollow={toggleFollowArtist}
             onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
             onCopyLink={(tr) => {
-              const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
+              const url = buildShareTrackUrl(tr.id, tr.demoToken);
               navigator.clipboard?.writeText(url).catch(() => {});
               showToast(
                 'success',
-                lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
+                lang === 'en' ? 'Share link copied!' : 'Paylaşım bağlantısı kopyalandı!'
               );
             }}
             onOpenDetail={(tr) => {
@@ -2862,8 +3123,54 @@ export default function App() {
               const first = tracks.find((tr) => tr.id === ids[0]);
               if (first) handleTrackPlayClick(first);
             }}
-            onToggleLike={toggleLike}
+            onToggleLike={handleLikeTrack}
             onSelectArtist={(artist) => openArtistProfile(artist)}
+          />
+        )}
+
+        {/* 1C. HAFTALIK 1v1 ŞARKI & BEAT DÜELLOSU */}
+        {tab === 'arena' && (
+          <BattleArenaPage
+            tracks={approvedTracks}
+            activeTrackId={activeTrackId}
+            isPlaying={isPlaying}
+            currentUserUid={cloudUser?.uid}
+            darkMode={darkMode}
+            lang={lang}
+            onPlayTrack={handleTrackPlayClick}
+            onSelectArtist={(artist) => openArtistProfile(artist)}
+            onRequireSignIn={handleGoogleSignIn}
+            onShowToast={showToast}
+            onBack={() => handleNavigateTab('kesfet')}
+          />
+        )}
+
+        {/* 1D. 5 SANİYEDE BİL MÜZİK YARIŞMASI */}
+        {tab === 'quiz' && (
+          <MusicQuizPage
+            tracks={approvedTracks}
+            darkMode={darkMode}
+            lang={lang}
+            onPlaySnippet={(tr, startSec) => {
+              if (activeTrackId !== tr.id) {
+                setCurrentTime(startSec);
+                playTrack(tr.id);
+                window.setTimeout(() => handleSeek(startSec), 320);
+              } else {
+                handleSeek(startSec);
+                if (!isPlaying) setIsPlaying(true);
+              }
+            }}
+            onStopSnippet={() => {
+              if (htmlAudioRef.current) htmlAudioRef.current.pause();
+              synthRef.current?.stop();
+              setIsPlaying(false);
+            }}
+            onPlayFullTrack={(tr) => {
+              handleTrackPlayClick(tr);
+              setNowPlayingOpen(true);
+            }}
+            onBack={() => handleNavigateTab('kesfet')}
           />
         )}
 
@@ -3425,9 +3732,18 @@ export default function App() {
           </section>
         )}
 
-        {/* AYRI SAYFA: ALBÜM / PARÇA DETAY */}
+        {/* AYRI SAYFA: ALBÜM / PARÇA DETAY (Gizli Demo dahil) */}
         {tab === 'album' && (() => {
-          const detailTrack = approvedTracks.find((tr) => tr.id === selectedDetailTrackId);
+          const detailTrack =
+            approvedTracks.find((tr) => tr.id === selectedDetailTrackId) ||
+            tracks.find(
+              (tr) =>
+                tr.id === selectedDetailTrackId &&
+                tr.isUnlistedDemo &&
+                (unlockedDemoTrackId === tr.id ||
+                  isAdmin ||
+                  Boolean(cloudUser?.uid && tr.ownerUid === cloudUser.uid))
+            );
           if (!detailTrack) {
             return (
               <section className={`rounded-2xl border p-8 text-center ${cardCls}`}>
@@ -3454,7 +3770,7 @@ export default function App() {
             <section className="space-y-4">
               <TrackDetailView
                 track={detailTrack}
-                allTracks={approvedTracks}
+                allTracks={detailTrack.isUnlistedDemo ? [detailTrack] : approvedTracks}
                 activeTrackId={activeTrackId}
                 isPlaying={isPlaying}
                 currentTime={currentTime}
@@ -3479,18 +3795,24 @@ export default function App() {
                 onPrev={handlePrevTrack}
                 onNext={handleNextTrack}
                 onToggleShuffle={toggleShuffle}
-                onToggleLike={toggleLike}
+                onToggleLike={handleLikeTrack}
                 onOpenRepost={(tr) => {
                   setRepostTarget(tr);
                   setRepostNote('');
                 }}
                 onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
                 onCopyLink={(tr) => {
-                  const url = `https://ozsound.com/?track=${encodeURIComponent(tr.id)}`;
+                  const url = buildShareTrackUrl(tr.id, tr.demoToken);
                   navigator.clipboard?.writeText(url).catch(() => {});
                   showToast(
                     'success',
-                    lang === 'en' ? 'Track link copied!' : 'Parça bağlantısı kopyalandı!'
+                    tr.isUnlistedDemo
+                      ? lang === 'en'
+                        ? 'Private demo link copied!'
+                        : 'Özel demo linki kopyalandı!'
+                      : lang === 'en'
+                        ? 'Share link copied!'
+                        : 'Paylaşım bağlantısı kopyalandı!'
                   );
                 }}
                 onSelectArtist={(artistName) => openArtistProfile(artistName)}
@@ -3620,6 +3942,20 @@ export default function App() {
                   );
                   if (!pub || pub.uid === cloudUser.uid) return null;
                   return computeTasteMatch(myTasteProfile, pub.tasteProfile, lang);
+                })()}
+                earlyBadges={(() => {
+                  const isMine = Boolean(
+                    cloudUser &&
+                      normalizeArtistKey(myProfile.displayName || cloudUser.displayName || '') ===
+                        normalizeArtistKey(selectedArtist)
+                  );
+                  if (isMine) return earlyBadges;
+                  const pub = publicProfiles.find(
+                    (p) =>
+                      normalizeArtistKey(p.displayName) ===
+                      normalizeArtistKey(selectedArtist)
+                  );
+                  return pub?.earlyBadges ?? [];
                 })()}
                 onMessageClick={(() => {
                   if (!cloudUser) return undefined;
@@ -3762,6 +4098,8 @@ export default function App() {
                 finalTrack = {
                   ...finalTrack,
                   hasCloudAudio: pre.hasCloudAudio,
+                  audioUrl: pre.r2AudioUrl || finalTrack.audioUrl,
+                  audioType: pre.r2AudioUrl ? 'static' : finalTrack.audioType,
                   ownerUid: cloudUser.uid,
                   moderationStatus: initialStatus,
                 };
@@ -3790,12 +4128,29 @@ export default function App() {
                   autoSyncedLyricIdsRef.current.add(track.id);
                 }
 
-                onStatus(isAdmin ? 'Parça yayınlanıyor...' : 'Parça incelemeye gönderiliyor...');
+                onStatus(
+                  finalTrack.isUnlistedDemo
+                    ? 'Gizli demo hazırlanıyor...'
+                    : isAdmin
+                      ? 'Parça yayınlanıyor...'
+                      : 'Parça incelemeye gönderiliyor...'
+                );
                 await publishCommunityTrack(finalTrack, null, pre);
               }
               setCurrentTime(0);
               publishTrack(finalTrack);
-              if (!isAdmin) {
+              if (finalTrack.isUnlistedDemo) {
+                const demoUrl = buildShareTrackUrl(finalTrack.id, finalTrack.demoToken);
+                navigator.clipboard?.writeText(demoUrl).catch(() => {});
+                setUnlockedDemoTrackId(finalTrack.id);
+                showToast(
+                  'success',
+                  lang === 'en'
+                    ? 'Private demo ready! Invite link copied to clipboard.'
+                    : 'Gizli demo hazır! Özel davet linki panoya kopyalandı.'
+                );
+                window.setTimeout(() => openAlbumPage(finalTrack.id), 150);
+              } else if (!isAdmin) {
                 showToast(
                   'success',
                   `"${finalTrack.title}" incelemeye gönderildi! Telif ve kalite onayından sonra herkese açık yayınlanacak.`
@@ -4911,20 +5266,29 @@ export default function App() {
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{t.title}</span>
-                          {(t.moderationStatus ?? 'approved') === 'approved' && (
+                          <button
+                            type="button"
+                            onClick={() => openAlbumPage(t.id)}
+                            className="cursor-pointer font-medium hover:text-[#ff5500]"
+                          >
+                            {t.title}
+                          </button>
+                          {t.isUnlistedDemo ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/15 px-2 py-0.5 text-[10px] font-semibold text-[#ff5500]">
+                              <Lock className="h-2.5 w-2.5" />
+                              Gizli Demo
+                            </span>
+                          ) : (t.moderationStatus ?? 'approved') === 'approved' ? (
                             <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                              ✓ Yayında
+                              Yayında
                             </span>
-                          )}
-                          {t.moderationStatus === 'pending' && (
+                          ) : t.moderationStatus === 'pending' ? (
                             <span className="rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
-                              ⏳ İnceleme Bekliyor
+                              İnceleme Bekliyor
                             </span>
-                          )}
-                          {t.moderationStatus === 'rejected' && (
+                          ) : (
                             <span className="rounded-full border border-red-500/35 bg-red-500/15 px-2 py-0.5 text-[10px] font-semibold text-red-400">
-                              ✕ Reddedildi
+                              Reddedildi
                             </span>
                           )}
                         </div>
@@ -4938,6 +5302,25 @@ export default function App() {
                         )}
                       </div>
                       <div className="flex items-center gap-1">
+                        {t.isUnlistedDemo && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = buildShareTrackUrl(t.id, t.demoToken);
+                              navigator.clipboard?.writeText(url).catch(() => {});
+                              showToast(
+                                'success',
+                                lang === 'en'
+                                  ? 'Private demo link copied!'
+                                  : 'Özel demo linki kopyalandı!'
+                              );
+                            }}
+                            title={lang === 'en' ? 'Copy Private Demo Link' : 'Özel Demo Linkini Kopyala'}
+                            className="cursor-pointer rounded-full border border-[#ff5500]/40 bg-[#ff5500]/12 px-2.5 py-1 text-[11px] font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
+                          >
+                            {lang === 'en' ? 'Copy Link' : 'Demo Linki'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setEditingTrack(t)}
@@ -4962,6 +5345,7 @@ export default function App() {
             </div>
           </section>
         )}
+        </Suspense>
         </main>
 
         {/* Referans 2A: Tam Yükseklik Mat Sağ Sütun — Bağımsız Kaydırmalı Şu An Çalıyor (Tablet lg: ve Masaüstü xl:) */}
@@ -5207,6 +5591,7 @@ export default function App() {
         }}
       />
 
+      <Suspense fallback={null}>
       <NowPlayingModal
         isOpen={nowPlayingOpen}
         darkMode={darkMode}
@@ -5224,6 +5609,7 @@ export default function App() {
         isPlaying={isPlaying}
         currentTime={currentTime}
         spatialMode={spatialMode}
+        audioFxPreset={audioFxPreset}
         shuffle={shuffle}
         repeatOne={repeatOne}
         volume={volume}
@@ -5247,12 +5633,13 @@ export default function App() {
         onPrev={handlePrevTrack}
         onNext={handleNextTrack}
         onSeek={handleSeek}
-        onToggleLike={toggleLike}
+        onToggleLike={handleLikeTrack}
         onToggleShuffle={toggleShuffle}
         onToggleRepeatOne={toggleRepeatOne}
         onVolumeChange={setVolume}
         onPlayTrack={handleTrackPlayClick}
         onSpatialModeChange={setSpatialMode}
+        onAudioFxChange={setAudioFxPreset}
         onOpenStoryShare={(t) => setStoryTrack(t)}
         onSaveSyncedLyrics={(trackId, syncedLyrics) => {
           updateTrack(trackId, { lyrics: syncedLyrics });
@@ -5294,7 +5681,7 @@ export default function App() {
         onPrev={handlePrevTrack}
         onNext={handleNextTrack}
         onSeek={handleSeek}
-        onToggleLike={toggleLike}
+        onToggleLike={handleLikeTrack}
         onToggleShuffle={toggleShuffle}
         onToggleRepeatOne={toggleRepeatOne}
         onPlayTrack={handleTrackPlayClick}
@@ -5468,6 +5855,7 @@ export default function App() {
         }}
         onClose={() => setRoomModalOpen(false)}
       />
+      </Suspense>
 
       {/* iOS, Windows & Android Ana Ekrana Ekle Rehber Penceresi */}
       {installGuideOpen && (
@@ -5972,7 +6360,7 @@ export default function App() {
         onSpatialModeChange={setSpatialMode}
         onPlaybackRateChange={setPlaybackRate}
         onSleepTimerChange={setSleepMinutesLeft}
-        onToggleLike={toggleLike}
+        onToggleLike={handleLikeTrack}
         onOpenNowPlaying={() => setNowPlayingOpen(true)}
         onOpenCarMode={() => setCarModeOpen(true)}
       />
