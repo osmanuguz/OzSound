@@ -1,18 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  Bell,
   Calendar,
+  CalendarClock,
   Camera,
   Check,
+  Crown,
   ExternalLink,
   Image as ImageIcon,
   Link2,
   MapPin,
+  Megaphone,
   MessageCircle,
   Pencil,
   Play,
   Plus,
   Repeat2,
+  Send,
   Sparkles,
   Trash2,
   UserCheck,
@@ -23,7 +28,7 @@ import type { EarlyDiscovererBadge, Playlist, Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { AppLang } from '../lib/i18n';
-import type { CloudRepost } from '../lib/cloudSync';
+import type { CloudArtistBroadcast, CloudRepost } from '../lib/cloudSync';
 import type { TasteMatchResult } from '../lib/tasteMatch';
 import { CATALOG_ARTIST_PROFILES } from '../data/catalogTracks';
 
@@ -120,6 +125,14 @@ interface ArtistProfilePanelProps {
   isMutualFollow?: boolean;
   tasteMatch?: TasteMatchResult | null;
   earlyBadges?: EarlyDiscovererBadge[];
+  broadcasts?: CloudArtistBroadcast[];
+  onPublishBroadcast?: (text: string) => Promise<void>;
+  onDeleteBroadcast?: (id: string) => Promise<void>;
+  topSupporters?: { name: string; score: number; detail: string }[];
+  upcomingTracks?: Track[];
+  preSavedTrackIds?: Set<string>;
+  preSaveCounts?: Record<string, number>;
+  onTogglePreSave?: (track: Track) => void;
   onMessageClick?: () => void;
   onPlayTrack: (track: Track) => void;
   onPlayPlaylist?: (playlistId: string) => void;
@@ -153,6 +166,14 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   isMutualFollow = false,
   tasteMatch = null,
   earlyBadges = [],
+  broadcasts = [],
+  onPublishBroadcast,
+  onDeleteBroadcast,
+  topSupporters = [],
+  upcomingTracks = [],
+  preSavedTrackIds,
+  preSaveCounts = {},
+  onTogglePreSave,
   onMessageClick,
   onPlayTrack,
   onPlayPlaylist,
@@ -231,6 +252,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   const [eventDate, setEventDate] = useState('');
   const [eventCity, setEventCity] = useState('');
   const [eventVenue, setEventVenue] = useState('');
+  const [broadcastDraft, setBroadcastDraft] = useState('');
+  const [broadcastBusy, setBroadcastBusy] = useState(false);
   const events: ArtistEvent[] =
     customProfile?.events && customProfile.events.length > 0
       ? customProfile.events
@@ -936,8 +959,201 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
           )}
         </div>
 
-        {/* SAĞ SÜTUN (%35): İlk 50 Keşifçi + Öne Çıkan Parça + Konser & Sahne Takvimi */}
+        {/* SAĞ SÜTUN (%35): Yakında (Pre-Save) + Duyuru Kanalı + En Büyük Destekçiler + İlk 50 + Öne Çıkan + Konser */}
         <div className="space-y-4 lg:col-span-4">
+          {upcomingTracks.length > 0 && (
+            <div
+              className={`rounded-2xl border p-4 ${
+                darkMode
+                  ? 'border-[#ff5500]/35 bg-[#131316]'
+                  : 'border-[#ff5500]/35 bg-orange-50/40'
+              }`}
+            >
+              <div className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ff5500]">
+                <CalendarClock className="h-3.5 w-3.5" />
+                {isEn ? 'Coming Soon · Pre-Save' : 'Yakında Çıkıyor · Pre-Save'}
+              </div>
+              <div className="space-y-2.5">
+                {upcomingTracks.map((up) => {
+                  const saved = Boolean(preSavedTrackIds?.has(up.id));
+                  const cnt = preSaveCounts[up.id] || 0;
+                  const diffMs = Math.max(0, (up.releaseAtMs || 0) - Date.now());
+                  const days = Math.floor(diffMs / 86400000);
+                  const hrs = Math.floor((diffMs % 86400000) / 3600000);
+                  const mins = Math.floor((diffMs % 3600000) / 60000);
+                  return (
+                    <div
+                      key={`up-${up.id}`}
+                      className={`rounded-xl border p-3 ${
+                        darkMode ? 'border-[#242429] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
+                      }`}
+                    >
+                      <div className="truncate text-xs font-bold">{up.title}</div>
+                      <div className={`mt-0.5 text-[11px] ${mutedCls}`}>
+                        {days > 0 ? `${days}g ` : ''}
+                        {hrs}s {mins}dk · {cnt} Pre-Save
+                      </div>
+                      {onTogglePreSave && (
+                        <button
+                          type="button"
+                          onClick={() => onTogglePreSave(up)}
+                          className={`mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                            saved
+                              ? 'border border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
+                              : 'bg-[#ff5500] text-white hover:brightness-110'
+                          }`}
+                        >
+                          <Bell className="h-3 w-3" />
+                          {saved
+                            ? isEn
+                              ? 'Pre-Saved'
+                              : 'Pre-Save Yapıldı'
+                            : isEn
+                              ? 'Pre-Save'
+                              : 'Pre-Save / Hatırlat'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!isListenerProfile && (broadcasts.length > 0 || (canEdit && onPublishBroadcast)) && (
+            <div
+              className={`rounded-2xl border p-4 ${
+                darkMode
+                  ? 'border-[#242429] bg-[#131316]'
+                  : 'border-neutral-200 bg-neutral-50'
+              }`}
+            >
+              <div className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ff5500]">
+                <Megaphone className="h-3.5 w-3.5" />
+                {isEn ? 'Backstage Broadcasts' : 'Sahne Arkası Duyuru Kanalı'}
+              </div>
+              {canEdit && onPublishBroadcast && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!broadcastDraft.trim() || broadcastBusy) return;
+                    setBroadcastBusy(true);
+                    try {
+                      await onPublishBroadcast(broadcastDraft.trim());
+                      setBroadcastDraft('');
+                    } finally {
+                      setBroadcastBusy(false);
+                    }
+                  }}
+                  className="mb-3 flex gap-2"
+                >
+                  <input
+                    type="text"
+                    maxLength={280}
+                    value={broadcastDraft}
+                    onChange={(e) => setBroadcastDraft(e.target.value)}
+                    placeholder={
+                      isEn
+                        ? 'Post an announcement to followers...'
+                        : 'Takipçilerine duyuru bırak...'
+                    }
+                    className={inputCls}
+                  />
+                  <button
+                    type="submit"
+                    disabled={broadcastBusy || !broadcastDraft.trim()}
+                    className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#ff5500] px-3 text-white disabled:opacity-40"
+                    aria-label={isEn ? 'Send' : 'Gönder'}
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </form>
+              )}
+              {broadcasts.length === 0 ? (
+                <p className={`text-xs ${mutedCls}`}>
+                  {isEn
+                    ? 'No backstage announcements yet.'
+                    : 'Henüz sahne arkası duyurusu paylaşılmamış.'}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {broadcasts.slice(0, 5).map((bc) => (
+                    <div
+                      key={bc.id}
+                      className={`rounded-xl border px-3 py-2.5 text-xs ${
+                        darkMode ? 'border-[#242429] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="leading-relaxed">{bc.text}</p>
+                        {onDeleteBroadcast && (isAdmin || (currentUserUid && bc.uid === currentUserUid)) && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteBroadcast(bc.id)}
+                            className="shrink-0 cursor-pointer text-neutral-500 hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className={`mt-1 text-[10px] ${mutedCls}`}>
+                        {bc.createdAtMs
+                          ? new Date(bc.createdAtMs).toLocaleDateString('tr-TR', {
+                              day: '2-digit',
+                              month: 'short',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {!isListenerProfile && topSupporters.length > 0 && (
+            <div
+              className={`rounded-2xl border p-4 ${
+                darkMode
+                  ? 'border-[#242429] bg-[#131316]'
+                  : 'border-neutral-200 bg-neutral-50'
+              }`}
+            >
+              <div className="mb-3 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#ff5500]">
+                <Crown className="h-3.5 w-3.5" />
+                {isEn ? 'Top Supporters' : 'En Büyük Destekçiler'}
+              </div>
+              <div className="space-y-2">
+                {topSupporters.slice(0, 3).map((sup, idx) => (
+                  <div
+                    key={`sup-${sup.name}`}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${
+                      darkMode ? 'border-[#242429] bg-[#0B0B0D]' : 'border-neutral-200 bg-white'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-black ${
+                        idx === 0
+                          ? 'bg-[#ff5500] text-white'
+                          : darkMode
+                            ? 'bg-[#18181C] text-neutral-300'
+                            : 'bg-neutral-200 text-neutral-700'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-bold">{sup.name}</div>
+                      <div className={`truncate text-[10.5px] ${mutedCls}`}>{sup.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {earlyBadges.length > 0 && (
             <div
               className={`rounded-2xl border p-4 ${

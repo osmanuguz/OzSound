@@ -5,6 +5,7 @@ import {
   ArrowUp,
   BarChart3,
   Bell,
+  CalendarClock,
   Check,
   Cloud,
   Code2,
@@ -65,6 +66,7 @@ import {
   checkListeningRoomExists,
   createCollabPost,
   createOrUpdateListeningRoom,
+  deleteArtistBroadcast,
   deleteCollabPost,
   deleteCommunityRepost,
   deleteCommunityTrack,
@@ -76,15 +78,19 @@ import {
   isAdminEmail,
   moderateCommunityTrack,
   normalizeArtistKey,
+  publishArtistBroadcast,
   publishCommunityComment,
   publishCommunityRepost,
   publishCommunityTrack,
   publishPublicProfile,
   publishVerifiedArtist,
+  removeListeningRoomSuggestion,
   saveCloudLibrary,
   sendListeningRoomMessage,
+  sendListeningRoomReaction,
   signInWithGoogle,
   signOutUser,
+  subscribeArtistBroadcasts,
   subscribeAuth,
   subscribeCloudFollowerCounts,
   subscribeCloudLibrary,
@@ -94,12 +100,18 @@ import {
   subscribeCommunityTracks,
   subscribeDirectChats,
   subscribeListeningRoom,
+  subscribePreSaves,
   subscribePublicProfiles,
   subscribeVerifiedArtists,
+  suggestTrackToListeningRoom,
   toggleCloudArtistFollow,
+  togglePreSave,
   updateCommunityTrack,
   uploadCommunityAudioChunks,
+  voteListeningRoomSuggestion,
+  type CloudArtistBroadcast,
   type CloudFollowEvent,
+  type CloudPreSave,
   type CloudRepost,
   type DirectChatThread,
   type PublicAccountProfile,
@@ -170,6 +182,12 @@ const BattleArenaPage = lazy(() =>
 );
 const MusicQuizPage = lazy(() =>
   import('./components/MusicQuizPage').then((m) => ({ default: m.MusicQuizPage }))
+);
+const MusicDnaPage = lazy(() =>
+  import('./components/MusicDnaPage').then((m) => ({ default: m.MusicDnaPage }))
+);
+const LyricPosterModal = lazy(() =>
+  import('./components/LyricPosterModal').then((m) => ({ default: m.LyricPosterModal }))
 );
 
 const EARLY_BADGES_STORAGE_KEY = 'ozsound-early-badges-v1';
@@ -243,6 +261,7 @@ type NavTab =
   | 'trendler'
   | 'arena'
   | 'quiz'
+  | 'dna'
   | 'kutuphane'
   | 'kuyruk'
   | 'listeler'
@@ -392,6 +411,10 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
+  const [lyricPosterTrack, setLyricPosterTrack] = useState<Track | null>(null);
+  const [preSaves, setPreSaves] = useState<CloudPreSave[]>([]);
+  const [artistBroadcasts, setArtistBroadcasts] = useState<CloudArtistBroadcast[]>([]);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
   const [qrTarget, setQrTarget] = useState<{ title: string; subtitle: string; url: string } | null>(null);
   const [detailTrackId, setDetailTrackId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -497,10 +520,81 @@ export default function App() {
       if (collabOpen) setCollabOpen(false);
     }
   }, [isListener, tab, collabOpen]);
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTickMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const approvedTracks = useMemo(
-    () => tracks.filter((t) => !t.isUnlistedDemo && (t.moderationStatus ?? 'approved') === 'approved'),
-    [tracks]
+    () =>
+      tracks.filter(
+        (t) =>
+          !t.isUnlistedDemo &&
+          (t.moderationStatus ?? 'approved') === 'approved' &&
+          (!t.releaseAtMs || t.releaseAtMs <= nowTickMs)
+      ),
+    [tracks, nowTickMs]
   );
+  const upcomingTracks = useMemo(
+    () =>
+      tracks
+        .filter(
+          (t) =>
+            !t.isUnlistedDemo &&
+            (t.moderationStatus ?? 'approved') === 'approved' &&
+            Boolean(t.releaseAtMs && t.releaseAtMs > nowTickMs)
+        )
+        .sort((a, b) => (a.releaseAtMs || 0) - (b.releaseAtMs || 0)),
+    [tracks, nowTickMs]
+  );
+  const preSaveCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const ps of preSaves) {
+      counts[ps.trackId] = (counts[ps.trackId] || 0) + 1;
+    }
+    return counts;
+  }, [preSaves]);
+  const myPreSavedIds = useMemo(() => {
+    const set = new Set<string>();
+    if (!cloudUser) return set;
+    for (const ps of preSaves) {
+      if (ps.uid === cloudUser.uid) set.add(ps.trackId);
+    }
+    return set;
+  }, [preSaves, cloudUser]);
+
+  const handleTogglePreSave = async (tr: Track) => {
+    if (!cloudUser) {
+      handleGoogleSignIn();
+      showToast(
+        'error',
+        lang === 'en' ? 'Sign in to Pre-Save upcoming tracks.' : 'Pre-Save için önce giriş yap.'
+      );
+      return;
+    }
+    const already = myPreSavedIds.has(tr.id);
+    try {
+      await togglePreSave({
+        trackId: tr.id,
+        trackTitle: tr.title,
+        artist: tr.artist,
+        releaseAtMs: tr.releaseAtMs || Date.now(),
+        save: !already,
+      });
+      showToast(
+        'success',
+        !already
+          ? lang === 'en'
+            ? `Pre-Saved "${tr.title}"!`
+            : `"${tr.title}" için Pre-Save kaydedildi!`
+          : lang === 'en'
+            ? 'Pre-Save removed.'
+            : 'Pre-Save kaldırıldı.'
+      );
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Pre-Save başarısız.');
+    }
+  };
   const pendingTracks = useMemo(
     () => tracks.filter((t) => !t.isUnlistedDemo && t.moderationStatus === 'pending'),
     [tracks]
@@ -797,6 +891,8 @@ export default function App() {
       pushHashRoute('/arena');
     } else if (nextTab === 'quiz') {
       pushHashRoute('/quiz');
+    } else if (nextTab === 'dna') {
+      pushHashRoute('/dna');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1224,6 +1320,12 @@ export default function App() {
     const unsubPublicProfiles = subscribePublicProfiles((profiles) => {
       setPublicProfiles(profiles);
     });
+    const unsubPreSaves = subscribePreSaves((list) => {
+      setPreSaves(list);
+    });
+    const unsubBroadcasts = subscribeArtistBroadcasts((list) => {
+      setArtistBroadcasts(list);
+    });
     return () => {
       unsubAuth();
       unsubComments();
@@ -1233,6 +1335,8 @@ export default function App() {
       unsubFollows();
       unsubVerified();
       unsubPublicProfiles();
+      unsubPreSaves();
+      unsubBroadcasts();
     };
   }, [mergeCommunityComments, mergeCommunityTracks]);
 
@@ -1362,6 +1466,9 @@ export default function App() {
         return;
       } else if (h === '/quiz') {
         setTab('quiz');
+        return;
+      } else if (h === '/dna') {
+        setTab('dna');
         return;
       } else if (h === '' || h === '/') {
         setSelectedArtist(null);
@@ -2125,6 +2232,27 @@ export default function App() {
       }
     }
 
+    // 3.5. Takip edilen sanatçıların Sahne Arkası duyuruları
+    const followedKeySet = new Set(followedArtists.map((a) => normalizeArtistKey(a)));
+    for (const bc of artistBroadcasts) {
+      if (followedKeySet.has(bc.artistKey) && bc.uid !== cloudUser?.uid) {
+        items.push({
+          id: `bc-${bc.id}`,
+          kind: 'follow',
+          artistName: bc.artistName,
+          trackTitle: lang === 'en' ? 'Backstage Broadcast' : 'Sahne Arkası Duyurusu',
+          author: bc.artistName,
+          text: bc.text,
+          createdAt: bc.createdAtMs
+            ? new Date(bc.createdAtMs).toLocaleTimeString('tr-TR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : '',
+        });
+      }
+    }
+
     // 4. Yorumlar & geri bildirimler (yalnızca onaylanmış parçalardan)
     for (const t of approvedTracks) {
       for (const c of t.comments) {
@@ -2139,8 +2267,8 @@ export default function App() {
         });
       }
     }
-    return items.slice(0, 15);
-  }, [tracks, approvedTracks, reposts, cloudFollowEvents, publicProfiles, cloudUser, myProfile.displayName, lang]);
+    return items.slice(0, 18);
+  }, [tracks, approvedTracks, reposts, cloudFollowEvents, publicProfiles, artistBroadcasts, followedArtists, cloudUser, myProfile.displayName, lang]);
   const unreadNotifs = Math.max(0, notifications.length - seenNotifCount);
 
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
@@ -2725,6 +2853,13 @@ export default function App() {
                   onClick: () => handleNavigateTab('quiz'),
                 },
                 {
+                  key: 'dna',
+                  label: lang === 'en' ? 'Music DNA' : 'Müzik DNA',
+                  icon: Sparkles,
+                  active: tab === 'dna',
+                  onClick: () => handleNavigateTab('dna'),
+                },
+                {
                   key: 'begenilenler',
                   label: lang === 'en' ? 'Liked Songs' : 'Beğenilenler',
                   icon: Heart,
@@ -2973,6 +3108,7 @@ export default function App() {
               ['trendler', lang === 'en' ? 'Charts' : 'Trendler', TrendingUp],
               ['arena', lang === 'en' ? '1v1 Battle' : '1v1 Düello', Swords],
               ['quiz', lang === 'en' ? '5s Quiz' : '5 Sn Quiz', Headphones],
+              ['dna', lang === 'en' ? 'Music DNA' : 'Müzik DNA', Sparkles],
               ['kutuphane', lang === 'en' ? 'Library' : 'Kütüphane', Heart],
               ['kuyruk', lang === 'en' ? 'Queue' : 'Kuyruk', ListOrdered],
               ['listeler', lang === 'en' ? 'Playlists' : 'Listeler', ListMusic],
@@ -3174,6 +3310,23 @@ export default function App() {
           />
         )}
 
+        {/* 1E. OZSOUND MÜZİK DNA'N (ANLIK WRAPPED ÖZETİ) */}
+        {tab === 'dna' && (
+          <MusicDnaPage
+            userName={myProfile.displayName || cloudUser?.displayName || 'OzSound Dinleyicisi'}
+            tracks={approvedTracks}
+            recentlyPlayedIds={recentlyPlayedIds}
+            followedArtists={followedArtists}
+            playlists={playlists}
+            earlyBadges={earlyBadges}
+            darkMode={darkMode}
+            lang={lang}
+            onPlayTrack={handleTrackPlayClick}
+            onSelectArtist={(artist) => openArtistProfile(artist)}
+            onBack={() => handleNavigateTab('kesfet')}
+          />
+        )}
+
         {/* 1. KEŞFET (Yalnızca Ana Keşif Ekranı) */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
@@ -3310,6 +3463,85 @@ export default function App() {
                 })()}
               </div>
             )}
+
+                {/* Yakında Çıkıyor · Pre-Save & Geri Sayım Vitrini */}
+                {upcomingTracks.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#ff5500]">
+                      <CalendarClock className="h-4 w-4" />
+                      <span>
+                        {lang === 'en'
+                          ? 'Coming Soon · Pre-Save Countdown'
+                          : 'Yakında Çıkıyor · Pre-Save & Geri Sayım'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {upcomingTracks.slice(0, 4).map((up) => {
+                        const saved = myPreSavedIds.has(up.id);
+                        const cnt = preSaveCounts[up.id] || 0;
+                        const diff = Math.max(0, (up.releaseAtMs || 0) - nowTickMs);
+                        const d = Math.floor(diff / 86400000);
+                        const h = Math.floor((diff % 86400000) / 3600000);
+                        const m = Math.floor((diff % 3600000) / 60000);
+                        return (
+                          <div
+                            key={`disc-up-${up.id}`}
+                            className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 ${
+                              darkMode
+                                ? 'border-[#ff5500]/35 bg-[#131316]'
+                                : 'border-[#ff5500]/35 bg-orange-50/40'
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#242429] bg-[#0B0B0D]">
+                                {up.coverImageUrl ? (
+                                  <img
+                                    src={up.coverImageUrl}
+                                    alt={up.title}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center bg-[#ff5500]/20 text-xs font-black text-[#ff5500]">
+                                    {up.title.slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-bold">{up.title}</div>
+                                <button
+                                  type="button"
+                                  onClick={() => openArtistProfile(up.artist)}
+                                  className="truncate text-xs text-neutral-400 hover:text-[#ff5500]"
+                                >
+                                  {up.artist}
+                                </button>
+                                <div className="text-[11px] font-semibold text-[#ff5500]">
+                                  {d > 0 ? `${d}g ` : ''}
+                                  {h}s {m}dk · {cnt} Pre-Save
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePreSave(up)}
+                              className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                saved
+                                  ? 'border border-[#ff5500] bg-[#ff5500]/16 text-[#ff5500]'
+                                  : 'bg-[#ff5500] text-white hover:brightness-110'
+                              }`}
+                            >
+                              {saved
+                                ? lang === 'en'
+                                  ? 'Saved'
+                                  : 'Kaydedildi'
+                                : 'Pre-Save'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
             {/* Referans 2A: Öne Çıkan Parçalar 4 Sütunlu Kare Kapak Vitrini */}
             <div className="space-y-4">
@@ -3800,6 +4032,7 @@ export default function App() {
                   setRepostTarget(tr);
                   setRepostNote('');
                 }}
+                onOpenLyricPoster={(tr) => setLyricPosterTrack(tr)}
                 onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
                 onCopyLink={(tr) => {
                   const url = buildShareTrackUrl(tr.id, tr.demoToken);
@@ -3957,6 +4190,79 @@ export default function App() {
                   );
                   return pub?.earlyBadges ?? [];
                 })()}
+                broadcasts={artistBroadcasts.filter(
+                  (bc) => bc.artistKey === normalizeArtistKey(selectedArtist)
+                )}
+                onPublishBroadcast={async (text) => {
+                  await publishArtistBroadcast({ artistName: selectedArtist, text });
+                  showToast(
+                    'success',
+                    lang === 'en'
+                      ? 'Announcement sent to your followers!'
+                      : 'Sahne arkası duyurun paylaşıldı!'
+                  );
+                }}
+                onDeleteBroadcast={async (id) => {
+                  await deleteArtistBroadcast(id);
+                  showToast(
+                    'success',
+                    lang === 'en' ? 'Announcement removed.' : 'Duyuru silindi.'
+                  );
+                }}
+                topSupporters={(() => {
+                  const key = normalizeArtistKey(selectedArtist);
+                  const scores = new Map<string, { score: number; actions: string[] }>();
+                  const bump = (name: string, pts: number, label: string) => {
+                    const clean = name.trim();
+                    if (!clean || normalizeArtistKey(clean) === key) return;
+                    const prev = scores.get(clean) || { score: 0, actions: [] };
+                    prev.score += pts;
+                    if (!prev.actions.includes(label)) prev.actions.push(label);
+                    scores.set(clean, prev);
+                  };
+                  const artistTrackIds = new Set(
+                    approvedTracks
+                      .filter((t) => normalizeArtistKey(t.artist) === key)
+                      .map((t) => t.id)
+                  );
+                  for (const tr of approvedTracks) {
+                    if (!artistTrackIds.has(tr.id)) continue;
+                    for (const c of tr.comments) {
+                      bump(c.author, 2, lang === 'en' ? 'Comment' : 'Yorum');
+                    }
+                  }
+                  for (const rp of reposts) {
+                    if (artistTrackIds.has(rp.trackId)) {
+                      bump(rp.authorName, 4, lang === 'en' ? 'Repost' : 'Tekrar Paylaşım');
+                    }
+                  }
+                  for (const p of publicProfiles) {
+                    const matchedEarly = (p.earlyBadges || []).filter(
+                      (b) => normalizeArtistKey(b.artist) === key
+                    );
+                    if (matchedEarly.length > 0) {
+                      bump(
+                        p.displayName,
+                        5 * matchedEarly.length,
+                        lang === 'en' ? 'Early 50' : 'İlk 50 Keşifçi'
+                      );
+                    }
+                  }
+                  return Array.from(scores.entries())
+                    .sort((a, b) => b[1].score - a[1].score)
+                    .slice(0, 3)
+                    .map(([name, info]) => ({
+                      name,
+                      score: info.score,
+                      detail: info.actions.slice(0, 2).join(' · '),
+                    }));
+                })()}
+                upcomingTracks={upcomingTracks.filter(
+                  (t) => normalizeArtistKey(t.artist) === normalizeArtistKey(selectedArtist)
+                )}
+                preSavedTrackIds={myPreSavedIds}
+                preSaveCounts={preSaveCounts}
+                onTogglePreSave={handleTogglePreSave}
                 onMessageClick={(() => {
                   if (!cloudUser) return undefined;
                   const pub = publicProfiles.find(
@@ -5641,6 +5947,7 @@ export default function App() {
         onSpatialModeChange={setSpatialMode}
         onAudioFxChange={setAudioFxPreset}
         onOpenStoryShare={(t) => setStoryTrack(t)}
+        onOpenLyricPoster={(t) => setLyricPosterTrack(t)}
         onSaveSyncedLyrics={(trackId, syncedLyrics) => {
           updateTrack(trackId, { lyrics: syncedLyrics });
           if (cloudUser) {
@@ -5691,6 +5998,13 @@ export default function App() {
         track={storyTrack}
         darkMode={darkMode}
         onClose={() => setStoryTrack(null)}
+      />
+
+      <LyricPosterModal
+        track={lyricPosterTrack}
+        darkMode={darkMode}
+        lang={lang}
+        onClose={() => setLyricPosterTrack(null)}
       />
 
       <UserProfileModal
@@ -5807,6 +6121,7 @@ export default function App() {
         room={activeRoom}
         currentUserUid={cloudUser?.uid}
         activeTrack={activeTrack}
+        tracks={approvedTracks}
         currentTime={currentTime}
         isPlaying={isPlaying}
         onCreateRoom={async () => {
@@ -5851,6 +6166,35 @@ export default function App() {
             activeRoomCode,
             myProfile.displayName || cloudUser?.displayName || 'Dinleyici',
             text
+          );
+        }}
+        onSuggestTrack={async (tr) => {
+          if (!activeRoomCode) return;
+          await suggestTrackToListeningRoom(activeRoomCode, {
+            trackId: tr.id,
+            title: tr.title,
+            artist: tr.artist,
+            addedBy: myProfile.displayName || cloudUser?.displayName || 'Dinleyici',
+          });
+        }}
+        onVoteSuggestion={async (sugId) => {
+          if (!activeRoomCode) return;
+          await voteListeningRoomSuggestion(activeRoomCode, sugId);
+        }}
+        onPlaySuggestion={async (sug) => {
+          if (!activeRoomCode) return;
+          const found = approvedTracks.find((t) => t.id === sug.trackId);
+          if (found) {
+            handleTrackPlayClick(found);
+          }
+          await removeListeningRoomSuggestion(activeRoomCode, sug.id);
+        }}
+        onSendReaction={async (kind) => {
+          if (!activeRoomCode) return;
+          await sendListeningRoomReaction(
+            activeRoomCode,
+            myProfile.displayName || cloudUser?.displayName || 'Dinleyici',
+            kind
           );
         }}
         onClose={() => setRoomModalOpen(false)}

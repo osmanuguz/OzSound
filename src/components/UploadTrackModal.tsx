@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Upload, X, Image as ImageIcon, Check, Lock, Palette } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Upload, X, Image as ImageIcon, Check, Lock, Palette } from 'lucide-react';
 import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
@@ -46,6 +46,8 @@ export function UploadTrackModal({
   const [prepStatus, setPrepStatus] = useState<string>('');
   const [useAiSync, setUseAiSync] = useState<boolean>(true);
   const [isUnlistedDemo, setIsUnlistedDemo] = useState<boolean>(false);
+  const [isScheduledRelease, setIsScheduledRelease] = useState<boolean>(false);
+  const [releaseDateTime, setReleaseDateTime] = useState<string>('');
   const [coverGenOpen, setCoverGenOpen] = useState<boolean>(false);
 
   if (!isOpen) return null;
@@ -143,6 +145,14 @@ export function UploadTrackModal({
       const demoToken = isUnlistedDemo
         ? `${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
         : undefined;
+      const parsedReleaseMs =
+        !isUnlistedDemo && isScheduledRelease && releaseDateTime
+          ? new Date(releaseDateTime).getTime()
+          : 0;
+      const validReleaseAtMs =
+        Number.isFinite(parsedReleaseMs) && parsedReleaseMs > Date.now() + 60_000
+          ? parsedReleaseMs
+          : undefined;
 
       await onPublished(
         {
@@ -167,6 +177,7 @@ export function UploadTrackModal({
           isUserUploaded: true,
           isUnlistedDemo,
           demoToken,
+          releaseAtMs: validReleaseAtMs,
         },
         (msg) => setPrepStatus(msg),
         { useAiSync: hasTypedLyrics && !alreadyHasLrc && useAiSync }
@@ -178,6 +189,8 @@ export function UploadTrackModal({
       setAudioFile(null);
       setCoverDataUrl('');
       setIsUnlistedDemo(false);
+      setIsScheduledRelease(false);
+      setReleaseDateTime('');
       setPrepStatus('');
       onClose();
     } catch (err) {
@@ -400,10 +413,60 @@ export function UploadTrackModal({
             <input
               type="checkbox"
               checked={isUnlistedDemo}
-              onChange={(e) => setIsUnlistedDemo(e.target.checked)}
+              onChange={(e) => {
+                setIsUnlistedDemo(e.target.checked);
+                if (e.target.checked) setIsScheduledRelease(false);
+              }}
               className="h-4 w-4 accent-[#ff5500]"
             />
           </label>
+
+          {/* İleri Tarihli Yayın (Pre-Save & Geri Sayım) */}
+          {!isUnlistedDemo && (
+            <div
+              className={`space-y-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+                isScheduledRelease
+                  ? 'border-[#ff5500] bg-[#ff5500]/10'
+                  : darkMode
+                    ? 'border-white/10 bg-white/[0.04]'
+                    : 'border-neutral-200 bg-neutral-50'
+              }`}
+            >
+              <label className="flex cursor-pointer items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <CalendarClock
+                    className={`mt-0.5 h-4 w-4 shrink-0 ${isScheduledRelease ? 'text-[#ff5500]' : 'text-neutral-400'}`}
+                  />
+                  <div>
+                    <div className={`font-bold ${darkMode ? 'text-neutral-100' : 'text-neutral-900'}`}>
+                      {isEn
+                        ? 'Scheduled Release (Pre-Save & Countdown)'
+                        : 'İleri Tarihli Yayın (Pre-Save & Geri Sayım)'}
+                    </div>
+                    <div className="text-[11px] text-neutral-400">
+                      {isEn
+                        ? 'Show a live countdown card so fans can Pre-Save before launch.'
+                        : 'Çıkış saatine kadar canlı geri sayım ve Pre-Save kartı gösterilir.'}
+                    </div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isScheduledRelease}
+                  onChange={(e) => setIsScheduledRelease(e.target.checked)}
+                  className="h-4 w-4 accent-[#ff5500]"
+                />
+              </label>
+              {isScheduledRelease && (
+                <input
+                  type="datetime-local"
+                  value={releaseDateTime}
+                  onChange={(e) => setReleaseDateTime(e.target.value)}
+                  className={inputCls}
+                />
+              )}
+            </div>
+          )}
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-neutral-400">

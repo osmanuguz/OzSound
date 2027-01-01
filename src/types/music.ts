@@ -80,6 +80,7 @@ export interface Track {
   isExplicit?: boolean;
   isUnlistedDemo?: boolean;
   demoToken?: string;
+  releaseAtMs?: number;
   album?: string;
   tags?: string[];
 }

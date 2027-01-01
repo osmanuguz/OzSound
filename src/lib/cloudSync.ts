@@ -424,6 +424,7 @@ export function subscribeCommunityTracks(
           isExplicit: Boolean(d.isExplicit),
           isUnlistedDemo: Boolean(d.isUnlistedDemo),
           demoToken: d.demoToken ? String(d.demoToken) : undefined,
+          releaseAtMs: typeof d.releaseAtMs === 'number' && d.releaseAtMs > 0 ? d.releaseAtMs : undefined,
         });
       });
       onTracks(list);
@@ -542,6 +543,10 @@ export async function publishCommunityTrack(
     isExplicit: isAdminEmail(auth.currentUser.email) ? Boolean(track.isExplicit) : false,
     isUnlistedDemo: Boolean(track.isUnlistedDemo),
     demoToken: track.isUnlistedDemo && track.demoToken ? track.demoToken.slice(0, 64) : '',
+    releaseAtMs:
+      typeof track.releaseAtMs === 'number' && track.releaseAtMs > 0
+        ? Math.floor(track.releaseAtMs)
+        : 0,
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -579,6 +584,7 @@ export async function fetchCommunityTrackById(trackId: string): Promise<Track | 
           : 'approved',
       isUnlistedDemo: Boolean(d.isUnlistedDemo),
       demoToken: d.demoToken ? String(d.demoToken) : undefined,
+      releaseAtMs: typeof d.releaseAtMs === 'number' && d.releaseAtMs > 0 ? d.releaseAtMs : undefined,
     };
   } catch (err) {
     console.warn('Tekil topluluk parçası çekme uyarısı:', err);
@@ -1051,12 +1057,30 @@ export async function deleteCollabPost(postId: string): Promise<void> {
   await deleteDoc(doc(db, 'collab_posts', postId));
 }
 
-// --- Canlı Dinleme Odası (Listening Party) ---
+// --- Canlı Dinleme Odası (Listening Party + Ortak Sıra Jukebox & Tepkiler) ---
 export interface CloudRoomMessage {
   id: string;
   author: string;
   text: string;
   time: string;
+}
+
+export interface CloudRoomSuggestion {
+  id: string;
+  trackId: string;
+  title: string;
+  artist: string;
+  addedBy: string;
+  votes: string[];
+}
+
+export type CloudRoomReactionKind = 'fire' | 'heart' | 'music' | 'clap';
+
+export interface CloudRoomReaction {
+  id: string;
+  kind: CloudRoomReactionKind;
+  author: string;
+  atMs: number;
 }
 
 export interface CloudListeningRoom {
@@ -1070,6 +1094,8 @@ export interface CloudListeningRoom {
   positionSec: number;
   updatedAtMs: number;
   messages: CloudRoomMessage[];
+  queueSuggestions: CloudRoomSuggestion[];
+  reactions: CloudRoomReaction[];
 }
 
 export async function createOrUpdateListeningRoom(payload: {
@@ -1115,6 +1141,8 @@ export function subscribeListeningRoom(
       }
       const d = snap.data();
       const rawMsgs = Array.isArray(d.messages) ? d.messages : [];
+      const rawSug = Array.isArray(d.queueSuggestions) ? d.queueSuggestions : [];
+      const rawReacts = Array.isArray(d.reactions) ? d.reactions : [];
       cb({
         code: String(d.code || code),
         hostUid: String(d.hostUid || ''),
@@ -1131,6 +1159,30 @@ export function subscribeListeningRoom(
           text: String(m.text || ''),
           time: String(m.time || ''),
         })),
+        queueSuggestions: rawSug
+          .filter((s: unknown): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+          .map((s: Record<string, unknown>) => ({
+            id: String(s.id || ''),
+            trackId: String(s.trackId || ''),
+            title: String(s.title || ''),
+            artist: String(s.artist || ''),
+            addedBy: String(s.addedBy || 'Dinleyici'),
+            votes: Array.isArray(s.votes) ? s.votes.map(String) : [],
+          }))
+          .filter((s) => Boolean(s.trackId)),
+        reactions: rawReacts
+          .filter((r: unknown): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
+          .map((r: Record<string, unknown>) => {
+            const rawKind = String(r.kind || 'fire');
+            const kind: CloudRoomReactionKind =
+              rawKind === 'heart' || rawKind === 'music' || rawKind === 'clap' ? rawKind : 'fire';
+            return {
+              id: String(r.id || ''),
+              kind,
+              author: String(r.author || 'Dinleyici'),
+              atMs: Number(r.atMs || 0),
+            };
+          }),
       });
     },
     (err) => console.warn('Dinleme odası uyarısı:', err)
@@ -1159,6 +1211,103 @@ export async function sendListeningRoomMessage(
     },
   ];
   await setDoc(ref, { messages: next, updatedAtMs: Date.now() }, { merge: true });
+}
+
+export async function suggestTrackToListeningRoom(
+  code: string,
+  item: { trackId: string; title: string; artist: string; addedBy: string }
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const norm = normalizeRoomCode(code);
+  const ref = doc(db, 'listening_rooms', norm);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const existing = Array.isArray(snap.data().queueSuggestions)
+    ? (snap.data().queueSuggestions as Record<string, unknown>[])
+    : [];
+  const uid = auth.currentUser.uid;
+  if (existing.some((s) => String(s.trackId || '') === item.trackId)) {
+    const updated = existing.map((s) => {
+      if (String(s.trackId || '') !== item.trackId) return s;
+      const votes = Array.isArray(s.votes) ? s.votes.map(String) : [];
+      return { ...s, votes: votes.includes(uid) ? votes : [...votes, uid] };
+    });
+    await setDoc(ref, { queueSuggestions: updated.slice(-15), updatedAtMs: Date.now() }, { merge: true });
+    return;
+  }
+  const next = [
+    ...existing.slice(-14),
+    {
+      id: `sug-${Date.now()}`,
+      trackId: item.trackId.slice(0, 120),
+      title: item.title.slice(0, 120),
+      artist: item.artist.slice(0, 100),
+      addedBy: (item.addedBy || 'Dinleyici').slice(0, 60),
+      votes: [uid],
+    },
+  ];
+  await setDoc(ref, { queueSuggestions: next, updatedAtMs: Date.now() }, { merge: true });
+}
+
+export async function voteListeningRoomSuggestion(
+  code: string,
+  suggestionId: string
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const norm = normalizeRoomCode(code);
+  const ref = doc(db, 'listening_rooms', norm);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const uid = auth.currentUser.uid;
+  const existing = Array.isArray(snap.data().queueSuggestions)
+    ? (snap.data().queueSuggestions as Record<string, unknown>[])
+    : [];
+  const next = existing.map((s) => {
+    if (String(s.id || '') !== suggestionId) return s;
+    const votes = Array.isArray(s.votes) ? s.votes.map(String) : [];
+    const nextVotes = votes.includes(uid) ? votes.filter((v) => v !== uid) : [...votes, uid];
+    return { ...s, votes: nextVotes };
+  });
+  await setDoc(ref, { queueSuggestions: next, updatedAtMs: Date.now() }, { merge: true });
+}
+
+export async function removeListeningRoomSuggestion(
+  code: string,
+  suggestionId: string
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const norm = normalizeRoomCode(code);
+  const ref = doc(db, 'listening_rooms', norm);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const existing = Array.isArray(snap.data().queueSuggestions)
+    ? (snap.data().queueSuggestions as Record<string, unknown>[])
+    : [];
+  const next = existing.filter((s) => String(s.id || '') !== suggestionId);
+  await setDoc(ref, { queueSuggestions: next, updatedAtMs: Date.now() }, { merge: true });
+}
+
+export async function sendListeningRoomReaction(
+  code: string,
+  author: string,
+  kind: CloudRoomReactionKind
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const norm = normalizeRoomCode(code);
+  const ref = doc(db, 'listening_rooms', norm);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const existing = Array.isArray(snap.data().reactions) ? snap.data().reactions : [];
+  const next = [
+    ...existing.slice(-19),
+    {
+      id: `rx-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      kind,
+      author: (author || 'Dinleyici').slice(0, 60),
+      atMs: Date.now(),
+    },
+  ];
+  await setDoc(ref, { reactions: next, updatedAtMs: Date.now() }, { merge: true });
 }
 
 // ---------- Dinleyiciler Arası Özel Mesajlaşma (DM), Şarkı Önerme & Beraber Dinleme ----------
@@ -1457,4 +1606,133 @@ export async function castBattleVote(params: {
     trackId: params.trackId.slice(0, 120),
     updatedAtMs: Date.now(),
   });
+}
+
+// ---------- İleri Tarihli Yayın (Pre-Save & Geri Sayım) ----------
+
+export interface CloudPreSave {
+  id: string;
+  trackId: string;
+  uid: string;
+  trackTitle: string;
+  artist: string;
+  releaseAtMs: number;
+  createdAtMs: number;
+}
+
+export function subscribePreSaves(cb: (list: CloudPreSave[]) => void): () => void {
+  return onSnapshot(
+    collection(db, 'pre_saves'),
+    (snap) => {
+      const list: CloudPreSave[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const trackId = String(d.trackId || '');
+        if (!trackId) return;
+        list.push({
+          id: docSnap.id,
+          trackId,
+          uid: String(d.uid || ''),
+          trackTitle: String(d.trackTitle || ''),
+          artist: String(d.artist || ''),
+          releaseAtMs: Number(d.releaseAtMs || 0),
+          createdAtMs: Number(d.createdAtMs || 0),
+        });
+      });
+      cb(list);
+    },
+    (err) => console.warn('Pre-Save dinleme uyarısı:', err)
+  );
+}
+
+export async function togglePreSave(params: {
+  trackId: string;
+  trackTitle: string;
+  artist: string;
+  releaseAtMs: number;
+  save: boolean;
+}): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Pre-Save için önce giriş yapmalısın.');
+  }
+  const docId = `${params.trackId}__${auth.currentUser.uid}`;
+  const ref = doc(db, 'pre_saves', docId);
+  if (params.save) {
+    await setDoc(ref, {
+      trackId: params.trackId.slice(0, 120),
+      uid: auth.currentUser.uid,
+      trackTitle: params.trackTitle.slice(0, 150),
+      artist: params.artist.slice(0, 100),
+      releaseAtMs: Math.floor(params.releaseAtMs),
+      createdAtMs: Date.now(),
+    });
+  } else {
+    await deleteDoc(ref).catch(() => {});
+  }
+}
+
+// ---------- Sanatçı Duyuru Kanalı (Sahne Arkası / Broadcast) ----------
+
+export interface CloudArtistBroadcast {
+  id: string;
+  uid: string;
+  artistName: string;
+  artistKey: string;
+  text: string;
+  createdAtMs: number;
+}
+
+export function subscribeArtistBroadcasts(
+  cb: (list: CloudArtistBroadcast[]) => void
+): () => void {
+  const q = query(
+    collection(db, 'artist_broadcasts'),
+    orderBy('createdAtMs', 'desc'),
+    limit(60)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: CloudArtistBroadcast[] = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const text = String(d.text || '').trim();
+        if (!text) return;
+        list.push({
+          id: docSnap.id,
+          uid: String(d.uid || ''),
+          artistName: String(d.artistName || 'Sanatçı'),
+          artistKey: String(d.artistKey || normalizeArtistKey(String(d.artistName || ''))),
+          text,
+          createdAtMs: Number(d.createdAtMs || 0),
+        });
+      });
+      cb(list);
+    },
+    (err) => console.warn('Sanatçı duyuruları dinleme uyarısı:', err)
+  );
+}
+
+export async function publishArtistBroadcast(params: {
+  artistName: string;
+  text: string;
+}): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Duyuru paylaşmak için önce giriş yapmalısın.');
+  }
+  const cleanText = params.text.trim().slice(0, 300);
+  if (!cleanText) return;
+  const cleanArtist = params.artistName.trim().slice(0, 100) || 'Sanatçı';
+  await addDoc(collection(db, 'artist_broadcasts'), {
+    uid: auth.currentUser.uid,
+    artistName: cleanArtist,
+    artistKey: normalizeArtistKey(cleanArtist),
+    text: cleanText,
+    createdAtMs: Date.now(),
+  });
+}
+
+export async function deleteArtistBroadcast(broadcastId: string): Promise<void> {
+  if (!auth.currentUser) return;
+  await deleteDoc(doc(db, 'artist_broadcasts', broadcastId));
 }

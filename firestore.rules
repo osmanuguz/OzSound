@@ -201,12 +201,14 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
-    // Canlı dinleme odaları (hostUid devralınamaz; mesaj sayısı sınırlı)
+    // Canlı dinleme odaları (hostUid devralınamaz; mesaj, ortak sıra ve tepki sayısı sınırlı)
     match /listening_rooms/{roomCode} {
       allow read: if true;
       allow create: if isSignedIn()
         && request.resource.data.hostUid == request.auth.uid
-        && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 40));
+        && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 40))
+        && (!('queueSuggestions' in request.resource.data) || (request.resource.data.queueSuggestions is list && request.resource.data.queueSuggestions.size() <= 20))
+        && (!('reactions' in request.resource.data) || (request.resource.data.reactions is list && request.resource.data.reactions.size() <= 30));
       allow update: if (
           isAdmin()
           || (
@@ -216,10 +218,12 @@ service cloud.firestore {
           )
           || (
             isSignedIn()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAtMs'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'queueSuggestions', 'reactions', 'updatedAtMs'])
           )
         )
-        && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 40));
+        && (!('messages' in request.resource.data) || (request.resource.data.messages is list && request.resource.data.messages.size() <= 40))
+        && (!('queueSuggestions' in request.resource.data) || (request.resource.data.queueSuggestions is list && request.resource.data.queueSuggestions.size() <= 20))
+        && (!('reactions' in request.resource.data) || (request.resource.data.reactions is list && request.resource.data.reactions.size() <= 30));
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.hostUid == request.auth.uid);
     }
@@ -293,6 +297,33 @@ service cloud.firestore {
         && isSafeOptionalStr(request.resource.data, 'weekKey', 20)
         && isSafeOptionalStr(request.resource.data, 'matchId', 40)
         && isSafeOptionalStr(request.resource.data, 'trackId', 120);
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // İleri tarihli yayın (Pre-Save / Hatırlat) kayıtları
+    match /pre_saves/{preSaveId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && isSafeOptionalStr(request.resource.data, 'trackId', 120)
+        && isSafeOptionalStr(request.resource.data, 'trackTitle', 150)
+        && isSafeOptionalStr(request.resource.data, 'artist', 100);
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Sanatçı Duyuru Kanalı (Sahne Arkası / Broadcast)
+    match /artist_broadcasts/{broadcastId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 300
+        && isSafeOptionalStr(request.resource.data, 'artistName', 100)
+        && isSafeOptionalStr(request.resource.data, 'artistKey', 80);
+      allow update: if false;
       allow delete: if isAdmin()
         || (isSignedIn() && resource.data.uid == request.auth.uid);
     }

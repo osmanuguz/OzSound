@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   Check,
   Copy,
   Download,
   FileText,
+  Gauge,
   Mic,
   Music2,
   Play,
@@ -13,6 +15,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { AppLang } from '../lib/i18n';
+import { StudioExtraTools } from './StudioExtraTools';
 import {
   createInitialChannels,
   createInitialMelody,
@@ -29,7 +32,7 @@ interface StudioToolsProps {
   lang?: AppLang;
 }
 
-type DawTab = 'rack' | 'piano' | 'mixer' | 'vocal';
+type DawTab = 'rack' | 'piano' | 'mixer' | 'vocal' | 'mix' | 'tuner' | 'ideas';
 
 const NOTEPAD_KEY = 'ozsound-studio-lyrics-draft-v1';
 
@@ -423,6 +426,9 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
             ['piano', isEn ? 'Piano Roll (Melody)' : 'Piano Roll (Melodi)', Music2],
             ['mixer', isEn ? 'Mixer & Master FX' : 'Mikser & Efektler', Sliders],
             ['vocal', isEn ? 'Vocal Rec & Lyrics' : 'Vokal Kayıt & Sözler', Mic],
+            ['mix', isEn ? 'Mix Coach' : 'Mix Analizi', Activity],
+            ['tuner', isEn ? 'Tuner' : 'Akort Aleti', Gauge],
+            ['ideas', isEn ? 'Idea Vault' : 'Fikir Kasası', Mic],
           ] as [DawTab, string, typeof Music2][]
         ).map(([key, label, Icon]) => (
           <button
@@ -857,6 +863,10 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
             />
           </div>
         </div>
+      )}
+
+      {(dawTab === 'mix' || dawTab === 'tuner' || dawTab === 'ideas') && (
+        <StudioExtraTools mode={dawTab} darkMode={darkMode} lang={lang} />
       )}
     </div>
   );

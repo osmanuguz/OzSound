@@ -8,6 +8,7 @@ import {
   Lock,
   Pause,
   Play,
+  Quote,
   Repeat2,
   Share2,
   Shuffle,
@@ -39,6 +40,7 @@ interface TrackDetailViewProps {
   onToggleShuffle: () => void;
   onToggleLike: (trackId: string) => void;
   onOpenRepost: (track: Track) => void;
+  onOpenLyricPoster?: (track: Track) => void;
   onOpenPlaylistPicker?: (track: Track) => void;
   onCopyLink: (track: Track) => void;
   onSelectArtist: (artist: string) => void;
@@ -68,6 +70,7 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   onToggleShuffle,
   onToggleLike,
   onOpenRepost,
+  onOpenLyricPoster,
   onOpenPlaylistPicker,
   onCopyLink,
   onSelectArtist,
@@ -412,6 +415,21 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
               {isEn ? 'Repost' : 'Tekrar Paylaş'}
               {repostCount > 0 ? ` (${repostCount})` : ''}
             </button>
+
+            {onOpenLyricPoster && (
+              <button
+                type="button"
+                onClick={() => onOpenLyricPoster(track)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                  darkMode
+                    ? 'border-white/12 bg-white/[0.05] text-neutral-200 hover:border-[#ff5500]/60'
+                    : 'border-neutral-200 bg-white text-neutral-700 hover:border-[#ff5500]'
+                }`}
+              >
+                <Quote className="h-4 w-4 text-[#ff5500]" />
+                {isEn ? 'Lyric Poster' : 'Söz Posteri'}
+              </button>
+            )}
 
             {onOpenPlaylistPicker && (
               <button

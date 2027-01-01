@@ -70,6 +70,7 @@ interface NowPlayingModalProps {
   onSpatialModeChange: (m: SpatialMode) => void;
   onAudioFxChange?: (fx: AudioFxPreset) => void;
   onOpenStoryShare: (track: Track) => void;
+  onOpenLyricPoster?: (track: Track) => void;
   onOpenCarMode?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
   onAddReaction?: (trackId: string, emoji: string, timestampSec: number) => void;
@@ -110,6 +111,7 @@ export function NowPlayingModal({
   onSpatialModeChange,
   onAudioFxChange,
   onOpenStoryShare,
+  onOpenLyricPoster,
   onOpenCarMode,
   onSaveSyncedLyrics,
   onAddReaction,
@@ -554,6 +556,25 @@ export function NowPlayingModal({
                         </span>
                         {showSpectrum && <Check className="h-3.5 w-3.5" />}
                       </button>
+                      {onOpenLyricPoster && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenLyricPoster(track);
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Quote className="h-3.5 w-3.5 text-[#ff5500]" />
+                            {lang === 'en' ? 'Lyric Poster' : 'Söz Posteri'}
+                          </span>
+                        </button>
+                      )}
                       {onOpenCarMode && (
                         <button
                           type="button"
