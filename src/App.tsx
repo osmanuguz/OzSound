@@ -2990,7 +2990,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -3088,7 +3088,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -4714,7 +4714,7 @@ export default function App() {
                       <Download className="h-3.5 w-3.5" /> AppGallery
                     </a>
                     <a
-                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
+                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-3 py-2 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -6274,7 +6274,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.11.0-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white hover:brightness-110"
