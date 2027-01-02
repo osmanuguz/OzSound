@@ -6,7 +6,9 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Film,
   Flame,
+  Gauge,
   Headphones,
   Heart,
   Instagram,
@@ -14,6 +16,7 @@ import {
   Mic2,
   MoreHorizontal,
   Pause,
+  PictureInPicture2,
   Play,
   Quote,
   Repeat,
@@ -23,6 +26,7 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  Timer,
   Volume2,
 } from 'lucide-react';
 import type { AudioFxPreset, Track } from '../types/music';
@@ -71,7 +75,17 @@ interface NowPlayingModalProps {
   onAudioFxChange?: (fx: AudioFxPreset) => void;
   onOpenStoryShare: (track: Track) => void;
   onOpenLyricPoster?: (track: Track) => void;
+  onOpenReelsClip?: (track: Track) => void;
+  onOpenTimeCapsule?: () => void;
+  onOpenAmbience?: () => void;
+  onOpenPip?: () => void;
   onOpenCarMode?: () => void;
+  transposeSemitones?: number;
+  onTransposeChange?: (semitones: number) => void;
+  vocalSuppress?: boolean;
+  onToggleVocalSuppress?: () => void;
+  loudnessNormalize?: boolean;
+  onToggleLoudnessNormalize?: () => void;
   onSaveSyncedLyrics?: (trackId: string, syncedLyrics: string) => void;
   onAddReaction?: (trackId: string, emoji: string, timestampSec: number) => void;
   isAutoSyncingLyrics?: boolean;
@@ -112,7 +126,17 @@ export function NowPlayingModal({
   onAudioFxChange,
   onOpenStoryShare,
   onOpenLyricPoster,
+  onOpenReelsClip,
+  onOpenTimeCapsule,
+  onOpenAmbience,
+  onOpenPip,
   onOpenCarMode,
+  transposeSemitones = 0,
+  onTransposeChange,
+  vocalSuppress = false,
+  onToggleVocalSuppress,
+  loudnessNormalize = true,
+  onToggleLoudnessNormalize,
   onSaveSyncedLyrics,
   onAddReaction,
   isAutoSyncingLyrics,
@@ -123,6 +147,18 @@ export function NowPlayingModal({
   const [showSpectrum, setShowSpectrum] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [syncMode, setSyncMode] = useState(false);
+  const [metronomeOn, setMetronomeOn] = useState(false);
+  const [metroBeat, setMetroBeat] = useState(0);
+
+  useEffect(() => {
+    if (!metronomeOn || !isOpen || !isPlaying) return;
+    const bpm = track?.bpm && track.bpm >= 50 && track.bpm <= 220 ? track.bpm : 120;
+    const intervalMs = Math.round((60 / bpm) * 1000);
+    const id = window.setInterval(() => {
+      setMetroBeat((b) => (b + 1) % 4);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [metronomeOn, isOpen, isPlaying, track?.bpm]);
   const [draftLines, setDraftLines] = useState<TimedLyricLine[]>([]);
   const [stampCursor, setStampCursor] = useState(0);
   const [syncSaved, setSyncSaved] = useState(false);
@@ -556,6 +592,168 @@ export function NowPlayingModal({
                         </span>
                         {showSpectrum && <Check className="h-3.5 w-3.5" />}
                       </button>
+
+                      {/* Gelişmiş Pratik: Ton Kaydırma (±6), Vokal Bastırma, Metronom, Loudness */}
+                      {onTransposeChange && (
+                        <div className={`flex items-center justify-between rounded-xl px-3 py-1.5 text-xs ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
+                          <span className="text-[11px] font-semibold">
+                            {lang === 'en' ? 'Transpose' : 'Ton (±6)'}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onTransposeChange(Math.max(-6, transposeSemitones - 1))}
+                              className="h-6 w-6 cursor-pointer rounded bg-white/10 text-xs font-bold hover:bg-white/20"
+                            >
+                              -
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onTransposeChange(0)}
+                              className="min-w-[34px] cursor-pointer text-center font-mono text-[11px] font-bold text-[#ff5500]"
+                            >
+                              {transposeSemitones > 0 ? `+${transposeSemitones}` : transposeSemitones}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onTransposeChange(Math.min(6, transposeSemitones + 1))}
+                              className="h-6 w-6 cursor-pointer rounded bg-white/10 text-xs font-bold hover:bg-white/20"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {onToggleVocalSuppress && (
+                        <button
+                          type="button"
+                          onClick={onToggleVocalSuppress}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            vocalSuppress
+                              ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                              : darkMode
+                                ? 'text-neutral-200 hover:bg-white/[0.07]'
+                                : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Mic2 className="h-3.5 w-3.5" />
+                            {lang === 'en' ? 'Vocal Suppress (Karaoke)' : 'Vokal Bastırma (Karaoke)'}
+                          </span>
+                          {vocalSuppress && <Check className="h-3.5 w-3.5" />}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setMetronomeOn((v) => !v)}
+                        className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                          metronomeOn
+                            ? 'bg-[#ff5500]/15 text-[#ff5500]'
+                            : darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Gauge className="h-3.5 w-3.5" />
+                          {lang === 'en' ? `Visual Metronome (${track.bpm || 120} BPM)` : `Görsel Metronom (${track.bpm || 120} BPM)`}
+                        </span>
+                        {metronomeOn && <Check className="h-3.5 w-3.5" />}
+                      </button>
+
+                      {onToggleLoudnessNormalize && (
+                        <button
+                          type="button"
+                          onClick={onToggleLoudnessNormalize}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            loudnessNormalize
+                              ? 'bg-emerald-500/15 text-emerald-400'
+                              : darkMode
+                                ? 'text-neutral-200 hover:bg-white/[0.07]'
+                                : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Volume2 className="h-3.5 w-3.5" />
+                            {lang === 'en' ? 'Loudness Leveling' : 'Ses Normalizasyonu'}
+                          </span>
+                          {loudnessNormalize && <Check className="h-3.5 w-3.5" />}
+                        </button>
+                      )}
+
+                      {onOpenReelsClip && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenReelsClip(track);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <Film className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {lang === 'en' ? '15–30s Reels Clip' : '15–30 sn Reels Klibi'}
+                        </button>
+                      )}
+
+                      {onOpenTimeCapsule && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenTimeCapsule();
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <Clock className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {lang === 'en' ? 'Music Time Capsule' : 'Müzik Zaman Kapsülü'}
+                        </button>
+                      )}
+
+                      {onOpenAmbience && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenAmbience();
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <Timer className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {lang === 'en' ? 'Ambience & Pomodoro' : 'Odak Ambiyans & Pomodoro'}
+                        </button>
+                      )}
+
+                      {onOpenPip && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOptionsOpen(false);
+                            onOpenPip();
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                            darkMode
+                              ? 'text-neutral-200 hover:bg-white/[0.07]'
+                              : 'text-neutral-700 hover:bg-neutral-100'
+                          }`}
+                        >
+                          <PictureInPicture2 className="h-3.5 w-3.5 text-[#ff5500]" />
+                          {lang === 'en' ? 'Floating Mini Player' : 'Yüzen Mini Oynatıcı'}
+                        </button>
+                      )}
                       {onOpenLyricPoster && (
                         <button
                           type="button"
@@ -612,6 +810,25 @@ export function NowPlayingModal({
             </div>
 
             <div className="space-y-2">
+              {metronomeOn && (
+                <div className="flex items-center justify-between rounded-xl border border-[#ff5500]/30 bg-[#ff5500]/10 px-3 py-1.5">
+                  <span className="text-[10px] font-bold text-[#ff7a33]">
+                    METRONOM · {track.bpm || 120} BPM
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {[0, 1, 2, 3].map((dot) => (
+                      <span
+                        key={dot}
+                        className={`h-2.5 w-2.5 rounded-full transition ${
+                          metroBeat === dot
+                            ? 'scale-125 bg-[#ff5500] shadow-[0_0_10px_#ff5500]'
+                            : 'bg-white/20'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
               <div
                 role="slider"
                 tabIndex={0}

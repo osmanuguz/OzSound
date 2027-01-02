@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, CalendarClock, Upload, X, Image as ImageIcon, Check, Lock, Palette } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, CalendarClock, Upload, X, Image as ImageIcon, Check, Lock, Palette, Repeat2, Sparkles } from 'lucide-react';
 import { publishTrackSchema } from '../schemas/trackSchema';
 import { COVER_GRADIENTS } from '../store/useMusicStore';
 import { saveAudioBlob } from '../lib/audioDb';
@@ -14,6 +14,8 @@ interface UploadTrackModalProps {
   darkMode: boolean;
   lang?: AppLang;
   artistName: string;
+  initialLyrics?: string;
+  remixSourceTrack?: Track | null;
   onClose: () => void;
   onPublished: (
     track: Track,
@@ -30,6 +32,8 @@ export function UploadTrackModal({
   darkMode,
   lang = 'tr',
   artistName,
+  initialLyrics,
+  remixSourceTrack = null,
   onClose,
   onPublished,
 }: UploadTrackModalProps) {
@@ -48,7 +52,22 @@ export function UploadTrackModal({
   const [isUnlistedDemo, setIsUnlistedDemo] = useState<boolean>(false);
   const [isScheduledRelease, setIsScheduledRelease] = useState<boolean>(false);
   const [releaseDateTime, setReleaseDateTime] = useState<string>('');
+  const [hookStartSec, setHookStartSec] = useState<number>(0);
+  const [openForRemix, setOpenForRemix] = useState<boolean>(false);
   const [coverGenOpen, setCoverGenOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (initialLyrics && initialLyrics.trim()) {
+      setLyrics(initialLyrics);
+    }
+  }, [initialLyrics]);
+
+  useEffect(() => {
+    if (remixSourceTrack) {
+      setTitle(`${remixSourceTrack.title} (Remix)`);
+      setGenre(remixSourceTrack.genre);
+    }
+  }, [remixSourceTrack]);
 
   if (!isOpen) return null;
 
@@ -178,6 +197,11 @@ export function UploadTrackModal({
           isUnlistedDemo,
           demoToken,
           releaseAtMs: validReleaseAtMs,
+          hookStartSec: hookStartSec > 0 ? hookStartSec : undefined,
+          openForRemix,
+          remixOfTrackId: remixSourceTrack?.id,
+          remixOfTitle: remixSourceTrack?.title,
+          remixOfArtist: remixSourceTrack?.artist,
         },
         (msg) => setPrepStatus(msg),
         { useAiSync: hasTypedLyrics && !alreadyHasLrc && useAiSync }
@@ -191,6 +215,8 @@ export function UploadTrackModal({
       setIsUnlistedDemo(false);
       setIsScheduledRelease(false);
       setReleaseDateTime('');
+      setHookStartSec(0);
+      setOpenForRemix(false);
       setPrepStatus('');
       onClose();
     } catch (err) {
@@ -548,6 +574,58 @@ export function UploadTrackModal({
                   : '✓ Saniyeli LRC formatı algılandı — yapay zeka kullanılmadan birebir saniyeleriyle yayınlanacak.'}
               </div>
             )}
+          </div>
+
+          {/* Smart Hook (Nakarat Saniyesi) & Açık Remix / Düet Zinciri */}
+          <div className={`space-y-3 rounded-2xl border p-3.5 ${darkMode ? 'border-white/10 bg-white/[0.03]' : 'border-neutral-200 bg-neutral-50'}`}>
+            {remixSourceTrack && (
+              <div className="rounded-xl border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-2 text-xs font-semibold text-[#ff7a33]">
+                <Repeat2 className="mr-1.5 inline h-3.5 w-3.5" />
+                {isEn
+                  ? `Official Remix / Duet linked to: "${remixSourceTrack.title}" by ${remixSourceTrack.artist}`
+                  : `Resmi Remix / Düet Zinciri: "${remixSourceTrack.title}" — ${remixSourceTrack.artist}`}
+              </div>
+            )}
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#ff5500]" />
+                  {isEn ? 'Smart Hook / Chorus Start (sec)' : 'En Vurucu An / Nakarat Başlangıcı (sn)'}
+                </span>
+                <span className="font-mono text-[#ff5500]">{hookStartSec}s</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(0, audioDuration - 15)}
+                value={Math.min(hookStartSec, Math.max(0, audioDuration - 15))}
+                onChange={(e) => setHookStartSec(Number(e.target.value))}
+                className="w-full accent-[#ff5500]"
+              />
+              <p className="text-[11px] text-neutral-400">
+                {isEn
+                  ? 'Reels, 5s Quiz & Blind Discovery will jump straight to this hook.'
+                  : 'Reels akışı, 5 Sn Quiz ve Kör Dinleme doğrudan bu saniyeden başlar.'}
+              </p>
+            </div>
+            <label className="flex cursor-pointer items-center justify-between gap-2 text-xs">
+              <div>
+                <div className="font-semibold">
+                  {isEn ? 'Open for Remix & Duet Chain' : 'Remix & Düet Zincirine Açık'}
+                </div>
+                <div className="text-[11px] text-neutral-400">
+                  {isEn
+                    ? 'Allow other indie artists to publish linked remixes or duets under your track.'
+                    : 'Diğer bağımsız sanatçılar parçana bağlı resmi remix/düet yayınlayabilsin.'}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={openForRemix}
+                onChange={(e) => setOpenForRemix(e.target.checked)}
+                className="h-4 w-4 accent-[#ff5500]"
+              />
+            </label>
           </div>
 
           {submitting && prepStatus && (

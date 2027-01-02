@@ -15,7 +15,9 @@ import {
   Volume2,
 } from 'lucide-react';
 import type { AppLang } from '../lib/i18n';
+import type { Track } from '../types/music';
 import { StudioExtraTools } from './StudioExtraTools';
+import { SongwriterAndCertTools } from './SongwriterAndCertTools';
 import {
   createInitialChannels,
   createInitialMelody,
@@ -30,13 +32,22 @@ import {
 interface StudioToolsProps {
   darkMode: boolean;
   lang?: AppLang;
+  artistName?: string;
+  myTracks?: Track[];
+  onExportLyricsToUpload?: (lyrics: string) => void;
 }
 
-type DawTab = 'rack' | 'piano' | 'mixer' | 'vocal' | 'mix' | 'tuner' | 'ideas';
+type DawTab = 'rack' | 'piano' | 'mixer' | 'vocal' | 'mix' | 'tuner' | 'ideas' | 'songwriter' | 'certificate';
 
 const NOTEPAD_KEY = 'ozsound-studio-lyrics-draft-v1';
 
-export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
+export function StudioTools({
+  darkMode,
+  lang = 'tr',
+  artistName = '',
+  myTracks = [],
+  onExportLyricsToUpload,
+}: StudioToolsProps) {
   const isEn = lang === 'en';
   const borderCls = darkMode ? 'border-white/10' : 'border-neutral-200';
   const cardCls = darkMode
@@ -429,6 +440,8 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
             ['mix', isEn ? 'Mix Coach' : 'Mix Analizi', Activity],
             ['tuner', isEn ? 'Tuner' : 'Akort Aleti', Gauge],
             ['ideas', isEn ? 'Idea Vault' : 'Fikir Kasası', Mic],
+            ['songwriter', isEn ? 'Songwriter Pad' : 'Söz & Hece Defteri', FileText],
+            ['certificate', isEn ? 'SHA-256 Cert' : 'Zaman Damgası', Check],
           ] as [DawTab, string, typeof Music2][]
         ).map(([key, label, Icon]) => (
           <button
@@ -867,6 +880,19 @@ export function StudioTools({ darkMode, lang = 'tr' }: StudioToolsProps) {
 
       {(dawTab === 'mix' || dawTab === 'tuner' || dawTab === 'ideas') && (
         <StudioExtraTools mode={dawTab} darkMode={darkMode} lang={lang} />
+      )}
+
+      {(dawTab === 'songwriter' || dawTab === 'certificate') && (
+        <div className="p-4">
+          <SongwriterAndCertTools
+            mode={dawTab}
+            darkMode={darkMode}
+            lang={lang}
+            artistName={artistName}
+            myTracks={myTracks}
+            onExportLyricsToUpload={onExportLyricsToUpload}
+          />
+        </div>
       )}
     </div>
   );

@@ -23,6 +23,48 @@ export type SynthPreset = 'lofi' | 'indie' | 'anatolian' | 'trap' | 'acoustic' |
 
 export type AudioFxPreset = 'normal' | 'slowed_reverb' | 'nightcore' | 'practice_75';
 
+export type AccentTheme = 'orange' | 'gold' | 'crimson' | 'emerald' | 'ice';
+
+export interface ArtistSupportLinks {
+  shopier?: string;
+  buyMeACoffee?: string;
+  patreon?: string;
+  tickets?: string;
+  spotify?: string;
+  customLabel?: string;
+  customUrl?: string;
+}
+
+export interface TimeCapsuleEntry {
+  id: string;
+  trackId: string;
+  trackTitle: string;
+  trackArtist: string;
+  note: string;
+  createdAtMs: number;
+  unlockAtMs: number;
+  opened?: boolean;
+}
+
+export interface DigitalCassette {
+  id: string;
+  title: string;
+  fromName: string;
+  note: string;
+  shellColor: 'obsidian' | 'orange' | 'crimson' | 'emerald' | 'gold';
+  trackIds: string[];
+  createdAtMs: number;
+}
+
+export interface DiscoveryStreakState {
+  currentStreak: number;
+  bestStreak: number;
+  todayDate: string;
+  todayArtists: string[];
+  totalDiscoveredArtists: number;
+  xp: number;
+}
+
 export interface EarlyDiscovererBadge {
   trackId: string;
   trackTitle: string;
@@ -81,6 +123,12 @@ export interface Track {
   isUnlistedDemo?: boolean;
   demoToken?: string;
   releaseAtMs?: number;
+  hookStartSec?: number;
+  openForRemix?: boolean;
+  remixOfTrackId?: string;
+  remixOfTitle?: string;
+  remixOfArtist?: string;
+  replayPeaks?: number[];
   album?: string;
   tags?: string[];
 }

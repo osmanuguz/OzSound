@@ -60,3 +60,57 @@ textarea {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* OzSound Kişisel Mat Stüdyo Vurgu Temaları */
+:root {
+  --oz-accent: #ff5500;
+  --oz-accent-hover: #ff6a1a;
+  --oz-accent-soft: rgba(255, 85, 0, 0.14);
+  --oz-accent-border: rgba(255, 85, 0, 0.4);
+}
+[data-accent='gold'] {
+  --oz-accent: #eab308;
+  --oz-accent-hover: #facc15;
+  --oz-accent-soft: rgba(234, 179, 8, 0.14);
+  --oz-accent-border: rgba(234, 179, 8, 0.42);
+}
+[data-accent='crimson'] {
+  --oz-accent: #e11d48;
+  --oz-accent-hover: #f43f5e;
+  --oz-accent-soft: rgba(225, 29, 72, 0.14);
+  --oz-accent-border: rgba(225, 29, 72, 0.42);
+}
+[data-accent='emerald'] {
+  --oz-accent: #10b981;
+  --oz-accent-hover: #34d399;
+  --oz-accent-soft: rgba(16, 185, 129, 0.14);
+  --oz-accent-border: rgba(16, 185, 129, 0.42);
+}
+[data-accent='ice'] {
+  --oz-accent: #38bdf8;
+  --oz-accent-hover: #7dd3fc;
+  --oz-accent-soft: rgba(56, 189, 248, 0.14);
+  --oz-accent-border: rgba(56, 189, 248, 0.42);
+}
+[data-accent]:not([data-accent='orange']) .bg-\[\#ff5500\] {
+  background-color: var(--oz-accent) !important;
+}
+[data-accent]:not([data-accent='orange']) .hover\:bg-\[\#ff6a1a\]:hover {
+  background-color: var(--oz-accent-hover) !important;
+}
+[data-accent]:not([data-accent='orange']) .text-\[\#ff5500\],
+[data-accent]:not([data-accent='orange']) .text-\[\#ff7a33\] {
+  color: var(--oz-accent) !important;
+}
+[data-accent]:not([data-accent='orange']) .border-\[\#ff5500\]\/40,
+[data-accent]:not([data-accent='orange']) .border-\[\#ff5500\]\/50,
+[data-accent]:not([data-accent='orange']) .border-\[\#ff5500\]\/30 {
+  border-color: var(--oz-accent-border) !important;
+}
+[data-accent]:not([data-accent='orange']) .bg-\[\#ff5500\]\/15,
+[data-accent]:not([data-accent='orange']) .bg-\[\#ff5500\]\/10 {
+  background-color: var(--oz-accent-soft) !important;
+}
+[data-accent]:not([data-accent='orange']) .accent-\[\#ff5500\] {
+  accent-color: var(--oz-accent) !important;
+}

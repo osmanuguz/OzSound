@@ -8,11 +8,14 @@ import {
   Check,
   Crown,
   ExternalLink,
+  FileText,
+  Heart,
   Image as ImageIcon,
   Link2,
   MapPin,
   Megaphone,
   MessageCircle,
+  Music2,
   Pencil,
   Play,
   Plus,
@@ -24,9 +27,10 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import type { EarlyDiscovererBadge, Playlist, Track } from '../types/music';
+import type { ArtistSupportLinks, EarlyDiscovererBadge, Playlist, Track } from '../types/music';
 import { formatTime, type ArtistEvent, type ArtistProfileCustomization } from '../store/useMusicStore';
 import { VerifiedBadge } from './VerifiedBadge';
+import { ArtistEpkModal } from './ArtistEpkModal';
 import type { AppLang } from '../lib/i18n';
 import type { CloudArtistBroadcast, CloudRepost } from '../lib/cloudSync';
 import type { TasteMatchResult } from '../lib/tasteMatch';
@@ -200,6 +204,38 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
   if (totalLikes >= 350 || totalComments >= 2) {
     badges.push(isEn ? 'Community Favorite' : 'Topluluk Favorisi');
   }
+  if (playlists.some((pl) => pl.trackIds.length >= 3)) {
+    badges.push(isEn ? 'Community Curator' : 'Topluluk Küratörü');
+  }
+
+  const [epkOpen, setEpkOpen] = useState(false);
+  const [draftSignatureId, setDraftSignatureId] = useState<string>(customProfile?.signatureTrackId || '');
+  const [draftSupport, setDraftSupport] = useState<ArtistSupportLinks>(customProfile?.supportLinks || {});
+
+  const signatureTrack = useMemo(() => {
+    const id = customProfile?.signatureTrackId;
+    if (!id) return null;
+    return tracks.find((t) => t.id === id) || null;
+  }, [customProfile?.signatureTrackId, tracks]);
+
+  const supportButtons = useMemo(() => {
+    const s = customProfile?.supportLinks;
+    if (!s) return [];
+    const raw: { label: string; url?: string }[] = [
+      { label: 'Shopier', url: s.shopier },
+      { label: 'Buy Me a Coffee', url: s.buyMeACoffee },
+      { label: 'Patreon', url: s.patreon },
+      { label: isEn ? 'Tickets' : 'Konser Bileti', url: s.tickets },
+      { label: 'Spotify', url: s.spotify },
+      { label: s.customLabel || (isEn ? 'Support' : 'Destek'), url: s.customUrl },
+    ];
+    return raw
+      .map((item) => {
+        const safe = safeExternalUrl(item.url);
+        return safe ? { label: item.label, url: safe } : null;
+      })
+      .filter((x): x is { label: string; url: string } => Boolean(x));
+  }, [customProfile?.supportLinks, isEn]);
 
   const albums = useMemo(() => {
     const map = new Map<string, Track[]>();
@@ -454,7 +490,82 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             </>
           )}
         </button>
+
+        {!isListenerProfile && (
+          <button
+            type="button"
+            onClick={() => setEpkOpen(true)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition ${pillCls}`}
+          >
+            <FileText className="h-3.5 w-3.5 text-[#ff5500]" />
+            {isEn ? 'Link-in-Bio & EPK' : 'Basın Kiti (EPK)'}
+          </button>
+        )}
       </div>
+
+      {/* Profil Müziği (İmza Şarkı) & Sanatçıyı Destekle (%0 Komisyon) */}
+      {(signatureTrack || supportButtons.length > 0) && (
+        <div className="mx-5 mb-4 grid gap-3 sm:mx-7 md:grid-cols-2">
+          {signatureTrack && (
+            <div className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${borderCls} ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5500]/15 text-[#ff5500]">
+                  <Music2 className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold tracking-wider text-[#ff5500] uppercase">
+                    {isEn ? 'PROFILE SIGNATURE TRACK' : 'PROFİL MÜZİĞİ (İMZA ŞARKI)'}
+                  </div>
+                  <div className="truncate text-xs font-extrabold">{signatureTrack.title}</div>
+                  <div className={`truncate text-[11px] ${mutedCls}`}>{signatureTrack.artist}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onPlayTrack(signatureTrack)}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white hover:brightness-110"
+              >
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
+              </button>
+            </div>
+          )}
+          {supportButtons.length > 0 && (
+            <div className={`rounded-2xl border p-3.5 ${borderCls} ${darkMode ? 'bg-emerald-500/[0.06] border-emerald-500/25' : 'bg-emerald-50 border-emerald-200'}`}>
+              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+                <Heart className="h-3.5 w-3.5" />
+                {isEn ? 'Direct Artist Support · 0% Cut' : 'Sanatçıyı Destekle · %0 Komisyon'}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {supportButtons.map((b) => (
+                  <a
+                    key={b.label + b.url}
+                    href={b.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                  >
+                    {b.label}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <ArtistEpkModal
+        isOpen={epkOpen}
+        artist={artist}
+        tracks={tracks}
+        followerCount={followerCount}
+        isVerified={effectiveVerified}
+        customProfile={customProfile}
+        darkMode={darkMode}
+        lang={lang}
+        onPlayTrack={onPlayTrack}
+        onClose={() => setEpkOpen(false)}
+      />
 
       {/* Profil & Banner Düzenleme Paneli */}
       {editing && canEdit && (
@@ -510,6 +621,61 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
             placeholder={isEn ? 'Artist biography...' : 'Sanatçı biyografisi...'}
             className={inputCls}
           />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div>
+              <label className={`mb-1 block text-[11px] font-semibold ${mutedCls}`}>
+                {isEn ? 'Profile Signature Track' : 'Profil Müziği (İmza Şarkı)'}
+              </label>
+              <select
+                value={draftSignatureId}
+                onChange={(e) => setDraftSignatureId(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">{isEn ? 'None' : 'Seçilmedi'}</option>
+                {tracks.slice(0, 40).map((tr) => (
+                  <option key={tr.id} value={tr.id}>
+                    {tr.title} — {tr.artist}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={`mb-1 block text-[11px] font-semibold ${mutedCls}`}>
+                {isEn ? 'Shopier / BuyMeACoffee / Support URL (0% cut)' : 'Destek Linki (Shopier / BuyMeACoffee / Patreon)'}
+              </label>
+              <input
+                type="url"
+                value={draftSupport.buyMeACoffee || ''}
+                onChange={(e) => setDraftSupport((prev) => ({ ...prev, buyMeACoffee: e.target.value }))}
+                placeholder="https://buymeacoffee.com/... veya shopier.com/..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={`mb-1 block text-[11px] font-semibold ${mutedCls}`}>
+                {isEn ? 'Concert Tickets / Live Stream URL' : 'Konser Bileti / Canlı Yayın Linki'}
+              </label>
+              <input
+                type="url"
+                value={draftSupport.tickets || ''}
+                onChange={(e) => setDraftSupport((prev) => ({ ...prev, tickets: e.target.value }))}
+                placeholder="https://..."
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={`mb-1 block text-[11px] font-semibold ${mutedCls}`}>
+                {isEn ? 'Spotify / Custom Link' : 'Spotify / Özel Destek Linki'}
+              </label>
+              <input
+                type="url"
+                value={draftSupport.customUrl || ''}
+                onChange={(e) => setDraftSupport((prev) => ({ ...prev, customUrl: e.target.value }))}
+                placeholder="https://..."
+                className={inputCls}
+              />
+            </div>
+          </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -526,6 +692,8 @@ export const ArtistProfilePanel: React.FC<ArtistProfilePanelProps> = ({
                   bio: draftBio,
                   avatarDataUrl: draftAvatar,
                   bannerDataUrl: draftBanner,
+                  signatureTrackId: draftSignatureId || undefined,
+                  supportLinks: draftSupport,
                 });
                 if (isOwnProfile && onChangeAccountRole && draftRole !== accountRole) {
                   onChangeAccountRole(draftRole);

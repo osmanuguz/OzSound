@@ -3,17 +3,20 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  Film,
   Heart,
   ListPlus,
   Lock,
   Pause,
   Play,
   Quote,
+  Radio,
   Repeat2,
   Share2,
   Shuffle,
   SkipBack,
   SkipForward,
+  Sparkles,
 } from 'lucide-react';
 import type { Track } from '../types/music';
 import { formatTime } from '../store/useMusicStore';
@@ -41,6 +44,9 @@ interface TrackDetailViewProps {
   onToggleLike: (trackId: string) => void;
   onOpenRepost: (track: Track) => void;
   onOpenLyricPoster?: (track: Track) => void;
+  onOpenReelsClip?: (track: Track) => void;
+  onCreateRemix?: (track: Track) => void;
+  onJoinPremiereGala?: (track: Track) => void;
   onOpenPlaylistPicker?: (track: Track) => void;
   onCopyLink: (track: Track) => void;
   onSelectArtist: (artist: string) => void;
@@ -71,6 +77,9 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
   onToggleLike,
   onOpenRepost,
   onOpenLyricPoster,
+  onOpenReelsClip,
+  onCreateRemix,
+  onJoinPremiereGala,
   onOpenPlaylistPicker,
   onCopyLink,
   onSelectArtist,
@@ -83,7 +92,32 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
     track.isUnlistedDemo ? 'comments' : 'lyrics'
   );
   const [commentText, setCommentText] = useState('');
+  const [memoryPromptText, setMemoryPromptText] = useState('');
   const [copiedDemoLink, setCopiedDemoLink] = useState(false);
+
+  const remixes = useMemo(
+    () => allTracks.filter((t) => t.remixOfTrackId === track.id),
+    [allTracks, track.id]
+  );
+
+  // Compute replay peak intensity across 24 buckets from reactions + hookStartSec
+  const replayPeaks = useMemo(() => {
+    const buckets = new Array<number>(24).fill(0.18);
+    const dur = Math.max(1, track.durationSec);
+    const hookIdx = Math.min(23, Math.floor(((track.hookStartSec ?? Math.floor(dur * 0.28)) / dur) * 24));
+    buckets[hookIdx] = 0.95;
+    if (hookIdx + 1 < 24) buckets[hookIdx + 1] = 0.72;
+    if (hookIdx > 0) buckets[hookIdx - 1] = 0.62;
+    (track.reactions || []).forEach((r) => {
+      const idx = Math.min(23, Math.max(0, Math.floor((r.timestampSec / dur) * 24)));
+      buckets[idx] = Math.min(1, buckets[idx] + 0.28);
+    });
+    return buckets;
+  }, [track.durationSec, track.hookStartSec, track.reactions]);
+
+  const showPremiereGala = Boolean(
+    track.releaseAtMs && Math.abs(Date.now() - track.releaseAtMs) <= 30 * 60 * 1000
+  );
   const commentInputRef = useRef<HTMLInputElement | null>(null);
   const touchStartYRef = useRef<number | null>(null);
 
@@ -329,6 +363,47 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
                 <Play className="ml-0.5 h-6 w-6 fill-current" />
               )}
             </button>
+
+            {onOpenReelsClip && (
+              <button
+                type="button"
+                onClick={() => onOpenReelsClip(track)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                  darkMode
+                    ? 'border-[#ff5500]/40 bg-[#ff5500]/15 text-[#ff7a33] hover:bg-[#ff5500]/25'
+                    : 'border-[#ff5500]/40 bg-orange-50 text-[#ff5500]'
+                }`}
+              >
+                <Film className="h-3.5 w-3.5" />
+                {isEn ? 'Reels Clip' : 'Reels Klibi'}
+              </button>
+            )}
+
+            {track.openForRemix && onCreateRemix && (
+              <button
+                type="button"
+                onClick={() => onCreateRemix(track)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
+                  darkMode
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                }`}
+              >
+                <Repeat2 className="h-3.5 w-3.5" />
+                {isEn ? 'Publish Remix / Duet' : 'Remix / Düet Yayınla'}
+              </button>
+            )}
+
+            {showPremiereGala && onJoinPremiereGala && (
+              <button
+                type="button"
+                onClick={() => onJoinPremiereGala(track)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110"
+              >
+                <Radio className="h-3.5 w-3.5" />
+                {isEn ? 'Join Premiere Gala Room' : 'Premiere Gala Odasına Katıl'}
+              </button>
+            )}
 
             {relatedTracks.length > 1 && onPlayAlbum && (
               <>
@@ -663,6 +738,102 @@ export const TrackDetailView: React.FC<TrackDetailViewProps> = ({
                   {isEn ? 'Send' : 'Gönder'}
                 </button>
               </form>
+
+              {/* Duygu Anı Duvarı */}
+              <div className={`rounded-2xl border p-3 ${borderCls} ${darkMode ? 'bg-white/[0.03]' : 'bg-neutral-50'}`}>
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#ff7a33]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {isEn ? 'Memory Wall — Where does this song take you?' : 'Duygu Anı Duvarı — Bu şarkı seni nereye götürüyor?'}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={memoryPromptText}
+                    onChange={(e) => setMemoryPromptText(e.target.value)}
+                    placeholder={
+                      isEn
+                        ? 'e.g. Late night bus ride in the rain...'
+                        : 'Örn. Gece 2’de yağmurlu otobüs camında dinlenecek parça...'
+                    }
+                    className={`min-w-0 flex-1 rounded-xl border px-3 py-1.5 text-xs focus:border-[#ff5500] focus:outline-none ${
+                      darkMode
+                        ? 'border-white/10 bg-[#0b0b0d] text-neutral-100 placeholder:text-neutral-500'
+                        : 'border-neutral-300 bg-white text-neutral-900'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!memoryPromptText.trim()) return;
+                      onAddComment(track.id, `[Anı] ${memoryPromptText.trim()}`);
+                      setMemoryPromptText('');
+                    }}
+                    className="shrink-0 cursor-pointer rounded-xl bg-[#ff5500]/20 px-3 py-1.5 text-[11px] font-bold text-[#ff7a33] hover:bg-[#ff5500] hover:text-white"
+                  >
+                    {isEn ? 'Pin Memory' : 'Anı Bırak'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* En Çok Dinlenen An (Replay Peak Heatmap) */}
+          <div className={`mt-4 rounded-2xl border p-3 ${borderCls} ${darkMode ? 'bg-[#0b0b0d]' : 'bg-neutral-50'}`}>
+            <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold text-neutral-400">
+              <span>{isEn ? 'MOST REPLAYED MOMENTS & HOOK PEAK' : 'EN ÇOK DİNLENEN AN & NAKARAT TEPESİ'}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  onSeekToTimestamp(
+                    track,
+                    track.hookStartSec ?? Math.min(35, Math.floor(track.durationSec * 0.25))
+                  )
+                }
+                className="cursor-pointer text-[#ff5500] hover:underline"
+              >
+                {isEn ? 'Jump to Hook →' : 'Nakarata Atla →'}
+              </button>
+            </div>
+            <div className="flex h-8 items-end gap-1">
+              {replayPeaks.map((val, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() =>
+                    onSeekToTimestamp(track, Math.floor((idx / replayPeaks.length) * track.durationSec))
+                  }
+                  className="flex-1 cursor-pointer rounded-t bg-[#ff5500]/75 transition hover:bg-[#ff5500]"
+                  style={{ height: `${Math.max(18, Math.round(val * 100))}%` }}
+                  title={formatTime(Math.floor((idx / replayPeaks.length) * track.durationSec))}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Resmi Remix & Düet Zinciri */}
+          {(remixes.length > 0 || track.remixOfTitle) && (
+            <div className={`mt-4 space-y-2 rounded-2xl border p-3.5 ${borderCls} ${darkMode ? 'bg-white/[0.025]' : 'bg-neutral-50'}`}>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#ff7a33]">
+                <Repeat2 className="h-4 w-4" />
+                {isEn ? 'Official Remix & Duet Chain' : 'Resmi Remix & Düet Zinciri'}
+              </div>
+              {track.remixOfTitle && (
+                <div className="text-[11px] text-neutral-400">
+                  {isEn ? 'Remix of:' : 'Orijinal Parça:'}{' '}
+                  <span className="font-bold text-white">{track.remixOfTitle}</span> — {track.remixOfArtist}
+                </div>
+              )}
+              {remixes.map((rx) => (
+                <div
+                  key={rx.id}
+                  onClick={() => onPlayTrack(rx)}
+                  className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs hover:bg-white/[0.07]"
+                >
+                  <span className="truncate font-semibold">{rx.title} — <span className="text-neutral-400">{rx.artist}</span></span>
+                  <Play className="h-3.5 w-3.5 text-[#ff5500]" />
+                </div>
+              ))}
             </div>
           )}
         </div>

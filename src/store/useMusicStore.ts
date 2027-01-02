@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Playlist, Track, TrackComment, TrackGenre } from '../types/music';
+import type { ArtistSupportLinks, Playlist, Track, TrackComment, TrackGenre } from '../types/music';
 import { generateWaveform } from '../lib/audioEngine';
 import { CATALOG_ARTIST_CUSTOMIZATIONS, CATALOG_TRACKS } from '../data/catalogTracks';
 
@@ -120,6 +120,8 @@ export interface ArtistProfileCustomization {
   instagram?: string;
   youtube?: string;
   website?: string;
+  signatureTrackId?: string;
+  supportLinks?: ArtistSupportLinks;
   events?: ArtistEvent[];
 }
 
@@ -133,6 +135,8 @@ export interface UserProfileData {
   instagram?: string;
   youtube?: string;
   website?: string;
+  signatureTrackId?: string;
+  supportLinks?: ArtistSupportLinks;
 }
 
 interface MusicState {

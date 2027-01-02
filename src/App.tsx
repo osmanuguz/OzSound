@@ -10,10 +10,14 @@ import {
   Cloud,
   Code2,
   Compass,
+  Clock,
+  Disc,
   Download,
   ExternalLink,
+  EyeOff,
   Film,
   Flame,
+  Gift,
   Handshake,
   Headphones,
   Heart,
@@ -29,8 +33,10 @@ import {
   MessageSquare,
   Moon,
   MoreHorizontal,
+  Palette,
   Pause,
   Pencil,
+  PictureInPicture2,
   Pin,
   Play,
   Plus,
@@ -45,6 +51,7 @@ import {
   Sparkles,
   Sun,
   Swords,
+  Timer,
   Trash2,
   TrendingUp,
   Upload,
@@ -124,7 +131,15 @@ import { WelcomeIntroModal } from './components/WelcomeIntroModal';
 import { ArtistSetupModal } from './components/ArtistSetupModal';
 import { PlayerBar, type SpatialMode } from './components/PlayerBar';
 import { VerifiedBadge } from './components/VerifiedBadge';
-import type { AudioFxPreset, EarlyDiscovererBadge, Track } from './types/music';
+import type {
+  AccentTheme,
+  AudioFxPreset,
+  DigitalCassette,
+  DiscoveryStreakState,
+  EarlyDiscovererBadge,
+  TimeCapsuleEntry,
+  Track,
+} from './types/music';
 
 const UploadTrackModal = lazy(() =>
   import('./components/UploadTrackModal').then((m) => ({ default: m.UploadTrackModal }))
@@ -189,6 +204,28 @@ const MusicDnaPage = lazy(() =>
 const LyricPosterModal = lazy(() =>
   import('./components/LyricPosterModal').then((m) => ({ default: m.LyricPosterModal }))
 );
+const ReelsClipModal = lazy(() =>
+  import('./components/ReelsClipModal').then((m) => ({ default: m.ReelsClipModal }))
+);
+const BlindDiscoveryPage = lazy(() =>
+  import('./components/BlindDiscoveryPage').then((m) => ({ default: m.BlindDiscoveryPage }))
+);
+const BlendAndCassetteModal = lazy(() =>
+  import('./components/BlendAndCassetteModal').then((m) => ({ default: m.BlendAndCassetteModal }))
+);
+const AmbiencePomodoroModal = lazy(() =>
+  import('./components/AmbiencePomodoroModal').then((m) => ({ default: m.AmbiencePomodoroModal }))
+);
+const MoodRadioModal = lazy(() =>
+  import('./components/MoodRadioModal').then((m) => ({ default: m.MoodRadioModal }))
+);
+const TimeCapsuleModal = lazy(() =>
+  import('./components/TimeCapsuleModal').then((m) => ({ default: m.TimeCapsuleModal }))
+);
+
+const ACCENT_STORAGE_KEY = 'ozsound-accent-theme-v1';
+const CAPSULES_STORAGE_KEY = 'ozsound-time-capsules-v1';
+const STREAK_STORAGE_KEY = 'ozsound-discovery-streak-v1';
 
 const EARLY_BADGES_STORAGE_KEY = 'ozsound-early-badges-v1';
 
@@ -262,6 +299,8 @@ type NavTab =
   | 'arena'
   | 'quiz'
   | 'dna'
+  | 'blind'
+  | 'mixtape'
   | 'kutuphane'
   | 'kuyruk'
   | 'listeler'
@@ -412,6 +451,68 @@ export default function App() {
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [storyTrack, setStoryTrack] = useState<Track | null>(null);
   const [lyricPosterTrack, setLyricPosterTrack] = useState<Track | null>(null);
+  const [reelsClipTrack, setReelsClipTrack] = useState<Track | null>(null);
+  const [ambienceOpen, setAmbienceOpen] = useState(false);
+  const [moodRadioOpen, setMoodRadioOpen] = useState(false);
+  const [timeCapsuleOpen, setTimeCapsuleOpen] = useState(false);
+  const [pipOpen, setPipOpen] = useState(false);
+  const [uploadDraftLyrics, setUploadDraftLyrics] = useState('');
+  const [remixSourceTrack, setRemixSourceTrack] = useState<Track | null>(null);
+  const [transposeSemitones, setTransposeSemitones] = useState(0);
+  const [loudnessNormalize, setLoudnessNormalize] = useState(true);
+  const [accentTheme, setAccentTheme] = useState<AccentTheme>(() => {
+    try {
+      const saved = window.localStorage.getItem(ACCENT_STORAGE_KEY) as AccentTheme | null;
+      return saved && ['orange', 'gold', 'crimson', 'emerald', 'ice'].includes(saved) ? saved : 'orange';
+    } catch {
+      return 'orange';
+    }
+  });
+  const [timeCapsules, setTimeCapsules] = useState<TimeCapsuleEntry[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(CAPSULES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? (parsed as TimeCapsuleEntry[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [discoveryStreak, setDiscoveryStreak] = useState<DiscoveryStreakState>(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+      const raw = window.localStorage.getItem(STREAK_STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw) as DiscoveryStreakState;
+        if (p && typeof p.currentStreak === 'number') {
+          return p.todayDate === today ? p : { ...p, todayDate: today, todayArtists: [] };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return { currentStreak: 0, bestStreak: 0, todayDate: today, todayArtists: [], totalDiscoveredArtists: 0, xp: 0 };
+  });
+  const [sharedCassette, setSharedCassette] = useState<DigitalCassette | null>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('mixtape');
+      if (!param) return null;
+      const obj = JSON.parse(decodeURIComponent(escape(atob(param))));
+      if (obj && Array.isArray(obj.ids)) {
+        return {
+          id: `shared-${Date.now()}`,
+          title: String(obj.t || 'OzSound Mixtape'),
+          fromName: String(obj.f || 'OzSound'),
+          note: String(obj.n || ''),
+          shellColor: (['obsidian', 'orange', 'crimson', 'emerald', 'gold'].includes(obj.c) ? obj.c : 'obsidian') as DigitalCassette['shellColor'],
+          trackIds: obj.ids.map(String),
+          createdAtMs: Date.now(),
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  });
   const [preSaves, setPreSaves] = useState<CloudPreSave[]>([]);
   const [artistBroadcasts, setArtistBroadcasts] = useState<CloudArtistBroadcast[]>([]);
   const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
@@ -466,6 +567,7 @@ export default function App() {
     karaokeGain: GainNode;
     reverbDryGain: GainNode;
     reverbWetGain: GainNode;
+    compressor?: DynamicsCompressorNode;
   } | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -893,6 +995,10 @@ export default function App() {
       pushHashRoute('/quiz');
     } else if (nextTab === 'dna') {
       pushHashRoute('/dna');
+    } else if (nextTab === 'blind') {
+      pushHashRoute('/blind');
+    } else if (nextTab === 'mixtape') {
+      pushHashRoute('/mixtape');
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1183,6 +1289,12 @@ export default function App() {
         setVolume((v) => (v > 0 ? 0 : 0.75));
       } else if (lower === 'l' && activeTrack) {
         handleLikeTrack(activeTrack.id);
+      } else if (lower === 'k') {
+        setKaraokeMode((v) => !v);
+      } else if (lower === 'c' && activeTrack) {
+        setCarModeOpen((v) => !v);
+      } else if (lower === 'f') {
+        setAmbienceOpen((v) => !v);
       } else if (lower === 'n') {
         handleNextTrack();
       } else if (lower === 'p') {
@@ -1249,18 +1361,100 @@ export default function App() {
 
   useEffect(() => {
     const fx = getFxAudioSettings(audioFxPreset, playbackRate);
-    synthRef.current?.setPlaybackRate(fx.rate);
+    const pitchFactor = transposeSemitones !== 0 ? Math.pow(2, transposeSemitones / 12) : 1;
+    const effectiveRate = Math.min(2, Math.max(0.5, fx.rate * pitchFactor));
+    const effectivePreserve = transposeSemitones !== 0 ? false : fx.preservesPitch;
+    synthRef.current?.setPlaybackRate(effectiveRate);
     if (htmlAudioRef.current) {
-      htmlAudioRef.current.playbackRate = fx.rate;
-      applyPitchPreservation(htmlAudioRef.current, fx.preservesPitch);
+      htmlAudioRef.current.playbackRate = effectiveRate;
+      applyPitchPreservation(htmlAudioRef.current, effectivePreserve);
     }
     const nodes = spatialNodesRef.current;
     if (nodes && audioCtxRef.current) {
       const now = audioCtxRef.current.currentTime;
       nodes.reverbWetGain.gain.setTargetAtTime(fx.reverbWet, now, 0.08);
       nodes.reverbDryGain.gain.setTargetAtTime(fx.reverbDry, now, 0.08);
+      if (nodes.compressor) {
+        nodes.compressor.threshold.setTargetAtTime(loudnessNormalize ? -18 : 0, now, 0.08);
+        nodes.compressor.ratio.setTargetAtTime(loudnessNormalize ? 4 : 1, now, 0.08);
+      }
     }
-  }, [playbackRate, audioFxPreset]);
+  }, [playbackRate, audioFxPreset, transposeSemitones, loudnessNormalize]);
+
+  // Mat Stüdyo Vurgu Rengi (CSS data-accent)
+  useEffect(() => {
+    document.documentElement.dataset.accent = accentTheme;
+    try {
+      window.localStorage.setItem(ACCENT_STORAGE_KEY, accentTheme);
+    } catch {
+      // ignore
+    }
+  }, [accentTheme]);
+
+  // Paylaşılmış ?mixtape=... linki varsa otomatik Kaset sayfasını aç
+  useEffect(() => {
+    if (sharedCassette) {
+      setTab('mixtape');
+    }
+  }, [sharedCassette]);
+
+  // Dinamik Google Müzik SEO (JSON-LD MusicRecording / MusicGroup)
+  useEffect(() => {
+    const id = 'oz-dynamic-jsonld';
+    let script = document.getElementById(id) as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = id;
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    const ld = activeTrack
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'MusicRecording',
+          name: activeTrack.title,
+          byArtist: { '@type': 'MusicGroup', name: activeTrack.artist },
+          genre: activeTrack.genre,
+          duration: `PT${Math.floor(activeTrack.durationSec / 60)}M${activeTrack.durationSec % 60}S`,
+          url: `https://ozsound.com/?track=${encodeURIComponent(activeTrack.id)}`,
+        }
+      : {
+          '@context': 'https://schema.org',
+          '@type': 'MusicGroup',
+          name: selectedArtist || 'OzSound',
+          url: 'https://ozsound.com/',
+        };
+    script.textContent = JSON.stringify(ld);
+  }, [activeTrack, selectedArtist]);
+
+  // Günlük Keşif Serisi (3 yeni bağımsız sanatçı = günlük seri + XP)
+  useEffect(() => {
+    if (!activeTrack || !isPlaying) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const artistKey = activeTrack.artist.trim();
+    if (!artistKey) return;
+    setDiscoveryStreak((prev) => {
+      const base = prev.todayDate === today ? prev : { ...prev, todayDate: today, todayArtists: [] };
+      if (base.todayArtists.includes(artistKey)) return prev;
+      const nextArtists = [...base.todayArtists, artistKey];
+      const justCompletedGoal = base.todayArtists.length < 3 && nextArtists.length >= 3;
+      const nextStreak = justCompletedGoal ? base.currentStreak + 1 : base.currentStreak;
+      const next: DiscoveryStreakState = {
+        ...base,
+        todayArtists: nextArtists,
+        totalDiscoveredArtists: base.totalDiscoveredArtists + 1,
+        currentStreak: nextStreak,
+        bestStreak: Math.max(base.bestStreak, nextStreak),
+        xp: base.xp + (justCompletedGoal ? 50 : 15),
+      };
+      try {
+        window.localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, [activeTrack?.id, isPlaying]);
 
   // Parça değişince A-B döngüsünü ve gerçek süreyi sıfırla
   useEffect(() => {
@@ -1469,6 +1663,12 @@ export default function App() {
         return;
       } else if (h === '/dna') {
         setTab('dna');
+        return;
+      } else if (h === '/blind') {
+        setTab('blind');
+        return;
+      } else if (h === '/mixtape') {
+        setTab('mixtape');
         return;
       } else if (h === '' || h === '/') {
         setSelectedArtist(null);
@@ -1945,7 +2145,14 @@ export default function App() {
             const analyser = ctx.createAnalyser();
             analyser.fftSize = 256;
             analyser.smoothingTimeConstant = 0.8;
-            panner.connect(analyser);
+            const compressor = ctx.createDynamicsCompressor();
+            compressor.threshold.value = loudnessNormalize ? -18 : 0;
+            compressor.knee.value = 24;
+            compressor.ratio.value = loudnessNormalize ? 4 : 1;
+            compressor.attack.value = 0.005;
+            compressor.release.value = 0.2;
+            panner.connect(compressor);
+            compressor.connect(analyser);
             analyser.connect(ctx.destination);
             spatialNodesRef.current = {
               panner,
@@ -1957,6 +2164,7 @@ export default function App() {
               karaokeGain,
               reverbDryGain,
               reverbWetGain,
+              compressor,
             };
           } catch {}
         }
@@ -2860,6 +3068,20 @@ export default function App() {
                   onClick: () => handleNavigateTab('dna'),
                 },
                 {
+                  key: 'blind',
+                  label: lang === 'en' ? 'Blind Listen' : 'Kör Dinleme',
+                  icon: EyeOff,
+                  active: tab === 'blind',
+                  onClick: () => handleNavigateTab('blind'),
+                },
+                {
+                  key: 'mixtape',
+                  label: lang === 'en' ? 'Blend & Tape' : 'Blend & Kaset',
+                  icon: Gift,
+                  active: tab === 'mixtape',
+                  onClick: () => handleNavigateTab('mixtape'),
+                },
+                {
                   key: 'begenilenler',
                   label: lang === 'en' ? 'Liked Songs' : 'Beğenilenler',
                   icon: Heart,
@@ -2990,7 +3212,7 @@ export default function App() {
               Huawei AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.13.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#ff5500] hover:bg-[#ff5500]/10"
@@ -3088,7 +3310,7 @@ export default function App() {
               AppGallery
             </a>
             <a
-              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
+              href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.13.0-release.apk"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5500]/40 bg-[#ff5500]/10 px-3 py-1.5 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
@@ -3327,9 +3549,106 @@ export default function App() {
           />
         )}
 
+        {/* 1F. KÖR DİNLEME (BLIND DISCOVERY — ÖNYARGISIZ KEŞİF) */}
+        {tab === 'blind' && (
+          <BlindDiscoveryPage
+            tracks={approvedTracks}
+            activeTrackId={activeTrackId}
+            isPlaying={isPlaying}
+            darkMode={darkMode}
+            lang={lang}
+            onPlayTrackAtHook={(tr, hookSec) => {
+              handleTrackPlayClick(tr);
+              if (hookSec > 0) {
+                window.setTimeout(() => handleSeek(hookSec), 450);
+              }
+            }}
+            onTogglePlay={togglePlayPause}
+            onToggleLike={handleLikeTrack}
+            onSelectArtist={(artist) => openArtistProfile(artist)}
+            onOpenNowPlaying={() => setNowPlayingOpen(true)}
+            onBack={() => handleNavigateTab('kesfet')}
+          />
+        )}
+
+        {/* 1G. ARKADAŞLA ORTAK MİX (BLEND) & DİJİTAL HEDİYE KASET */}
+        {tab === 'mixtape' && (
+          <BlendAndCassetteModal
+            tracks={approvedTracks}
+            publicProfiles={publicProfiles}
+            myDisplayName={myProfile.displayName || cloudUser?.displayName || 'OzSound Dinleyicisi'}
+            myLikedTrackIds={approvedTracks.filter((t) => t.likedByMe).map((t) => t.id)}
+            darkMode={darkMode}
+            lang={lang}
+            initialCassette={sharedCassette}
+            onPlayTrack={handleTrackPlayClick}
+            onPlayList={(list) => {
+              if (list.length === 0) return;
+              handleTrackPlayClick(list[0]);
+              clearUpNext();
+              list.slice(1).forEach((t) => addToUpNext(t.id));
+            }}
+            onSaveAsPlaylist={(name, trackIds) => {
+              importCollaborativePlaylist(name, trackIds);
+              showToast('success', lang === 'en' ? `"${name}" saved to Playlists!` : `"${name}" listelerine kaydedildi!`);
+            }}
+            onBack={() => {
+              setSharedCassette(null);
+              handleNavigateTab('kesfet');
+            }}
+          />
+        )}
+
         {/* 1. KEŞFET (Yalnızca Ana Keşif Ekranı) */}
         {tab === 'kesfet' && (
           <section className="space-y-5">
+            {/* Günlük Keşif Serisi & Hızlı Araçlar Şeridi */}
+            {!searchQuery.trim() && (
+              <div className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 ${cardCls}`}>
+                <div className="flex items-center gap-2.5 text-xs">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ff5500]/15 text-[#ff5500]">
+                    <Flame className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="font-bold">
+                      {lang === 'en'
+                        ? `Discovery Streak: ${discoveryStreak.currentStreak}d · ${Math.min(3, discoveryStreak.todayArtists.length)}/3 artists today`
+                        : `Günlük Keşif Serisi: ${discoveryStreak.currentStreak} gün · Bugün ${Math.min(3, discoveryStreak.todayArtists.length)}/3 yeni sanatçı`}
+                    </div>
+                    <div className="text-[10px] text-neutral-400">
+                      {discoveryStreak.xp} XP · {discoveryStreak.totalDiscoveredArtists}{' '}
+                      {lang === 'en' ? 'indie artists discovered' : 'bağımsız sanatçı keşfedildi'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMoodRadioOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold hover:border-[#ff5500]/50 hover:text-white"
+                  >
+                    <Radio className="h-3 w-3 text-[#ff5500]" />
+                    {lang === 'en' ? 'BPM Radio' : 'BPM Radyo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAmbienceOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold hover:border-[#ff5500]/50 hover:text-white"
+                  >
+                    <Timer className="h-3 w-3 text-[#ff5500]" />
+                    {lang === 'en' ? 'Focus Mix' : 'Odak & Pomodoro'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTimeCapsuleOpen(true)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold hover:border-[#ff5500]/50 hover:text-white"
+                  >
+                    <Clock className="h-3 w-3 text-[#ff5500]" />
+                    {lang === 'en' ? 'Time Capsule' : 'Zaman Kapsülü'}
+                  </button>
+                </div>
+              </div>
+            )}
             {/* Referans 2A: Tür / Ruh Hali Keşif Şeridi + Sana Özel Günlük Mix */}
             {!searchQuery.trim() && (
               <div className="space-y-4">
@@ -4033,6 +4352,17 @@ export default function App() {
                   setRepostNote('');
                 }}
                 onOpenLyricPoster={(tr) => setLyricPosterTrack(tr)}
+                onOpenReelsClip={(tr) => setReelsClipTrack(tr)}
+                onCreateRemix={(tr) => {
+                  setRemixSourceTrack(tr);
+                  openUploadPage();
+                }}
+                onJoinPremiereGala={async (tr) => {
+                  const galaCode = `GALA-${tr.id.replace(/[^a-zA-Z0-9]/g, '').slice(-6).toUpperCase()}`;
+                  handleTrackPlayClick(tr);
+                  setActiveRoomCode(galaCode);
+                  setRoomModalOpen(true);
+                }}
                 onOpenPlaylistPicker={(tr) => setPlaylistPickerTrack(tr)}
                 onCopyLink={(tr) => {
                   const url = buildShareTrackUrl(tr.id, tr.demoToken);
@@ -4387,12 +4717,17 @@ export default function App() {
             asPage={true}
             darkMode={darkMode}
             lang={lang}
+            initialLyrics={uploadDraftLyrics}
+            remixSourceTrack={remixSourceTrack}
             artistName={
               myProfile.displayName ||
               cloudUser?.displayName ||
               (lang === 'en' ? 'Independent Artist' : 'Bağımsız Sanatçı')
             }
-            onClose={navigateBack}
+            onClose={() => {
+              setRemixSourceTrack(null);
+              navigateBack();
+            }}
             onPublished={async (track, onStatus, options) => {
               const initialStatus: 'approved' | 'pending' = isAdmin ? 'approved' : 'pending';
               let finalTrack: Track = { ...track, moderationStatus: initialStatus };
@@ -4522,6 +4857,59 @@ export default function App() {
                     className="accent-[#ff5500]"
                   />
                 </label>
+
+                <label
+                  className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                    darkMode
+                      ? 'border-[#242429] bg-[#0B0B0D] text-neutral-100'
+                      : 'border-neutral-200 bg-neutral-50 text-neutral-800'
+                  }`}
+                >
+                  <span>
+                    {lang === 'en'
+                      ? 'Automatic Loudness Normalization (Leveling)'
+                      : 'Otomatik Ses Seviyesi Normalizasyonu (Loudness)'}
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={loudnessNormalize}
+                    onChange={(e) => setLoudnessNormalize(e.target.checked)}
+                    className="accent-[#ff5500]"
+                  />
+                </label>
+
+                {/* Kişisel Mat Stüdyo Vurgu Rengi */}
+                <div className={`border-t pt-4 ${borderCls}`}>
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-neutral-400">
+                    <Palette className="h-3.5 w-3.5 text-[#ff5500]" />
+                    {lang === 'en' ? 'Matte Studio Accent Color' : 'Kişisel Mat Stüdyo Vurgu Rengi'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ['orange', 'Turuncu', '#ff5500'],
+                        ['gold', 'Altın', '#eab308'],
+                        ['crimson', 'Kızıl', '#e11d48'],
+                        ['emerald', 'Zümrüt', '#10b981'],
+                        ['ice', 'Buz Mavisi', '#38bdf8'],
+                      ] as [AccentTheme, string, string][]
+                    ).map(([key, label, hex]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setAccentTheme(key)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          accentTheme === key
+                            ? 'border-white bg-white/10 text-white'
+                            : 'border-[#242429] bg-[#0B0B0D] text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: hex }} />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className={`border-t pt-4 ${borderCls}`}>
                   <div className="mb-2.5 text-xs font-semibold text-neutral-400">
@@ -4714,13 +5102,54 @@ export default function App() {
                       <Download className="h-3.5 w-3.5" /> AppGallery
                     </a>
                     <a
-                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
+                      href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.13.0-release.apk"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl border border-[#ff5500]/35 bg-[#ff5500]/12 px-3 py-2 text-xs font-semibold text-[#ff5500] hover:bg-[#ff5500]/20"
                     >
-                      <Smartphone className="h-3.5 w-3.5" /> Android APK
+                      <Smartphone className="h-3.5 w-3.5" /> Android APK (v1.13.0)
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const exportObj = {
+                          exportedAt: new Date().toISOString(),
+                          profile: myProfile,
+                          likedTrackIds: tracks.filter((t) => t.likedByMe).map((t) => t.id),
+                          followedArtists,
+                          playlists,
+                          earlyBadges,
+                          discoveryStreak,
+                          timeCapsules,
+                        };
+                        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `ozsound-yedek-${new Date().toISOString().slice(0, 10)}.json`;
+                        a.click();
+                        window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+                        showToast('success', lang === 'en' ? 'Your OzSound backup (JSON) was downloaded.' : 'OzSound verilerin JSON olarak indirildi.');
+                      }}
+                      className="col-span-2 flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-neutral-200 hover:bg-white/10"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#ff5500]" />
+                      {lang === 'en' ? 'Export My Data (JSON Backup)' : 'Verilerimi Dışa Aktar (JSON Yedek)'}
+                    </button>
+                  </div>
+                  <div className="rounded-xl border border-white/8 bg-[#0B0B0D] p-3 text-[11px] text-neutral-400">
+                    <div className="mb-1 font-bold text-neutral-300">
+                      {lang === 'en' ? 'Keyboard Shortcuts' : 'Klavye Kısayolları'}
+                    </div>
+                    <div>
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">Space</kbd> Oynat ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">←/→</kbd> ±5sn ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">L</kbd> Beğen ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">M</kbd> Sessiz ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">K</kbd> Karaoke ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">C</kbd> Sürüş ·{' '}
+                      <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-white">F</kbd> Odak
+                    </div>
                   </div>
                 </div>
 
@@ -5502,7 +5931,18 @@ export default function App() {
               );
             })()}
 
-            <StudioTools darkMode={darkMode} lang={lang} />
+            <StudioTools
+              darkMode={darkMode}
+              lang={lang}
+              artistName={myProfile.displayName || cloudUser?.displayName || 'Bağımsız Sanatçı'}
+              myTracks={tracks.filter(
+                (t) => Boolean(cloudUser?.uid && t.ownerUid && t.ownerUid === cloudUser.uid)
+              )}
+              onExportLyricsToUpload={(draft) => {
+                setUploadDraftLyrics(draft);
+                openUploadPage();
+              }}
+            />
 
             <div className={`rounded-lg border p-4 ${cardCls}`}>
               <div className="mb-3 flex items-center justify-between">
@@ -5948,6 +6388,19 @@ export default function App() {
         onAudioFxChange={setAudioFxPreset}
         onOpenStoryShare={(t) => setStoryTrack(t)}
         onOpenLyricPoster={(t) => setLyricPosterTrack(t)}
+        onOpenReelsClip={(t) => setReelsClipTrack(t)}
+        onOpenTimeCapsule={() => setTimeCapsuleOpen(true)}
+        onOpenAmbience={() => setAmbienceOpen(true)}
+        onOpenPip={() => {
+          setNowPlayingOpen(false);
+          setPipOpen(true);
+        }}
+        transposeSemitones={transposeSemitones}
+        onTransposeChange={setTransposeSemitones}
+        vocalSuppress={karaokeMode}
+        onToggleVocalSuppress={() => setKaraokeMode((v) => !v)}
+        loudnessNormalize={loudnessNormalize}
+        onToggleLoudnessNormalize={() => setLoudnessNormalize((v) => !v)}
         onSaveSyncedLyrics={(trackId, syncedLyrics) => {
           updateTrack(trackId, { lyrics: syncedLyrics });
           if (cloudUser) {
@@ -6006,6 +6459,97 @@ export default function App() {
         lang={lang}
         onClose={() => setLyricPosterTrack(null)}
       />
+
+      <ReelsClipModal
+        track={reelsClipTrack}
+        darkMode={darkMode}
+        lang={lang}
+        onClose={() => setReelsClipTrack(null)}
+      />
+
+      <AmbiencePomodoroModal
+        isOpen={ambienceOpen}
+        darkMode={darkMode}
+        lang={lang}
+        onClose={() => setAmbienceOpen(false)}
+      />
+
+      <MoodRadioModal
+        isOpen={moodRadioOpen}
+        tracks={approvedTracks}
+        darkMode={darkMode}
+        lang={lang}
+        onStartRadio={(queue, label) => {
+          if (queue.length === 0) return;
+          handleTrackPlayClick(queue[0]);
+          clearUpNext();
+          queue.slice(1).forEach((t) => addToUpNext(t.id));
+          showToast('success', `${label} radyosu başlatıldı!`);
+        }}
+        onClose={() => setMoodRadioOpen(false)}
+      />
+
+      <TimeCapsuleModal
+        isOpen={timeCapsuleOpen}
+        activeTrack={activeTrack}
+        capsules={timeCapsules}
+        darkMode={darkMode}
+        lang={lang}
+        onAddCapsule={(entry) => {
+          setTimeCapsules((prev) => {
+            const next = [entry, ...prev];
+            try {
+              window.localStorage.setItem(CAPSULES_STORAGE_KEY, JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+          showToast('success', lang === 'en' ? 'Time capsule sealed!' : 'Zaman kapsülü mühürlendi!');
+        }}
+        onDeleteCapsule={(id) => {
+          setTimeCapsules((prev) => {
+            const next = prev.filter((c) => c.id !== id);
+            try {
+              window.localStorage.setItem(CAPSULES_STORAGE_KEY, JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        }}
+        onPlayTrackById={(tid) => {
+          const tr = tracks.find((t) => t.id === tid);
+          if (tr) handleTrackPlayClick(tr);
+        }}
+        onClose={() => setTimeCapsuleOpen(false)}
+      />
+
+      {/* Yüzen Mini Oynatıcı (Floating Picture-in-Picture Controller) */}
+      {pipOpen && activeTrack && (
+        <div className="fixed right-4 bottom-24 z-50 flex w-72 items-center gap-3 rounded-2xl border border-[#ff5500]/45 bg-[#111114]/95 p-3 shadow-2xl backdrop-blur-xl">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ff5500]/20 text-[#ff5500]">
+            <Disc className={`h-5 w-5 ${isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '4s' }} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1 text-[10px] font-bold text-[#ff7a33]">
+              <PictureInPicture2 className="h-3 w-3" /> MİNİ OYNATICI
+            </div>
+            <div className="truncate text-xs font-extrabold text-white">{activeTrack.title}</div>
+            <div className="truncate text-[10px] text-neutral-400">{activeTrack.artist}</div>
+          </div>
+          <button
+            type="button"
+            onClick={togglePlayPause}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5500] text-white"
+          >
+            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPipOpen(false)}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 text-neutral-400 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       <UserProfileModal
         isOpen={profileOpen}
@@ -6274,7 +6818,7 @@ export default function App() {
                     <Download className="h-3.5 w-3.5" /> Huawei AppGallery
                   </a>
                   <a
-                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.12.0-release.apk"
+                    href="https://github.com/osmanuguz/OzSound_Mobile/releases/latest/download/OzSound-v1.13.0-release.apk"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-full bg-[#ff5500] px-4 py-1.5 text-[11px] font-bold text-white hover:brightness-110"

@@ -425,6 +425,11 @@ export function subscribeCommunityTracks(
           isUnlistedDemo: Boolean(d.isUnlistedDemo),
           demoToken: d.demoToken ? String(d.demoToken) : undefined,
           releaseAtMs: typeof d.releaseAtMs === 'number' && d.releaseAtMs > 0 ? d.releaseAtMs : undefined,
+          hookStartSec: typeof d.hookStartSec === 'number' && d.hookStartSec >= 0 ? d.hookStartSec : undefined,
+          openForRemix: Boolean(d.openForRemix),
+          remixOfTrackId: d.remixOfTrackId ? String(d.remixOfTrackId) : undefined,
+          remixOfTitle: d.remixOfTitle ? String(d.remixOfTitle) : undefined,
+          remixOfArtist: d.remixOfArtist ? String(d.remixOfArtist) : undefined,
         });
       });
       onTracks(list);
@@ -547,6 +552,14 @@ export async function publishCommunityTrack(
       typeof track.releaseAtMs === 'number' && track.releaseAtMs > 0
         ? Math.floor(track.releaseAtMs)
         : 0,
+    hookStartSec:
+      typeof track.hookStartSec === 'number' && track.hookStartSec >= 0
+        ? Math.floor(track.hookStartSec)
+        : 0,
+    openForRemix: Boolean(track.openForRemix),
+    remixOfTrackId: track.remixOfTrackId ? track.remixOfTrackId.slice(0, 120) : '',
+    remixOfTitle: track.remixOfTitle ? track.remixOfTitle.slice(0, 150) : '',
+    remixOfArtist: track.remixOfArtist ? track.remixOfArtist.slice(0, 100) : '',
     uid: auth.currentUser.uid,
     createdAt: track.createdAt,
     createdAtMs: Date.now(),
@@ -585,6 +598,11 @@ export async function fetchCommunityTrackById(trackId: string): Promise<Track | 
       isUnlistedDemo: Boolean(d.isUnlistedDemo),
       demoToken: d.demoToken ? String(d.demoToken) : undefined,
       releaseAtMs: typeof d.releaseAtMs === 'number' && d.releaseAtMs > 0 ? d.releaseAtMs : undefined,
+      hookStartSec: typeof d.hookStartSec === 'number' && d.hookStartSec >= 0 ? d.hookStartSec : undefined,
+      openForRemix: Boolean(d.openForRemix),
+      remixOfTrackId: d.remixOfTrackId ? String(d.remixOfTrackId) : undefined,
+      remixOfTitle: d.remixOfTitle ? String(d.remixOfTitle) : undefined,
+      remixOfArtist: d.remixOfArtist ? String(d.remixOfArtist) : undefined,
     };
   } catch (err) {
     console.warn('Tekil topluluk parçası çekme uyarısı:', err);
