@@ -112,9 +112,9 @@ export function WelcomeIntroModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
     >
       <div
-        className={`grid w-full max-w-2xl grid-cols-1 overflow-hidden rounded-2xl border shadow-2xl md:grid-cols-12 ${
+        className={`grid max-h-[90dvh] w-full max-w-2xl grid-cols-1 overflow-y-auto rounded-2xl border shadow-2xl md:grid-cols-12 md:overflow-hidden ${
           darkMode
-            ? 'border-[#242429] bg-[#131316] text-neutral-100'
+            ? 'border-[#1F1F24] bg-[#111114] text-neutral-100'
             : 'border-neutral-200 bg-white text-neutral-900'
         }`}
       >

@@ -156,12 +156,12 @@ export function PlayerBar({
       <footer
         className={`fixed inset-x-0 bottom-0 z-40 border-t transition-transform duration-200 ${
           darkMode
-            ? 'border-[#1E1E22] bg-[#0E0E11] text-neutral-100'
+            ? 'border-[#1F1F24] bg-[#0E0E11] text-neutral-100'
             : 'border-neutral-200 bg-white text-neutral-900'
         } ${collapsed ? 'translate-y-full md:translate-y-0' : 'translate-y-0'}`}
       >
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-5 md:h-[76px] md:flex-row md:items-center md:justify-between md:py-0">
-          {/* Sol: 44x44 Kapak + Başlık/Sanatçı + Kalp */}
+        <div className="mx-auto flex max-w-[1680px] flex-col gap-2 px-4 py-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] sm:px-5 md:h-[68px] md:flex-row md:items-center md:justify-between md:py-0">
+          {/* Sol: 40x40 Kapak + Başlık/Sanatçı + Kalp */}
           <div className="flex min-w-0 items-center gap-3 md:w-72">
             <button
               type="button"
@@ -173,16 +173,16 @@ export function PlayerBar({
                 <img
                   src={track.coverImageUrl}
                   alt={track.title}
-                  className="h-11 w-11 shrink-0 rounded-md border border-white/10 object-cover"
+                  className="h-10 w-10 shrink-0 rounded-md border border-[#1F1F24] object-cover"
                 />
               ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-[#ff5500] to-[#2b1206] text-xs font-bold text-white">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#1F1F24] bg-[#18181C] text-xs font-bold text-neutral-200">
                   {track.title.slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
                 <div className="truncate text-[13px] font-semibold leading-snug">{track.title}</div>
-                <div className="truncate text-[11px] text-neutral-400">{track.artist}</div>
+                <div className="truncate text-[11px] text-neutral-500">{track.artist}</div>
               </div>
             </button>
             <button

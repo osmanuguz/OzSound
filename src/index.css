@@ -2,7 +2,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 #09090b;
+  scrollbar-color: #2c2c33 #0c0c0e;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -15,6 +15,8 @@ body {
   overflow-x: clip;
   overflow-y: visible;
   min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button,
@@ -35,22 +37,20 @@ textarea {
 }
 
 .oz-ambient-dark {
-  background-color: #0b0b0d;
+  background-color: #0c0c0e;
   background-image: none;
 }
 
 .oz-glass-card {
-  background: #131316;
-  border-color: #242429;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+  background: #111114;
+  border-color: #1f1f24;
+  box-shadow: none;
 }
 
 .oz-glass-bar {
-  background: rgba(17, 17, 20, 0.96);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-color: #242429;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  background: #0e0e11;
+  border-color: #1f1f24;
+  box-shadow: none;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -101,6 +101,9 @@ textarea {
 [data-accent]:not([data-accent='orange']) .text-\[\#ff5500\],
 [data-accent]:not([data-accent='orange']) .text-\[\#ff7a33\] {
   color: var(--oz-accent) !important;
+}
+[data-accent]:not([data-accent='orange']) .border-\[\#ff5500\] {
+  border-color: var(--oz-accent) !important;
 }
 [data-accent]:not([data-accent='orange']) .border-\[\#ff5500\]\/40,
 [data-accent]:not([data-accent='orange']) .border-\[\#ff5500\]\/50,
